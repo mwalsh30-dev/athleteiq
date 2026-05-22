@@ -15,13 +15,11 @@ export function computeVerificationTier(
 
   const hasVerifiedSpeed = hasVerified("speed_screenshot");
   const hasVerifiedCamp = hasVerified("camp_result");
-  const hasVerifiedPhoto = hasVerified("profile_photo");
   const hasPendingPerformance =
     hasPending("speed_screenshot") || hasPending("camp_result");
 
   if (hasVerifiedSpeed && hasVerifiedCamp) return "elite_verified";
   if (hasVerifiedSpeed || hasVerifiedCamp) return "verified_athlete";
   if (hasPendingPerformance) return "performance_pending";
-  if (hasVerifiedPhoto) return "photo_verified";
   return "self_reported";
 }
