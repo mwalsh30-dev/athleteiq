@@ -42,7 +42,7 @@ function QueryCacheSync() {
 
 function Spinner() {
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center">
+    <div className="min-h-dvh bg-background flex items-center justify-center">
       <div className="w-6 h-6 rounded-full border-2 border-primary border-t-transparent animate-spin" />
     </div>
   );
@@ -54,7 +54,7 @@ function isNewProfile(athlete: { name: string; school: string | null; position: 
 
 function AppLayout({ signOut }: { signOut: () => Promise<void> }) {
   return (
-    <div className="flex flex-col min-h-screen bg-background">
+    <div className="flex flex-col min-h-dvh bg-background">
       <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-xl border-b border-border/60">
         <div className="max-w-lg mx-auto px-4 h-14 flex items-center justify-between">
           <div className="flex items-center gap-3">
