@@ -1,6 +1,6 @@
 import { useGetDashboard, useGetAthlete, useGetSessions } from "@workspace/api-client-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatValue } from "@/lib/metrics";
+import { METRICS, formatValue } from "@/lib/metrics";
 import {
   LineChart,
   Line,
@@ -47,23 +47,29 @@ export default function Dashboard() {
 
   const isLoading = dashLoading || athleteLoading;
 
+  // Compute best value for every metric across all sessions
+  const bestMetrics = METRICS.map((m) => {
+    const vals = (sessions ?? [])
+      .map((s) => {
+        const v = s.metrics?.[m.key as keyof typeof s.metrics];
+        return v != null ? Number(v) : null;
+      })
+      .filter((v): v is number => v != null && !isNaN(v));
+
+    if (vals.length === 0) return null;
+    const best = m.lowerIsBetter === true ? Math.min(...vals) : Math.max(...vals);
+    return { metric: m, best };
+  }).filter((x): x is NonNullable<typeof x> => x !== null);
+
   const chartData = (sessions ?? [])
     .map((s) => ({ date: s.date, forty: s.metrics?.forty }))
     .filter((d) => d.forty != null);
-
-  const stats = [
-    { label: "40-Yard", value: formatValue("forty", dashboard?.latestMetrics?.forty), sub: dashboard?.fortyPercentile != null ? `Top ${100 - dashboard.fortyPercentile + 1}% peers` : "Speed" },
-    { label: "Vertical", value: formatValue("vertical", dashboard?.bestVertical), sub: "Best ever" },
-    { label: "Sessions", value: String(dashboard?.sessionCount ?? 0), sub: "Logged" },
-    { label: "Status", value: athlete?.verified ? "Verified" : "Unverified", sub: athlete?.verified ? "Official" : "Self-reported" },
-  ];
 
   return (
     <div className="px-4 py-5 space-y-4" data-testid="dashboard-page">
       {/* Hero Card */}
       <div className="rounded-xl bg-card border border-border p-4 flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1 flex items-start gap-3">
-          {/* Profile photo */}
           {!isLoading && (
             <div className="w-12 h-12 rounded-full overflow-hidden bg-secondary flex-shrink-0 flex items-center justify-center mt-0.5">
               {athlete?.profilePhotoUrl ? (
@@ -106,31 +112,61 @@ export default function Dashboard() {
         )}
       </div>
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-2 gap-3" data-testid="stats-grid">
-        {stats.map(({ label, value, sub }) => (
-          <div key={label} className="rounded-xl bg-card border border-border p-3">
-            {isLoading ? (
-              <div className="space-y-1.5">
-                <Skeleton className="h-3 w-20" />
-                <Skeleton className="h-6 w-16" />
-                <Skeleton className="h-3 w-24" />
-              </div>
-            ) : (
-              <>
-                <p className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">{label}</p>
-                <p className="text-xl font-bold text-foreground mt-1 font-mono" data-testid={`stat-${label.toLowerCase().replace(/[^a-z0-9]/g, "-")}`}>
-                  {value}
-                </p>
-                <p className="text-[11px] text-muted-foreground mt-0.5">{sub}</p>
-              </>
-            )}
-          </div>
-        ))}
+      {/* Summary tiles — sessions + status */}
+      <div className="grid grid-cols-2 gap-3">
+        <div className="rounded-xl bg-card border border-border p-3">
+          {isLoading ? <Skeleton className="h-12" /> : (
+            <>
+              <p className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">Sessions</p>
+              <p className="text-xl font-bold text-foreground mt-1 font-mono">{dashboard?.sessionCount ?? 0}</p>
+              <p className="text-[11px] text-muted-foreground mt-0.5">Logged</p>
+            </>
+          )}
+        </div>
+        <div className="rounded-xl bg-card border border-border p-3">
+          {isLoading ? <Skeleton className="h-12" /> : (
+            <>
+              <p className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">Status</p>
+              <p className="text-xl font-bold text-foreground mt-1 font-mono">{athlete?.verified ? "Verified" : "Unverified"}</p>
+              <p className="text-[11px] text-muted-foreground mt-0.5">{athlete?.verified ? "Official" : "Self-reported"}</p>
+            </>
+          )}
+        </div>
       </div>
 
+      {/* Best metrics — all metrics with at least one recorded value */}
+      {bestMetrics.length > 0 && (
+        <div className="rounded-xl bg-card border border-border overflow-hidden">
+          <div className="px-4 py-3 border-b border-border">
+            <p className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">Personal bests</p>
+            <h3 className="text-lg font-bold text-foreground mt-0.5">Best Metrics</h3>
+          </div>
+          <div className="grid grid-cols-2 divide-x divide-border" data-testid="stats-grid">
+            {bestMetrics.map(({ metric, best }, i) => (
+              <div
+                key={metric.key}
+                className={`p-3 ${i % 2 === 0 && i === bestMetrics.length - 1 ? "col-span-2" : ""} ${i >= 2 ? "border-t border-border" : ""}`}
+              >
+                <p className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground truncate">
+                  {metric.label}
+                </p>
+                <p
+                  className="text-xl font-bold text-foreground mt-1 font-mono"
+                  data-testid={`stat-${metric.key}`}
+                >
+                  {formatValue(metric.key, best)}
+                </p>
+                <p className="text-[11px] text-muted-foreground mt-0.5">
+                  {metric.lowerIsBetter === true ? "Best (lowest)" : metric.lowerIsBetter === false ? "Best (highest)" : "Latest"}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* 40-Yard Trend */}
-      {chartData.length > 0 && (
+      {chartData.length > 1 && (
         <div className="rounded-xl bg-card border border-border p-4">
           <p className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground mb-3">40-Yard Trend</p>
           <ResponsiveContainer width="100%" height={120}>
