@@ -1,4 +1,4 @@
-import { Switch, Route, Router as WouterRouter } from "wouter";
+import { Switch, Route, Router as WouterRouter, Redirect } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -8,7 +8,9 @@ import LogSession from "@/pages/LogSession";
 import Rankings from "@/pages/Rankings";
 import Report from "@/pages/Report";
 import Profile from "@/pages/Profile";
+import AuthPage from "@/pages/AuthPage";
 import NotFound from "@/pages/not-found";
+import { AuthProvider, useAuth } from "@/lib/auth";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -19,7 +21,21 @@ const queryClient = new QueryClient({
   },
 });
 
-function AppRoutes() {
+function ProtectedApp() {
+  const { session, loading, signOut } = useAuth();
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="w-8 h-8 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+      </div>
+    );
+  }
+
+  if (!session) {
+    return <AuthPage />;
+  }
+
   return (
     <div className="flex flex-col min-h-screen bg-background">
       {/* App Header */}
@@ -33,9 +49,17 @@ function AppRoutes() {
               Athlete<span className="text-primary">IQ</span>
             </h1>
           </div>
-          <span className="text-[10px] font-mono font-bold uppercase px-2 py-1 rounded bg-primary/10 text-primary border border-primary/30 tracking-wider">
-            Beta
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] font-mono font-bold uppercase px-2 py-1 rounded bg-primary/10 text-primary border border-primary/30 tracking-wider">
+              Beta
+            </span>
+            <button
+              onClick={signOut}
+              className="text-[10px] font-mono font-semibold uppercase px-2 py-1 rounded bg-muted text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors tracking-wider border border-border"
+            >
+              Log out
+            </button>
+          </div>
         </div>
       </header>
 
@@ -62,10 +86,12 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-          <AppRoutes />
-        </WouterRouter>
-        <Toaster />
+        <AuthProvider>
+          <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+            <ProtectedApp />
+          </WouterRouter>
+          <Toaster />
+        </AuthProvider>
       </TooltipProvider>
     </QueryClientProvider>
   );
