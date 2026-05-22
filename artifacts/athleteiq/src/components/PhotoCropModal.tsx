@@ -163,7 +163,7 @@ export default function PhotoCropModal({ file, onConfirm, onCancel }: Props) {
 
         <div className="px-5 pt-4 pb-5 flex flex-col items-center gap-5">
           <p className="text-xs text-muted-foreground text-center">
-            Drag to reposition · Scroll or pinch to zoom
+            Drag to reposition · Pinch or scroll to zoom
           </p>
 
           {/* Crop circle */}
@@ -191,22 +191,6 @@ export default function PhotoCropModal({ file, onConfirm, onCancel }: Props) {
                 <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
               </div>
             )}
-          </div>
-
-          {/* Zoom slider */}
-          <div className="w-full flex items-center gap-3 px-1">
-            <span className="text-base text-muted-foreground leading-none select-none">−</span>
-            <input
-              type="range"
-              min={0.1}
-              max={6}
-              step={0.01}
-              value={scale}
-              onChange={(e) => setScale(Number(e.target.value))}
-              className="flex-1 h-1.5 rounded-full appearance-none bg-border accent-primary cursor-pointer"
-              style={{ accentColor: "hsl(var(--primary))" }}
-            />
-            <span className="text-base text-muted-foreground leading-none select-none">+</span>
           </div>
 
           {/* Buttons */}

@@ -5,8 +5,8 @@ import {
   useDeleteUpload,
   getGetUploadsQueryKey,
   getGetAthleteQueryKey,
+  customFetch,
 } from "@workspace/api-client-react";
-import { supabase } from "@/lib/supabase";
 import { ShieldCheck, Trash2, Upload, ImagePlus, Timer, Trophy, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import PhotoCropModal from "@/components/PhotoCropModal";
@@ -103,25 +103,23 @@ export default function UploadsSection() {
   async function performUpload(file: File, type: UploadType) {
     setUploading(true);
     try {
-      const session = (await supabase.auth.getSession()).data.session;
-
-      // 1. Get signed upload URL + DB record ID
-      const res = await fetch("/api/uploads", {
+      // 1. Get signed upload URL + DB record ID (auth token injected by customFetch)
+      const { signedUrl, publicUrl, uploadId } = await customFetch<{
+        signedUrl: string;
+        publicUrl: string;
+        uploadId: number;
+        storagePath: string;
+      }>("/api/uploads", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${session?.access_token}`,
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           type,
           fileName: file.name,
           contentType: file.type || "image/jpeg",
         }),
       });
-      if (!res.ok) throw new Error("Failed to get upload URL");
-      const { signedUrl, publicUrl, uploadId } = await res.json();
 
-      // 2. PUT file directly to Supabase Storage
+      // 2. PUT file directly to Supabase Storage (signed URL — no auth header needed)
       const uploadRes = await fetch(signedUrl, {
         method: "PUT",
         headers: { "Content-Type": file.type || "image/jpeg" },
@@ -131,9 +129,8 @@ export default function UploadsSection() {
 
       // 3. If profile photo, set it as the athlete's avatar
       if (type === "profile_photo") {
-        await fetch(`/api/uploads/${uploadId}/set-profile-photo`, {
+        await customFetch(`/api/uploads/${uploadId}/set-profile-photo`, {
           method: "POST",
-          headers: { Authorization: `Bearer ${session?.access_token}` },
         });
         await queryClient.invalidateQueries({ queryKey: getGetAthleteQueryKey() });
       }
