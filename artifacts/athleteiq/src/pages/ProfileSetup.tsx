@@ -5,6 +5,8 @@ import { useQueryClient } from "@tanstack/react-query";
 const POSITIONS = ["QB", "RB", "WR", "TE", "OL", "DL", "LB", "CB", "S", "K", "P", "ATH"];
 const GRAD_CLASSES = ["2025", "2026", "2027", "2028", "2029", "2030", "2031"];
 
+const STEPS = ["Who are you?", "Your position", "Done"];
+
 export default function ProfileSetup() {
   const queryClient = useQueryClient();
   const { mutateAsync: updateAthlete } = useUpdateAthlete();
@@ -43,128 +45,133 @@ export default function ProfileSetup() {
   }
 
   return (
-    <div className="min-h-screen bg-background flex flex-col items-center justify-center px-5 py-10">
-      {/* Branding */}
-      <div className="mb-8 text-center">
-        <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground font-mono mb-1">
-          Verified athlete development
-        </p>
-        <h1 className="text-3xl font-bold tracking-tight text-foreground">
-          Athlete<span className="text-primary">IQ</span>
-        </h1>
+    <div className="min-h-screen bg-background flex flex-col items-center justify-center px-5 py-10 relative overflow-hidden">
+      {/* Background glow */}
+      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[500px] h-[300px] bg-primary/5 rounded-full blur-3xl pointer-events-none" />
+
+      {/* Logo */}
+      <div className="mb-8 text-center animate-fade-up">
+        <div className="inline-flex items-center gap-2.5 mb-5">
+          <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center">
+            <span className="font-display font-bold text-lg text-primary-foreground leading-none">IQ</span>
+          </div>
+          <h1 className="font-display font-bold text-3xl tracking-wide text-foreground">
+            Athlete<span className="text-primary">IQ</span>
+          </h1>
+        </div>
+        <h2 className="text-xl font-bold text-foreground">Build your profile</h2>
+        <p className="text-sm text-muted-foreground mt-1">30 seconds · unlocks your AthleteIQ score and rankings</p>
+      </div>
+
+      {/* Progress dots */}
+      <div className="flex items-center gap-2 mb-6 animate-fade-up delay-50">
+        {STEPS.map((_, i) => (
+          <div
+            key={i}
+            className={`h-1 rounded-full transition-all duration-300 ${
+              i === 0 ? "w-8 bg-primary" : "w-4 bg-border"
+            }`}
+          />
+        ))}
       </div>
 
       {/* Card */}
-      <div className="w-full max-w-sm bg-card border border-border rounded-2xl p-7 shadow-lg">
-        {/* Header */}
-        <div className="mb-6">
-          <div className="w-10 h-10 rounded-full bg-primary/15 border border-primary/30 flex items-center justify-center mb-3">
-            <span className="text-lg">🏈</span>
-          </div>
-          <h2 className="text-xl font-bold text-foreground leading-tight">
-            Welcome — let's build your profile
-          </h2>
-          <p className="text-sm text-muted-foreground mt-1">
-            This takes 30 seconds and unlocks your AthleteIQ score and rankings.
-          </p>
+      <div className="w-full max-w-sm animate-fade-up delay-100">
+        <div className="bg-card border border-border rounded-2xl p-7 card-glow">
+          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+            {/* Name */}
+            <div>
+              <label className="block text-[9px] font-mono font-semibold uppercase tracking-widest text-muted-foreground mb-2">
+                Full Name <span className="text-primary">*</span>
+              </label>
+              <input
+                type="text"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="e.g. Nate Walsh"
+                className="w-full bg-background border border-border rounded-xl px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all"
+              />
+            </div>
+
+            {/* School */}
+            <div>
+              <label className="block text-[9px] font-mono font-semibold uppercase tracking-widest text-muted-foreground mb-2">
+                High School
+              </label>
+              <input
+                type="text"
+                value={school}
+                onChange={(e) => setSchool(e.target.value)}
+                placeholder="e.g. Wyoming Seminary Prep"
+                className="w-full bg-background border border-border rounded-xl px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all"
+              />
+            </div>
+
+            {/* Position + Class */}
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[9px] font-mono font-semibold uppercase tracking-widest text-muted-foreground mb-2">
+                  Position <span className="text-primary">*</span>
+                </label>
+                <select
+                  required
+                  value={position}
+                  onChange={(e) => setPosition(e.target.value)}
+                  className="w-full bg-background border border-border rounded-xl px-3 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all appearance-none"
+                >
+                  <option value="">Select…</option>
+                  {POSITIONS.map((p) => <option key={p} value={p}>{p}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="block text-[9px] font-mono font-semibold uppercase tracking-widest text-muted-foreground mb-2">
+                  Class <span className="text-primary">*</span>
+                </label>
+                <select
+                  required
+                  value={gradClass}
+                  onChange={(e) => setGradClass(e.target.value)}
+                  className="w-full bg-background border border-border rounded-xl px-3 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all appearance-none"
+                >
+                  <option value="">Year…</option>
+                  {GRAD_CLASSES.map((y) => <option key={y} value={y}>{y}</option>)}
+                </select>
+              </div>
+            </div>
+
+            {/* Age */}
+            <div>
+              <label className="block text-[9px] font-mono font-semibold uppercase tracking-widest text-muted-foreground mb-2">
+                Age <span className="text-muted-foreground/40 normal-case font-normal text-[10px]">(optional)</span>
+              </label>
+              <input
+                type="number"
+                min={13}
+                max={19}
+                value={age}
+                onChange={(e) => setAge(e.target.value)}
+                placeholder="e.g. 16"
+                className="w-full bg-background border border-border rounded-xl px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all"
+              />
+            </div>
+
+            {error && (
+              <div className="text-xs text-red-400 bg-red-500/8 border border-red-500/20 rounded-xl px-4 py-3 flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-red-400 flex-shrink-0" />
+                {error}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full bg-primary text-primary-foreground font-bold py-3.5 rounded-xl text-sm mt-1 hover:bg-primary/90 active:scale-[0.98] transition-all duration-150 disabled:opacity-50 shadow-lg shadow-primary/20"
+            >
+              {loading ? "Saving…" : "Let's go →"}
+            </button>
+          </form>
         </div>
-
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          {/* Name */}
-          <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">
-              Full Name <span className="text-primary">*</span>
-            </label>
-            <input
-              type="text"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Nate Walsh"
-              className="w-full bg-background border border-border rounded-lg px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition"
-            />
-          </div>
-
-          {/* School */}
-          <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">
-              High School
-            </label>
-            <input
-              type="text"
-              value={school}
-              onChange={(e) => setSchool(e.target.value)}
-              placeholder="e.g. Wyoming Seminary Prep"
-              className="w-full bg-background border border-border rounded-lg px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition"
-            />
-          </div>
-
-          {/* Position + Grad Class — side by side */}
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">
-                Position <span className="text-primary">*</span>
-              </label>
-              <select
-                required
-                value={position}
-                onChange={(e) => setPosition(e.target.value)}
-                className="w-full bg-background border border-border rounded-lg px-3 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition appearance-none"
-              >
-                <option value="">Select…</option>
-                {POSITIONS.map((p) => (
-                  <option key={p} value={p}>{p}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">
-                Class <span className="text-primary">*</span>
-              </label>
-              <select
-                required
-                value={gradClass}
-                onChange={(e) => setGradClass(e.target.value)}
-                className="w-full bg-background border border-border rounded-lg px-3 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition appearance-none"
-              >
-                <option value="">Year…</option>
-                {GRAD_CLASSES.map((y) => (
-                  <option key={y} value={y}>{y}</option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          {/* Age */}
-          <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">
-              Age <span className="text-muted-foreground/50 normal-case font-normal">(optional)</span>
-            </label>
-            <input
-              type="number"
-              min={13}
-              max={19}
-              value={age}
-              onChange={(e) => setAge(e.target.value)}
-              placeholder="e.g. 16"
-              className="w-full bg-background border border-border rounded-lg px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition"
-            />
-          </div>
-
-          {error && (
-            <p className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">
-              {error}
-            </p>
-          )}
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-primary text-background font-bold py-3 rounded-xl text-sm mt-1 hover:bg-primary/90 active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {loading ? "Saving…" : "Build my profile →"}
-          </button>
-        </form>
       </div>
     </div>
   );

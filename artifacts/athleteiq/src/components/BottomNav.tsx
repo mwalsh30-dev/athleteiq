@@ -15,10 +15,10 @@ export default function BottomNav() {
   return (
     <nav
       data-testid="bottom-nav"
-      className="fixed bottom-0 left-0 right-0 z-50 bg-card border-t border-border"
+      className="fixed bottom-0 left-0 right-0 z-50 bg-background/85 backdrop-blur-2xl border-t border-border/60"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
-      <div className="flex items-stretch max-w-lg mx-auto">
+      <div className="flex items-stretch max-w-lg mx-auto h-16">
         {NAV_ITEMS.map(({ path, label, icon: Icon }) => {
           const active = location === path || (path !== "/" && location.startsWith(path));
           return (
@@ -26,18 +26,31 @@ export default function BottomNav() {
               key={path}
               data-testid={`nav-${label.toLowerCase()}`}
               onClick={() => setLocation(path)}
-              className={`flex flex-col items-center justify-center gap-0.5 flex-1 py-2 text-xs font-medium transition-colors ${
-                active
-                  ? "text-primary"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
+              className="relative flex flex-col items-center justify-center gap-1 flex-1 transition-all duration-200 group"
             >
-              <Icon
-                size={22}
-                strokeWidth={active ? 2.5 : 1.8}
-                className={active ? "text-primary" : ""}
+              {/* Active indicator bar */}
+              <span
+                className={`absolute top-0 left-1/2 -translate-x-1/2 h-0.5 rounded-full bg-primary transition-all duration-300 ${
+                  active ? "w-8 opacity-100" : "w-0 opacity-0"
+                }`}
               />
-              <span className={`text-[10px] ${active ? "text-primary" : ""}`}>{label}</span>
+
+              <div className={`p-1.5 rounded-lg transition-all duration-200 ${
+                active ? "bg-primary/10" : "group-hover:bg-surface"
+              }`}>
+                <Icon
+                  size={20}
+                  strokeWidth={active ? 2.5 : 1.8}
+                  className={`transition-colors duration-200 ${
+                    active ? "text-primary" : "text-muted-foreground group-hover:text-foreground"
+                  }`}
+                />
+              </div>
+              <span className={`text-[9px] font-semibold tracking-wider uppercase transition-colors duration-200 ${
+                active ? "text-primary" : "text-muted-foreground group-hover:text-foreground"
+              }`}>
+                {label}
+              </span>
             </button>
           );
         })}

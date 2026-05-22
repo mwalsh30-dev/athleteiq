@@ -2,8 +2,8 @@ import { useGetDashboard, useGetAthlete, useGetSessions } from "@workspace/api-c
 import { Skeleton } from "@/components/ui/skeleton";
 import { METRICS, formatValue } from "@/lib/metrics";
 import {
-  LineChart,
-  Line,
+  AreaChart,
+  Area,
   XAxis,
   YAxis,
   Tooltip,
@@ -14,31 +14,55 @@ import { UserCircle } from "lucide-react";
 
 function ScoreRing({ score }: { score: number | null | undefined }) {
   const s = score ?? 0;
-  const radius = 38;
+  const radius = 44;
+  const stroke = 5;
   const circumference = 2 * Math.PI * radius;
   const progress = (s / 100) * circumference;
+  const size = 110;
 
   return (
-    <div className="relative flex items-center justify-center" style={{ width: 96, height: 96 }}>
-      <svg width="96" height="96" viewBox="0 0 96 96" className="-rotate-90">
-        <circle cx="48" cy="48" r={radius} fill="none" stroke="hsl(var(--border))" strokeWidth="6" />
+    <div className="relative flex items-center justify-center animate-scale-in delay-200" style={{ width: size, height: size }}>
+      {/* Outer glow ring */}
+      <div className="absolute inset-0 rounded-full bg-primary/5 blur-md" />
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
         <circle
-          cx="48" cy="48" r={radius}
+          cx={size / 2} cy={size / 2} r={radius}
+          fill="none"
+          stroke="hsl(var(--border))"
+          strokeWidth={stroke}
+        />
+        <circle
+          cx={size / 2} cy={size / 2} r={radius}
           fill="none"
           stroke="hsl(var(--primary))"
-          strokeWidth="6"
+          strokeWidth={stroke}
           strokeLinecap="round"
           strokeDasharray={`${progress} ${circumference}`}
-          className="transition-all duration-700"
+          className="transition-all duration-1000 ease-out"
+          style={{ filter: "drop-shadow(0 0 6px hsl(75 100% 50% / 0.6))" }}
         />
       </svg>
-      <div className="absolute flex flex-col items-center">
-        <span className="text-2xl font-bold text-primary font-mono leading-none">{score ?? "—"}</span>
-        <span className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground mt-0.5">IQ</span>
+      <div className="absolute flex flex-col items-center gap-0">
+        <span className="font-display font-bold text-3xl text-primary leading-none animate-count-up delay-300">
+          {score ?? "—"}
+        </span>
+        <span className="text-[8px] font-mono uppercase tracking-widest text-muted-foreground mt-1">
+          AthleteIQ
+        </span>
       </div>
     </div>
   );
 }
+
+const CustomTooltip = ({ active, payload, label }: { active?: boolean; payload?: Array<{ value: number }>; label?: string }) => {
+  if (!active || !payload?.length) return null;
+  return (
+    <div className="bg-card border border-border rounded-xl px-3 py-2 shadow-xl">
+      <p className="text-[10px] font-mono text-muted-foreground">{label}</p>
+      <p className="font-display font-bold text-lg text-primary leading-tight">{payload[0].value}s</p>
+    </div>
+  );
+};
 
 export default function Dashboard() {
   const { data: dashboard, isLoading: dashLoading } = useGetDashboard();
@@ -47,7 +71,6 @@ export default function Dashboard() {
 
   const isLoading = dashLoading || athleteLoading;
 
-  // Compute best value for every metric across all sessions
   const bestMetrics = METRICS.map((m) => {
     const vals = (sessions ?? [])
       .map((s) => {
@@ -55,7 +78,6 @@ export default function Dashboard() {
         return v != null ? Number(v) : null;
       })
       .filter((v): v is number => v != null && !isNaN(v));
-
     if (vals.length === 0) return null;
     const best = m.lowerIsBetter === true ? Math.min(...vals) : Math.max(...vals);
     return { metric: m, best };
@@ -66,99 +88,162 @@ export default function Dashboard() {
     .filter((d) => d.forty != null);
 
   return (
-    <div className="px-4 py-5 space-y-4" data-testid="dashboard-page">
+    <div className="px-4 py-5 space-y-4">
       {/* Hero Card */}
-      <div className="rounded-xl bg-card border border-border p-4 flex items-start justify-between gap-3">
-        <div className="min-w-0 flex-1 flex items-start gap-3">
-          {!isLoading && (
-            <div className="w-12 h-12 rounded-full overflow-hidden bg-secondary flex-shrink-0 flex items-center justify-center mt-0.5">
-              {athlete?.profilePhotoUrl ? (
-                <img src={athlete.profilePhotoUrl} alt={athlete.name} className="w-full h-full object-cover" />
+      <div className="relative rounded-2xl overflow-hidden card-glow animate-fade-up" data-testid="dashboard-page">
+        {/* Background gradient */}
+        <div className="absolute inset-0 bg-gradient-to-br from-card via-card to-primary/5 pointer-events-none" />
+        <div className="absolute top-0 right-0 w-48 h-48 bg-primary/5 rounded-full blur-3xl pointer-events-none" />
+
+        <div className="relative p-5 flex items-start justify-between gap-4">
+          <div className="flex items-start gap-3 min-w-0 flex-1">
+            {/* Avatar */}
+            {!isLoading && (
+              <div className="w-14 h-14 rounded-full overflow-hidden flex-shrink-0 ring-2 ring-border">
+                {athlete?.profilePhotoUrl ? (
+                  <img src={athlete.profilePhotoUrl} alt={athlete.name} className="w-full h-full object-cover" />
+                ) : (
+                  <div className="w-full h-full bg-surface flex items-center justify-center">
+                    <UserCircle size={28} className="text-muted-foreground" />
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="min-w-0 flex-1">
+              {isLoading ? (
+                <div className="space-y-2 pt-1">
+                  <Skeleton className="h-3 w-24" />
+                  <Skeleton className="h-8 w-36" />
+                  <Skeleton className="h-3 w-28" />
+                </div>
               ) : (
-                <UserCircle size={24} className="text-muted-foreground" />
+                <>
+                  <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">
+                    Athlete Profile
+                  </p>
+                  <div className="flex items-center gap-2 flex-wrap mt-0.5">
+                    <h2
+                      className="font-display font-bold text-3xl text-foreground leading-tight tracking-wide truncate animate-fade-up"
+                      data-testid="athlete-name"
+                    >
+                      {athlete?.name ?? "—"}
+                    </h2>
+                    {athlete?.verified && <VerifiedBadge size="sm" showLabel={false} />}
+                  </div>
+                  <p className="text-sm text-muted-foreground mt-0.5 truncate">
+                    {athlete?.school ?? "No school set"}
+                  </p>
+                  <div className="flex items-center gap-2 mt-1 flex-wrap">
+                    {athlete?.position && (
+                      <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 bg-surface border border-border rounded-md text-muted-foreground tracking-wider">
+                        {athlete.position}
+                      </span>
+                    )}
+                    {athlete?.gradClass && (
+                      <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 bg-surface border border-border rounded-md text-muted-foreground tracking-wider">
+                        ′{athlete.gradClass.slice(2)}
+                      </span>
+                    )}
+                    {athlete?.age && (
+                      <span className="text-[10px] font-mono text-muted-foreground">
+                        Age {athlete.age}
+                      </span>
+                    )}
+                  </div>
+                </>
               )}
             </div>
+          </div>
+
+          {/* IQ Ring */}
+          {isLoading ? (
+            <Skeleton className="w-[110px] h-[110px] rounded-full flex-shrink-0" />
+          ) : (
+            <div className="flex-shrink-0">
+              <ScoreRing score={dashboard?.athleteIQ} />
+            </div>
           )}
-          <div className="min-w-0">
+        </div>
+      </div>
+
+      {/* Summary stat pills */}
+      <div className="grid grid-cols-2 gap-3 animate-fade-up delay-100">
+        {[
+          {
+            label: "Sessions",
+            value: String(dashboard?.sessionCount ?? 0),
+            sub: "Logged",
+          },
+          {
+            label: "Status",
+            value: athlete?.verified ? "Verified" : "Unverified",
+            sub: athlete?.verified ? "Official" : "Self-reported",
+            highlight: athlete?.verified,
+          },
+        ].map(({ label, value, sub, highlight }) => (
+          <div
+            key={label}
+            className={`rounded-xl p-4 border transition-colors ${
+              highlight
+                ? "bg-primary/8 border-primary/25 card-glow-primary"
+                : "bg-card border-border card-glow"
+            }`}
+          >
             {isLoading ? (
-              <div className="space-y-2">
-                <Skeleton className="h-3 w-28" />
-                <Skeleton className="h-7 w-40" />
-                <Skeleton className="h-4 w-48" />
+              <div className="space-y-1.5">
+                <Skeleton className="h-2.5 w-16" />
+                <Skeleton className="h-7 w-12" />
               </div>
             ) : (
               <>
-                <p className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">Athlete profile</p>
-                <div className="flex items-center gap-2 flex-wrap mt-0.5">
-                  <h2 className="text-2xl font-bold text-foreground truncate" data-testid="athlete-name">
-                    {athlete?.name ?? "—"}
-                  </h2>
-                  {athlete?.verified && <VerifiedBadge size="sm" showLabel={false} />}
-                </div>
-                <p className="text-sm text-muted-foreground mt-0.5 truncate">{athlete?.school ?? "No school set"}</p>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  {[athlete?.position, athlete?.gradClass ? `Class of ${athlete.gradClass}` : null, athlete?.age ? `Age ${athlete.age}` : null]
-                    .filter(Boolean)
-                    .join(" · ") || "Complete your profile"}
+                <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">{label}</p>
+                <p className={`font-display font-bold text-2xl mt-1 leading-tight ${highlight ? "text-primary" : "text-foreground"}`}>
+                  {value}
                 </p>
+                <p className="text-[11px] text-muted-foreground mt-0.5">{sub}</p>
               </>
             )}
           </div>
-        </div>
-        {isLoading ? (
-          <Skeleton className="w-24 h-24 rounded-full flex-shrink-0" />
-        ) : (
-          <ScoreRing score={dashboard?.athleteIQ} />
-        )}
+        ))}
       </div>
 
-      {/* Summary tiles — sessions + status */}
-      <div className="grid grid-cols-2 gap-3">
-        <div className="rounded-xl bg-card border border-border p-3">
-          {isLoading ? <Skeleton className="h-12" /> : (
-            <>
-              <p className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">Sessions</p>
-              <p className="text-xl font-bold text-foreground mt-1 font-mono">{dashboard?.sessionCount ?? 0}</p>
-              <p className="text-[11px] text-muted-foreground mt-0.5">Logged</p>
-            </>
-          )}
-        </div>
-        <div className="rounded-xl bg-card border border-border p-3">
-          {isLoading ? <Skeleton className="h-12" /> : (
-            <>
-              <p className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">Status</p>
-              <p className="text-xl font-bold text-foreground mt-1 font-mono">{athlete?.verified ? "Verified" : "Unverified"}</p>
-              <p className="text-[11px] text-muted-foreground mt-0.5">{athlete?.verified ? "Official" : "Self-reported"}</p>
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* Best metrics — all metrics with at least one recorded value */}
+      {/* Best Metrics */}
       {bestMetrics.length > 0 && (
-        <div className="rounded-xl bg-card border border-border overflow-hidden">
-          <div className="px-4 py-3 border-b border-border">
-            <p className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">Personal bests</p>
-            <h3 className="text-lg font-bold text-foreground mt-0.5">Best Metrics</h3>
+        <div className="rounded-2xl bg-card border border-border overflow-hidden card-glow animate-fade-up delay-150" data-testid="stats-grid">
+          <div className="px-5 py-4 border-b border-border flex items-center justify-between">
+            <div>
+              <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">All-time</p>
+              <h3 className="font-display font-bold text-xl text-foreground tracking-wide mt-0.5">Personal Bests</h3>
+            </div>
+            <span className="text-[10px] font-mono text-muted-foreground bg-surface px-2 py-1 rounded-md border border-border">
+              {bestMetrics.length} metrics
+            </span>
           </div>
-          <div className="grid grid-cols-2 divide-x divide-border" data-testid="stats-grid">
+
+          <div className="divide-y divide-border/60">
             {bestMetrics.map(({ metric, best }, i) => (
               <div
                 key={metric.key}
-                className={`p-3 ${i % 2 === 0 && i === bestMetrics.length - 1 ? "col-span-2" : ""} ${i >= 2 ? "border-t border-border" : ""}`}
+                className="flex items-center justify-between px-5 py-3.5 group hover:bg-surface/50 transition-colors"
+                data-testid={`stat-${metric.key}`}
+                style={{ animationDelay: `${200 + i * 40}ms` }}
               >
-                <p className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground truncate">
-                  {metric.label}
-                </p>
-                <p
-                  className="text-xl font-bold text-foreground mt-1 font-mono"
-                  data-testid={`stat-${metric.key}`}
-                >
-                  {formatValue(metric.key, best)}
-                </p>
-                <p className="text-[11px] text-muted-foreground mt-0.5">
-                  {metric.lowerIsBetter === true ? "Best (lowest)" : metric.lowerIsBetter === false ? "Best (highest)" : "Latest"}
-                </p>
+                <div className="flex items-center gap-3">
+                  <div className="w-1.5 h-1.5 rounded-full bg-primary/50 flex-shrink-0" />
+                  <div>
+                    <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">{metric.category}</p>
+                    <p className="text-sm font-semibold text-foreground mt-0.5">{metric.label}</p>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <p className="font-display font-bold text-xl text-foreground tracking-wide leading-none">
+                    {formatValue(metric.key, best)}
+                  </p>
+                  <p className="text-[9px] font-mono text-muted-foreground mt-0.5">
+                    {metric.lowerIsBetter === true ? "fastest" : metric.lowerIsBetter === false ? "best" : "latest"}
+                  </p>
+                </div>
               </div>
             ))}
           </div>
@@ -167,28 +252,54 @@ export default function Dashboard() {
 
       {/* 40-Yard Trend */}
       {chartData.length > 1 && (
-        <div className="rounded-xl bg-card border border-border p-4">
-          <p className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground mb-3">40-Yard Trend</p>
-          <ResponsiveContainer width="100%" height={120}>
-            <LineChart data={chartData}>
+        <div className="rounded-2xl bg-card border border-border p-5 card-glow animate-fade-up delay-200">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">Trend</p>
+              <h3 className="font-display font-bold text-xl text-foreground tracking-wide mt-0.5">40-Yard Dash</h3>
+            </div>
+            <span className="font-display font-bold text-2xl text-primary">
+              {chartData.at(-1)?.forty}s
+            </span>
+          </div>
+          <ResponsiveContainer width="100%" height={100}>
+            <AreaChart data={chartData} margin={{ top: 4, right: 4, left: 4, bottom: 0 }}>
+              <defs>
+                <linearGradient id="fortyGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="hsl(75 100% 50%)" stopOpacity={0.2} />
+                  <stop offset="95%" stopColor="hsl(75 100% 50%)" stopOpacity={0} />
+                </linearGradient>
+              </defs>
               <XAxis dataKey="date" hide />
               <YAxis domain={["auto", "auto"]} hide />
-              <Tooltip
-                contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "8px", fontSize: 12 }}
-                formatter={(v: number) => [`${v} sec`, "40-Yard"]}
+              <Tooltip content={<CustomTooltip />} />
+              <Area
+                type="monotone"
+                dataKey="forty"
+                stroke="hsl(75 100% 50%)"
+                strokeWidth={2.5}
+                fill="url(#fortyGrad)"
+                dot={{ r: 4, fill: "hsl(75 100% 50%)", strokeWidth: 0 }}
+                activeDot={{ r: 6, fill: "hsl(75 100% 50%)", strokeWidth: 0 }}
               />
-              <Line type="monotone" dataKey="forty" stroke="hsl(var(--primary))" strokeWidth={2.5} dot={{ r: 4, fill: "hsl(var(--primary))", strokeWidth: 0 }} activeDot={{ r: 6 }} />
-            </LineChart>
+            </AreaChart>
           </ResponsiveContainer>
         </div>
       )}
 
-      {/* AthleteIQ note */}
-      <div className="rounded-xl bg-primary/5 border border-primary/20 p-4">
-        <p className="text-xs font-semibold text-primary mb-1">AthleteIQ Score</p>
-        <p className="text-xs text-muted-foreground leading-relaxed">
-          Your composite score is calculated from weighted performance metrics — speed, explosion, agility, and strength. Log sessions to improve your score over time.
-        </p>
+      {/* IQ Explainer */}
+      <div className="rounded-2xl border border-primary/15 bg-primary/5 p-4 animate-fade-up delay-300">
+        <div className="flex items-start gap-3">
+          <div className="w-6 h-6 rounded-md bg-primary/15 flex items-center justify-center flex-shrink-0 mt-0.5">
+            <span className="font-display font-bold text-xs text-primary leading-none">IQ</span>
+          </div>
+          <div>
+            <p className="text-xs font-semibold text-primary mb-1">About AthleteIQ</p>
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              Your composite score is calculated from weighted performance metrics — speed, explosion, agility, and strength. Log more sessions to improve your score over time.
+            </p>
+          </div>
+        </div>
       </div>
     </div>
   );

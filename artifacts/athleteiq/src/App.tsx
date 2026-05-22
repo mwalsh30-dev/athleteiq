@@ -26,12 +26,11 @@ const queryClient = new QueryClient({
 function Spinner() {
   return (
     <div className="min-h-screen bg-background flex items-center justify-center">
-      <div className="w-8 h-8 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+      <div className="w-6 h-6 rounded-full border-2 border-primary border-t-transparent animate-spin" />
     </div>
   );
 }
 
-/** Returns true for an auto-created profile that has never been filled in. */
 function isNewProfile(athlete: { name: string; school: string | null; position: string | null }) {
   return athlete.name === "Athlete" && !athlete.school && !athlete.position;
 }
@@ -39,23 +38,28 @@ function isNewProfile(athlete: { name: string; school: string | null; position: 
 function AppLayout({ signOut }: { signOut: () => Promise<void> }) {
   return (
     <div className="flex flex-col min-h-screen bg-background">
-      <header className="sticky top-0 z-40 bg-card border-b border-border px-4 py-3">
-        <div className="max-w-lg mx-auto flex items-center justify-between">
-          <div>
-            <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground font-mono">
-              Verified athlete development
-            </p>
-            <h1 className="text-xl font-bold tracking-tight text-foreground leading-none mt-0.5">
-              Athlete<span className="text-primary">IQ</span>
-            </h1>
+      <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-xl border-b border-border/60">
+        <div className="max-w-lg mx-auto px-4 h-14 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-7 h-7 rounded-md bg-primary flex items-center justify-center flex-shrink-0">
+              <span className="font-display font-bold text-sm text-primary-foreground leading-none">IQ</span>
+            </div>
+            <div>
+              <h1 className="font-display font-bold text-lg tracking-wide text-foreground leading-none">
+                Athlete<span className="text-primary">IQ</span>
+              </h1>
+              <p className="text-[9px] font-mono font-semibold uppercase tracking-widest text-muted-foreground leading-none mt-0.5">
+                Verified Performance
+              </p>
+            </div>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-mono font-bold uppercase px-2 py-1 rounded bg-primary/10 text-primary border border-primary/30 tracking-wider">
+            <span className="text-[9px] font-mono font-bold uppercase px-2 py-1 rounded-md bg-primary/10 text-primary border border-primary/20 tracking-widest">
               Beta
             </span>
             <button
               onClick={signOut}
-              className="text-[10px] font-mono font-semibold uppercase px-2 py-1 rounded bg-muted text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors tracking-wider border border-border"
+              className="text-[10px] font-mono font-semibold uppercase px-2.5 py-1.5 rounded-md bg-surface text-muted-foreground hover:text-foreground hover:bg-muted transition-colors tracking-wider border border-border"
             >
               Log out
             </button>
@@ -83,20 +87,15 @@ function AppLayout({ signOut }: { signOut: () => Promise<void> }) {
 
 function ProfileSetupGate({ signOut }: { signOut: () => Promise<void> }) {
   const { data: athlete, isLoading } = useGetAthlete();
-
   if (isLoading || !athlete) return <Spinner />;
-
   if (isNewProfile(athlete)) return <ProfileSetup />;
-
   return <AppLayout signOut={signOut} />;
 }
 
 function ProtectedApp() {
   const { session, loading, signOut } = useAuth();
-
   if (loading) return <Spinner />;
   if (!session) return <AuthPage />;
-
   return <ProfileSetupGate signOut={signOut} />;
 }
 

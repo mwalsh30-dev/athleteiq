@@ -2,11 +2,8 @@ import { useState } from "react";
 import { useGetSessions, useCreateSession, useDeleteSession, getGetSessionsQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { METRICS } from "@/lib/metrics";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Trash2, ChevronDown, ChevronUp } from "lucide-react";
+import { Trash2, ChevronDown, ChevronUp, Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -73,79 +70,130 @@ export default function LogSession() {
     return acc;
   }, {});
 
+  const categoryColors: Record<string, string> = {
+    Speed: "text-yellow-400",
+    Explosion: "text-blue-400",
+    Agility: "text-purple-400",
+    Strength: "text-red-400",
+    Profile: "text-muted-foreground",
+  };
+
   return (
     <div className="px-4 py-5 space-y-5" data-testid="log-session-page">
       {/* Log Form */}
-      <form onSubmit={handleSubmit} className="rounded-xl bg-card border border-border p-4 space-y-4">
-        <div>
-          <p className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">Testing day</p>
-          <h2 className="text-xl font-bold text-foreground mt-0.5">Log Session</h2>
+      <form onSubmit={handleSubmit} className="rounded-2xl bg-card border border-border overflow-hidden card-glow animate-fade-up">
+        {/* Form header */}
+        <div className="px-5 py-4 border-b border-border bg-gradient-to-r from-card to-primary/5">
+          <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">Testing day</p>
+          <h2 className="font-display font-bold text-2xl text-foreground tracking-wide mt-0.5">Log Session</h2>
         </div>
 
-        <div className="space-y-1">
-          <Label htmlFor="session-date" className="text-xs text-muted-foreground uppercase tracking-wider font-mono">Date</Label>
-          <Input
-            id="session-date"
-            data-testid="input-date"
-            type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            required
-            className="bg-background"
-          />
-        </div>
-
-        <div className="space-y-1">
-          <Label htmlFor="session-notes" className="text-xs text-muted-foreground uppercase tracking-wider font-mono">Notes</Label>
-          <Input
-            id="session-notes"
-            data-testid="input-notes"
-            placeholder="Freelap timing, turf field, camp eval..."
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            className="bg-background"
-          />
-        </div>
-
-        {Object.entries(grouped).map(([category, mets]) => (
-          <div key={category}>
-            <p className="text-[10px] font-mono uppercase tracking-widest text-primary mb-2">{category}</p>
-            <div className="grid grid-cols-2 gap-2">
-              {mets.map((m) => (
-                <div key={m.key} className="space-y-1">
-                  <Label htmlFor={`metric-${m.key}`} className="text-xs text-muted-foreground">
-                    {m.label}
-                  </Label>
-                  <Input
-                    id={`metric-${m.key}`}
-                    data-testid={`input-metric-${m.key}`}
-                    inputMode="decimal"
-                    placeholder={m.unit}
-                    value={metrics[m.key] ?? ""}
-                    onChange={(e) => updateMetric(m.key, e.target.value)}
-                    className="bg-background"
-                  />
-                </div>
-              ))}
+        <div className="p-5 space-y-5">
+          {/* Date + Notes row */}
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label
+                htmlFor="session-date"
+                className="block text-[9px] font-mono font-semibold uppercase tracking-widest text-muted-foreground mb-2"
+              >
+                Date
+              </label>
+              <input
+                id="session-date"
+                data-testid="input-date"
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                required
+                className="w-full bg-background border border-border rounded-xl px-3 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="session-notes"
+                className="block text-[9px] font-mono font-semibold uppercase tracking-widest text-muted-foreground mb-2"
+              >
+                Notes
+              </label>
+              <input
+                id="session-notes"
+                data-testid="input-notes"
+                placeholder="Freelap, turf, camp…"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                className="w-full bg-background border border-border rounded-xl px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all"
+              />
             </div>
           </div>
-        ))}
 
-        <Button
-          type="submit"
-          data-testid="button-submit-session"
-          className="w-full bg-primary text-primary-foreground font-bold hover:bg-primary/90"
-          disabled={createSession.isPending}
-        >
-          {createSession.isPending ? "Saving..." : "Save Session"}
-        </Button>
+          {/* Metric categories */}
+          {Object.entries(grouped).map(([category, mets]) => (
+            <div key={category}>
+              <div className="flex items-center gap-2 mb-3">
+                <div className="h-px flex-1 bg-border" />
+                <p className={`text-[9px] font-mono font-bold uppercase tracking-widest ${categoryColors[category] ?? "text-muted-foreground"}`}>
+                  {category}
+                </p>
+                <div className="h-px flex-1 bg-border" />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                {mets.map((m) => (
+                  <div key={m.key}>
+                    <label
+                      htmlFor={`metric-${m.key}`}
+                      className="block text-[10px] font-semibold text-muted-foreground mb-1.5"
+                    >
+                      {m.label}
+                    </label>
+                    <div className="relative">
+                      <input
+                        id={`metric-${m.key}`}
+                        data-testid={`input-metric-${m.key}`}
+                        inputMode="decimal"
+                        placeholder="—"
+                        value={metrics[m.key] ?? ""}
+                        onChange={(e) => updateMetric(m.key, e.target.value)}
+                        className="w-full bg-background border border-border rounded-xl px-3 py-2.5 pr-10 text-sm font-mono text-foreground placeholder:text-muted-foreground/30 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all"
+                      />
+                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-mono text-muted-foreground/60">
+                        {m.unit}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+
+          {/* Submit */}
+          <button
+            type="submit"
+            data-testid="button-submit-session"
+            disabled={createSession.isPending}
+            className="w-full bg-primary text-primary-foreground font-bold py-3.5 rounded-xl text-sm flex items-center justify-center gap-2 hover:bg-primary/90 active:scale-[0.98] transition-all duration-150 disabled:opacity-50 shadow-lg shadow-primary/20 mt-2"
+          >
+            {createSession.isPending ? (
+              <div className="w-4 h-4 border-2 border-primary-foreground/40 border-t-primary-foreground rounded-full animate-spin" />
+            ) : (
+              <Plus size={16} strokeWidth={2.5} />
+            )}
+            {createSession.isPending ? "Saving…" : "Save Session"}
+          </button>
+        </div>
       </form>
 
       {/* Past Sessions */}
-      <div className="space-y-3">
-        <div>
-          <p className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">History</p>
-          <h2 className="text-xl font-bold text-foreground mt-0.5">Past Sessions</h2>
+      <div className="space-y-3 animate-fade-up delay-100">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">History</p>
+            <h2 className="font-display font-bold text-2xl text-foreground tracking-wide mt-0.5">Past Sessions</h2>
+          </div>
+          {sessions && sessions.length > 0 && (
+            <span className="text-[10px] font-mono text-muted-foreground bg-surface border border-border px-2 py-1 rounded-md">
+              {sessions.length} total
+            </span>
+          )}
         </div>
 
         {isLoading ? (
@@ -154,46 +202,55 @@ export default function LogSession() {
           </div>
         ) : sessions && sessions.length > 0 ? (
           <div className="space-y-2">
-            {[...sessions].reverse().map((session) => {
+            {[...sessions].reverse().map((session, si) => {
               const expanded = expandedSession === session.id;
               const metricKeys = Object.entries(session.metrics ?? {}).filter(([, v]) => v != null);
               return (
                 <div
                   key={session.id}
                   data-testid={`session-row-${session.id}`}
-                  className="rounded-xl bg-card border border-border overflow-hidden"
+                  className="rounded-xl bg-card border border-border overflow-hidden card-glow transition-all duration-200 animate-fade-up"
+                  style={{ animationDelay: `${si * 40}ms` }}
                 >
                   <div
-                    className="flex items-center justify-between p-3 cursor-pointer"
+                    className="flex items-center gap-3 p-4 cursor-pointer hover:bg-surface/50 transition-colors"
                     onClick={() => setExpandedSession(expanded ? null : session.id)}
                   >
+                    <div className="w-1 h-8 rounded-full bg-primary/40 flex-shrink-0" />
                     <div className="min-w-0 flex-1">
-                      <p className="font-mono font-bold text-foreground text-sm">{session.date}</p>
-                      <p className="text-xs text-muted-foreground truncate">{session.notes || "No notes"}</p>
+                      <p className="font-display font-bold text-lg text-foreground leading-tight tracking-wide">
+                        {session.date}
+                      </p>
+                      <p className="text-xs text-muted-foreground truncate mt-0.5">
+                        {session.notes || "No notes"} · {metricKeys.length} metrics
+                      </p>
                     </div>
-                    <div className="flex items-center gap-2 ml-2">
-                      <span className="text-xs text-muted-foreground font-mono">
-                        {metricKeys.length} metrics
-                      </span>
+                    <div className="flex items-center gap-2">
                       <button
                         data-testid={`button-delete-session-${session.id}`}
                         onClick={(e) => { e.stopPropagation(); handleDelete(session.id); }}
                         className="p-1.5 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
                         disabled={deleteSession.isPending}
                       >
-                        <Trash2 size={15} />
+                        <Trash2 size={14} />
                       </button>
-                      {expanded ? <ChevronUp size={15} className="text-muted-foreground" /> : <ChevronDown size={15} className="text-muted-foreground" />}
+                      <div className="text-muted-foreground">
+                        {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                      </div>
                     </div>
                   </div>
+
                   {expanded && metricKeys.length > 0 && (
-                    <div className="px-3 pb-3 grid grid-cols-3 gap-2 border-t border-border pt-3">
-                      {metricKeys.map(([key, val]) => (
-                        <div key={key} className="text-center">
-                          <p className="text-[9px] font-mono uppercase tracking-wider text-muted-foreground">{key}</p>
-                          <p className="text-sm font-bold font-mono text-foreground">{String(val)}</p>
-                        </div>
-                      ))}
+                    <div className="px-4 pb-4 grid grid-cols-3 gap-2 border-t border-border pt-3 animate-fade-up">
+                      {metricKeys.map(([key, val]) => {
+                        const meta = METRICS.find((m) => m.key === key);
+                        return (
+                          <div key={key} className="bg-surface rounded-lg px-2 py-2 text-center">
+                            <p className="text-[8px] font-mono uppercase tracking-wider text-muted-foreground">{meta?.label ?? key}</p>
+                            <p className="text-sm font-display font-bold text-foreground mt-0.5">{String(val)} <span className="text-[9px] font-mono font-normal text-muted-foreground">{meta?.unit}</span></p>
+                          </div>
+                        );
+                      })}
                     </div>
                   )}
                 </div>
@@ -201,8 +258,11 @@ export default function LogSession() {
             })}
           </div>
         ) : (
-          <div className="rounded-xl border border-dashed border-border p-8 text-center">
-            <p className="text-sm text-muted-foreground">No sessions logged yet.</p>
+          <div className="rounded-2xl border border-dashed border-border p-10 text-center">
+            <div className="w-12 h-12 rounded-xl bg-surface border border-border flex items-center justify-center mx-auto mb-3">
+              <Plus size={20} className="text-muted-foreground" />
+            </div>
+            <p className="text-sm font-semibold text-foreground">No sessions yet</p>
             <p className="text-xs text-muted-foreground mt-1">Fill out the form above to start tracking.</p>
           </div>
         )}

@@ -13,7 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import UploadsSection from "@/components/UploadsSection";
-import { UserCircle } from "lucide-react";
+import { UserCircle, Save } from "lucide-react";
 
 const profileSchema = z.object({
   name: z.string().min(1, "Name is required"),
@@ -74,106 +74,93 @@ export default function Profile() {
   if (isLoading) {
     return (
       <div className="px-4 py-5 space-y-4">
-        <Skeleton className="h-24 rounded-xl" />
-        <Skeleton className="h-64 rounded-xl" />
-        <Skeleton className="h-48 rounded-xl" />
+        <Skeleton className="h-24 rounded-2xl" />
+        <Skeleton className="h-64 rounded-2xl" />
+        <Skeleton className="h-80 rounded-2xl" />
       </div>
     );
   }
 
   return (
-    <div className="px-4 py-5 space-y-5" data-testid="profile-page">
-      {/* Avatar + name hero */}
-      <div className="rounded-xl bg-card border border-border p-4 flex items-center gap-4">
-        <div className="w-16 h-16 rounded-full overflow-hidden bg-secondary flex-shrink-0 flex items-center justify-center">
-          {athlete?.profilePhotoUrl ? (
-            <img
-              src={athlete.profilePhotoUrl}
-              alt={athlete.name}
-              className="w-full h-full object-cover"
-            />
-          ) : (
-            <UserCircle size={36} className="text-muted-foreground" />
-          )}
-        </div>
-        <div className="min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <p className="font-bold text-lg text-foreground truncate">{athlete?.name ?? "—"}</p>
-            {athlete?.verified && <VerifiedBadge size="sm" />}
+    <div className="px-4 py-5 space-y-5 animate-fade-up" data-testid="profile-page">
+      {/* Identity card */}
+      <div className="relative rounded-2xl bg-card border border-border overflow-hidden card-glow">
+        <div className="absolute inset-0 bg-gradient-to-br from-card to-primary/5 pointer-events-none" />
+        <div className="relative p-5 flex items-center gap-4">
+          {/* Avatar */}
+          <div className="w-20 h-20 rounded-2xl overflow-hidden flex-shrink-0 ring-2 ring-border bg-surface">
+            {athlete?.profilePhotoUrl ? (
+              <img src={athlete.profilePhotoUrl} alt={athlete.name} className="w-full h-full object-cover" />
+            ) : (
+              <div className="w-full h-full flex items-center justify-center">
+                <UserCircle size={36} className="text-muted-foreground" />
+              </div>
+            )}
           </div>
-          <p className="text-xs text-muted-foreground mt-0.5 truncate">
-            {[athlete?.position, athlete?.school, athlete?.gradClass ? `Class of ${athlete.gradClass}` : null]
-              .filter(Boolean)
-              .join(" · ") || "Complete your profile below"}
-          </p>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2 flex-wrap">
+              <p className="font-display font-bold text-2xl text-foreground tracking-wide truncate leading-tight">
+                {athlete?.name ?? "—"}
+              </p>
+              {athlete?.verified && <VerifiedBadge size="sm" />}
+            </div>
+            <p className="text-sm text-muted-foreground mt-0.5 truncate">
+              {athlete?.school || "No school set"}
+            </p>
+            <div className="flex items-center gap-2 mt-2 flex-wrap">
+              {athlete?.position && (
+                <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 bg-surface border border-border rounded-md text-muted-foreground">
+                  {athlete.position}
+                </span>
+              )}
+              {athlete?.gradClass && (
+                <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 bg-surface border border-border rounded-md text-muted-foreground">
+                  Class of {athlete.gradClass}
+                </span>
+              )}
+              {athlete?.age && (
+                <span className="text-[10px] font-mono text-muted-foreground">Age {athlete.age}</span>
+              )}
+            </div>
+          </div>
         </div>
       </div>
 
       {/* Uploads & Verification */}
-      <div className="rounded-xl bg-card border border-border overflow-hidden">
-        <div className="px-4 py-3 border-b border-border">
-          <p className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">Uploads</p>
-          <h2 className="text-lg font-bold text-foreground mt-0.5">Verified Uploads</h2>
+      <div className="rounded-2xl bg-card border border-border overflow-hidden card-glow animate-fade-up delay-50">
+        <div className="px-5 py-4 border-b border-border">
+          <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">Evidence</p>
+          <h2 className="font-display font-bold text-xl text-foreground tracking-wide mt-0.5">Verified Uploads</h2>
         </div>
-        <div className="p-4">
+        <div className="p-5">
           <UploadsSection />
         </div>
       </div>
 
-      {/* Profile Form */}
-      <div className="rounded-xl bg-card border border-border p-4">
-        <div className="mb-4">
-          <p className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">Athlete</p>
-          <h2 className="text-xl font-bold text-foreground mt-0.5">Edit Profile</h2>
+      {/* Edit Profile Form */}
+      <div className="rounded-2xl bg-card border border-border overflow-hidden card-glow animate-fade-up delay-100">
+        <div className="px-5 py-4 border-b border-border">
+          <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">Account</p>
+          <h2 className="font-display font-bold text-xl text-foreground tracking-wide mt-0.5">Edit Profile</h2>
         </div>
 
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <FormField
-              control={form.control}
-              name="name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-xs font-mono uppercase tracking-wider text-muted-foreground">Full Name</FormLabel>
-                  <FormControl>
-                    <Input data-testid="input-name" placeholder="Your name" {...field} className="bg-background" />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="school"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-xs font-mono uppercase tracking-wider text-muted-foreground">School</FormLabel>
-                  <FormControl>
-                    <Input data-testid="input-school" placeholder="Your high school or program" {...field} className="bg-background" />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <div className="grid grid-cols-2 gap-3">
+        <div className="p-5">
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
               <FormField
                 control={form.control}
-                name="position"
+                name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs font-mono uppercase tracking-wider text-muted-foreground">Position</FormLabel>
-                    <Select value={field.value || ""} onValueChange={field.onChange}>
-                      <FormControl>
-                        <SelectTrigger data-testid="select-position" className="bg-background border-border">
-                          <SelectValue placeholder="Select" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {POSITIONS.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
+                    <FormLabel className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">Full Name</FormLabel>
+                    <FormControl>
+                      <Input
+                        data-testid="input-name"
+                        placeholder="Your name"
+                        {...field}
+                        className="bg-background border-border rounded-xl focus-visible:ring-primary/30"
+                      />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -181,50 +168,103 @@ export default function Profile() {
 
               <FormField
                 control={form.control}
-                name="gradClass"
+                name="school"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs font-mono uppercase tracking-wider text-muted-foreground">Grad Class</FormLabel>
-                    <Select value={field.value || ""} onValueChange={field.onChange}>
-                      <FormControl>
-                        <SelectTrigger data-testid="select-grad-class" className="bg-background border-border">
-                          <SelectValue placeholder="Select" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {GRAD_CLASSES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
+                    <FormLabel className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">School</FormLabel>
+                    <FormControl>
+                      <Input
+                        data-testid="input-school"
+                        placeholder="Your high school or program"
+                        {...field}
+                        className="bg-background border-border rounded-xl focus-visible:ring-primary/30"
+                      />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-            </div>
 
-            <FormField
-              control={form.control}
-              name="age"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-xs font-mono uppercase tracking-wider text-muted-foreground">Age</FormLabel>
-                  <FormControl>
-                    <Input data-testid="input-age" inputMode="numeric" placeholder="Your age" {...field} className="bg-background" />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+              <div className="grid grid-cols-2 gap-3">
+                <FormField
+                  control={form.control}
+                  name="position"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">Position</FormLabel>
+                      <Select value={field.value || ""} onValueChange={field.onChange}>
+                        <FormControl>
+                          <SelectTrigger data-testid="select-position" className="bg-background border-border rounded-xl">
+                            <SelectValue placeholder="Select" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {POSITIONS.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
-            <Button
-              type="submit"
-              data-testid="button-save-profile"
-              className="w-full bg-primary text-primary-foreground font-bold hover:bg-primary/90"
-              disabled={updateAthlete.isPending}
-            >
-              {updateAthlete.isPending ? "Saving..." : "Save Profile"}
-            </Button>
-          </form>
-        </Form>
+                <FormField
+                  control={form.control}
+                  name="gradClass"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">Grad Class</FormLabel>
+                      <Select value={field.value || ""} onValueChange={field.onChange}>
+                        <FormControl>
+                          <SelectTrigger data-testid="select-grad-class" className="bg-background border-border rounded-xl">
+                            <SelectValue placeholder="Year" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {GRAD_CLASSES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <FormField
+                control={form.control}
+                name="age"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">Age</FormLabel>
+                    <FormControl>
+                      <Input
+                        data-testid="input-age"
+                        inputMode="numeric"
+                        placeholder="Your age"
+                        {...field}
+                        className="bg-background border-border rounded-xl focus-visible:ring-primary/30"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <Button
+                type="submit"
+                data-testid="button-save-profile"
+                className="w-full rounded-xl h-12 font-bold bg-primary text-primary-foreground hover:bg-primary/90 shadow-lg shadow-primary/20 flex items-center gap-2"
+                disabled={updateAthlete.isPending}
+              >
+                {updateAthlete.isPending ? (
+                  <div className="w-4 h-4 border-2 border-primary-foreground/40 border-t-primary-foreground rounded-full animate-spin" />
+                ) : (
+                  <Save size={16} />
+                )}
+                {updateAthlete.isPending ? "Saving..." : "Save Profile"}
+              </Button>
+            </form>
+          </Form>
+        </div>
       </div>
     </div>
   );
