@@ -3,13 +3,21 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: AthleteIQ API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: athlete
+    description: Athlete profile operations
+  - name: sessions
+    description: Training session operations
+  - name: rankings
+    description: Rankings board operations
+  - name: dashboard
+    description: Dashboard summary operations
 paths:
   /healthz:
     get:
@@ -24,6 +32,125 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /athlete:
+    get:
+      operationId: getAthlete
+      tags: [athlete]
+      summary: Get athlete profile
+      description: Returns the athlete profile (creates default if not exists)
+      responses:
+        "200":
+          description: Athlete profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Athlete"
+    put:
+      operationId: updateAthlete
+      tags: [athlete]
+      summary: Update athlete profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AthleteInput"
+      responses:
+        "200":
+          description: Updated athlete profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Athlete"
+
+  /sessions:
+    get:
+      operationId: getSessions
+      tags: [sessions]
+      summary: List all sessions
+      responses:
+        "200":
+          description: List of sessions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Session"
+    post:
+      operationId: createSession
+      tags: [sessions]
+      summary: Create a new session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SessionInput"
+      responses:
+        "201":
+          description: Created session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+
+  /sessions/{id}:
+    delete:
+      operationId: deleteSession
+      tags: [sessions]
+      summary: Delete a session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteResult"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /rankings:
+    get:
+      operationId: getRankings
+      tags: [rankings]
+      summary: Get peer rankings board
+      description: Returns combined ranking of demo peers and the user athlete
+      responses:
+        "200":
+          description: Rankings board
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RankingEntry"
+
+  /dashboard:
+    get:
+      operationId: getDashboard
+      tags: [dashboard]
+      summary: Get dashboard summary
+      description: Returns dashboard summary with latest metrics, AthleteIQ score, session count, and trends
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +161,143 @@ components:
       required:
         - status
 
+    Athlete:
+      type: object
+      required: [id, name, school, position, gradClass, age, verified]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        school:
+          type: ["string", "null"]
+        position:
+          type: ["string", "null"]
+        gradClass:
+          type: ["string", "null"]
+        age:
+          type: ["integer", "null"]
+        verified:
+          type: boolean
+
+    AthleteInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        school:
+          type: ["string", "null"]
+        position:
+          type: ["string", "null"]
+        gradClass:
+          type: ["string", "null"]
+        age:
+          type: ["integer", "null"]
+
+    SessionMetrics:
+      type: object
+      properties:
+        forty:
+          type: ["number", "null"]
+        vertical:
+          type: ["number", "null"]
+        shuttle:
+          type: ["number", "null"]
+        broadJump:
+          type: ["number", "null"]
+        powerClean:
+          type: ["number", "null"]
+        squat:
+          type: ["number", "null"]
+        deadlift:
+          type: ["number", "null"]
+        weight:
+          type: ["number", "null"]
+        height:
+          type: ["number", "null"]
+
+    Session:
+      type: object
+      required: [id, date, notes, metrics]
+      properties:
+        id:
+          type: integer
+        date:
+          type: string
+          format: date
+        notes:
+          type: ["string", "null"]
+        metrics:
+          $ref: "#/components/schemas/SessionMetrics"
+
+    SessionInput:
+      type: object
+      required: [date, metrics]
+      properties:
+        date:
+          type: string
+          format: date
+        notes:
+          type: ["string", "null"]
+        metrics:
+          $ref: "#/components/schemas/SessionMetrics"
+
+    RankingEntry:
+      type: object
+      required: [name, position, gradClass, verified, athleteIQ, isMe]
+      properties:
+        name:
+          type: string
+        position:
+          type: string
+        gradClass:
+          type: string
+        state:
+          type: ["string", "null"]
+        verified:
+          type: boolean
+        isMe:
+          type: boolean
+        athleteIQ:
+          type: ["integer", "null"]
+        forty:
+          type: ["number", "null"]
+        vertical:
+          type: ["number", "null"]
+        shuttle:
+          type: ["number", "null"]
+        broadJump:
+          type: ["number", "null"]
+
+    DashboardSummary:
+      type: object
+      required: [sessionCount, athleteIQ, latestMetrics, fortyPercentile]
+      properties:
+        sessionCount:
+          type: integer
+        athleteIQ:
+          type: ["integer", "null"]
+        latestMetrics:
+          $ref: "#/components/schemas/SessionMetrics"
+        bestForty:
+          type: ["number", "null"]
+        bestVertical:
+          type: ["number", "null"]
+        fortyPercentile:
+          type: ["integer", "null"]
+
+    DeleteResult:
+      type: object
+      required: [success]
+      properties:
+        success:
+          type: boolean
+
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
