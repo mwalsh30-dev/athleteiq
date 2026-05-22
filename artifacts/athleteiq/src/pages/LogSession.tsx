@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   useGetSessions,
   useCreateSession,
@@ -38,6 +38,81 @@ function stringsToNumbers(map: MetricMap): Record<string, number | null> {
     out[m.key] = v && v.trim() !== "" ? parseFloat(v) : null;
   }
   return out;
+}
+
+// ── Height input: two integer fields (ft + in) ─────────────────────────
+function HeightInput({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  const parse = (v: string) => {
+    const t = v !== "" ? Math.round(parseFloat(v)) : NaN;
+    return isNaN(t) ? null : t;
+  };
+  const total = parse(value);
+  const [ft, setFt] = useState(() => (total != null ? String(Math.floor(total / 12)) : ""));
+  const [ins, setIns] = useState(() => (total != null ? String(total % 12) : ""));
+  const prevRef = useRef(value);
+
+  useEffect(() => {
+    if (prevRef.current !== value) {
+      prevRef.current = value;
+      const t = parse(value);
+      setFt(t != null ? String(Math.floor(t / 12)) : "");
+      setIns(t != null ? String(t % 12) : "");
+    }
+  }, [value]);
+
+  function emit(newFt: string, newIns: string) {
+    if (newFt === "" && newIns === "") { onChange(""); return; }
+    const f = parseInt(newFt, 10);
+    const i = parseInt(newIns, 10);
+    if (!isNaN(f) && !isNaN(i)) onChange(String(f * 12 + i));
+  }
+
+  const cls =
+    "w-full bg-background border border-border rounded-xl px-2 py-2.5 pr-7 text-sm font-mono text-foreground text-center placeholder:text-muted-foreground/30 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all";
+
+  return (
+    <div className="flex gap-1.5">
+      <div className="relative flex-1">
+        <input
+          inputMode="numeric"
+          placeholder="—"
+          value={ft}
+          onChange={(e) => {
+            const v = e.target.value.replace(/\D/g, "");
+            setFt(v);
+            emit(v, ins);
+          }}
+          className={cls}
+        />
+        <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-mono text-muted-foreground/60 pointer-events-none">
+          ft
+        </span>
+      </div>
+      <div className="relative flex-1">
+        <input
+          inputMode="numeric"
+          placeholder="—"
+          value={ins}
+          onChange={(e) => {
+            const raw = e.target.value.replace(/\D/g, "");
+            const clamped = raw !== "" && parseInt(raw, 10) > 11 ? "11" : raw;
+            setIns(clamped);
+            emit(ft, clamped);
+          }}
+          className={cls}
+        />
+        <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-mono text-muted-foreground/60 pointer-events-none">
+          in
+        </span>
+      </div>
+    </div>
+  );
 }
 
 export default function LogSession() {
@@ -216,27 +291,34 @@ export default function LogSession() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 {mets.map((m) => (
-                  <div key={m.key}>
+                  <div key={m.key} className={m.key === "height" ? "col-span-2" : ""}>
                     <label
                       htmlFor={`metric-${m.key}`}
                       className="block text-[10px] font-semibold text-muted-foreground mb-1.5"
                     >
                       {m.label}
                     </label>
-                    <div className="relative">
-                      <input
-                        id={`metric-${m.key}`}
-                        data-testid={`input-metric-${m.key}`}
-                        inputMode="decimal"
-                        placeholder="—"
+                    {m.key === "height" ? (
+                      <HeightInput
                         value={metrics[m.key] ?? ""}
-                        onChange={(e) => updateMetric(m.key, e.target.value)}
-                        className="w-full bg-background border border-border rounded-xl px-3 py-2.5 pr-10 text-sm font-mono text-foreground placeholder:text-muted-foreground/30 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all"
+                        onChange={(v) => updateMetric(m.key, v)}
                       />
-                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-mono text-muted-foreground/60">
-                        {m.unit}
-                      </span>
-                    </div>
+                    ) : (
+                      <div className="relative">
+                        <input
+                          id={`metric-${m.key}`}
+                          data-testid={`input-metric-${m.key}`}
+                          inputMode="decimal"
+                          placeholder="—"
+                          value={metrics[m.key] ?? ""}
+                          onChange={(e) => updateMetric(m.key, e.target.value)}
+                          className="w-full bg-background border border-border rounded-xl px-3 py-2.5 pr-10 text-sm font-mono text-foreground placeholder:text-muted-foreground/30 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all"
+                        />
+                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-mono text-muted-foreground/60">
+                          {m.unit}
+                        </span>
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
@@ -389,22 +471,29 @@ export default function LogSession() {
                           </div>
                           <div className="grid grid-cols-2 gap-2">
                             {mets.map((m) => (
-                              <div key={m.key}>
+                              <div key={m.key} className={m.key === "height" ? "col-span-2" : ""}>
                                 <label className="block text-[10px] font-semibold text-muted-foreground mb-1">
                                   {m.label}
                                 </label>
-                                <div className="relative">
-                                  <input
-                                    inputMode="decimal"
-                                    placeholder="—"
+                                {m.key === "height" ? (
+                                  <HeightInput
                                     value={editMetrics[m.key] ?? ""}
-                                    onChange={(e) => updateEditMetric(m.key, e.target.value)}
-                                    className="w-full bg-background border border-border rounded-xl px-3 py-2 pr-8 text-sm font-mono text-foreground placeholder:text-muted-foreground/30 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all"
+                                    onChange={(v) => updateEditMetric(m.key, v)}
                                   />
-                                  <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[9px] font-mono text-muted-foreground/60">
-                                    {m.unit}
-                                  </span>
-                                </div>
+                                ) : (
+                                  <div className="relative">
+                                    <input
+                                      inputMode="decimal"
+                                      placeholder="—"
+                                      value={editMetrics[m.key] ?? ""}
+                                      onChange={(e) => updateEditMetric(m.key, e.target.value)}
+                                      className="w-full bg-background border border-border rounded-xl px-3 py-2 pr-8 text-sm font-mono text-foreground placeholder:text-muted-foreground/30 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all"
+                                    />
+                                    <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[9px] font-mono text-muted-foreground/60">
+                                      {m.unit}
+                                    </span>
+                                  </div>
+                                )}
                               </div>
                             ))}
                           </div>

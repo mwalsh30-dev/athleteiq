@@ -10,7 +10,7 @@ export const METRICS = [
   { key: "squat", label: "Squat", unit: "lb", lowerIsBetter: false, weight: 0.01, decimals: 0, category: "Strength" },
   { key: "deadlift", label: "Deadlift", unit: "lb", lowerIsBetter: false, weight: 0.01, decimals: 0, category: "Strength" },
   { key: "weight", label: "Body Weight", unit: "lb", lowerIsBetter: null, weight: 0, decimals: 1, category: "Profile" },
-  { key: "height", label: "Height", unit: "in", lowerIsBetter: null, weight: 0, decimals: 1, category: "Profile" },
+  { key: "height", label: "Height", unit: "in", lowerIsBetter: null, weight: 0, decimals: 0, category: "Profile" },
 ] as const;
 
 export type MetricKey = (typeof METRICS)[number]["key"];
@@ -43,11 +43,18 @@ export function getMetric(key: string) {
   return METRICS.find((m) => m.key === key);
 }
 
+export function formatHeight(totalInches: number): string {
+  const ft = Math.floor(totalInches / 12);
+  const ins = Math.round(totalInches % 12);
+  return `${ft}'${ins}"`;
+}
+
 export function formatValue(key: string, value: number | null | undefined): string {
   const metric = getMetric(key);
   if (!metric || value == null) return "—";
   const num = Number(value);
   if (Number.isNaN(num)) return "—";
+  if (key === "height") return formatHeight(num);
   return `${num.toFixed(metric.decimals)} ${metric.unit}`;
 }
 
