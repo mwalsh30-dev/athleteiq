@@ -1,4 +1,4 @@
-import { pgTable, serial, text, date, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, date, jsonb, timestamp } from "drizzle-orm/pg-core";
 import { z } from "zod/v4";
 
 export const metricsSchema = z.object({
@@ -21,7 +21,7 @@ export const sessionsTable = pgTable("sessions", {
   sessionDate: date("session_date").notNull(),
   notes: text("notes"),
   metrics: jsonb("metrics").$type<Metrics>(),
-  createdAt: text("created_at"),
+  createdAt: timestamp("created_at").defaultNow(),
 });
 
 export type Session = typeof sessionsTable.$inferSelect;

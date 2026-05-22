@@ -1,5 +1,6 @@
 import { Switch, Route, Router as WouterRouter } from "wouter";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
+import { useRef, useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import BottomNav from "@/components/BottomNav";
@@ -22,6 +23,22 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+function QueryCacheSync() {
+  const { session } = useAuth();
+  const queryClient = useQueryClient();
+  const prevUserIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const userId = session?.user?.id ?? null;
+    if (userId !== prevUserIdRef.current) {
+      prevUserIdRef.current = userId;
+      queryClient.clear();
+    }
+  }, [session, queryClient]);
+
+  return null;
+}
 
 function Spinner() {
   return (
@@ -95,8 +112,12 @@ function ProfileSetupGate({ signOut }: { signOut: () => Promise<void> }) {
 function ProtectedApp() {
   const { session, loading, signOut } = useAuth();
   if (loading) return <Spinner />;
-  if (!session) return <AuthPage />;
-  return <ProfileSetupGate signOut={signOut} />;
+  return (
+    <>
+      <QueryCacheSync />
+      {!session ? <AuthPage /> : <ProfileSetupGate signOut={signOut} />}
+    </>
+  );
 }
 
 function App() {

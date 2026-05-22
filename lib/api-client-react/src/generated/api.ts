@@ -421,6 +421,78 @@ export const useCreateSession = <TError = ErrorType<unknown>,
       return useMutation(getCreateSessionMutationOptions(options));
     }
 
+export const getUpdateSessionUrl = (id: number,) => {
+
+
+
+
+  return `/api/sessions/${id}`
+}
+
+/**
+ * @summary Update a session
+ */
+export const updateSession = async (id: number,
+    sessionInput: SessionInput, options?: RequestInit): Promise<Session> => {
+
+  return customFetch<Session>(getUpdateSessionUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      sessionInput,)
+  }
+);}
+
+
+
+
+export const getUpdateSessionMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSession>>, TError,{id: number;data: BodyType<SessionInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateSession>>, TError,{id: number;data: BodyType<SessionInput>}, TContext> => {
+
+const mutationKey = ['updateSession'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateSession>>, {id: number;data: BodyType<SessionInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateSession(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateSessionMutationResult = NonNullable<Awaited<ReturnType<typeof updateSession>>>
+    export type UpdateSessionMutationBody = BodyType<SessionInput>
+    export type UpdateSessionMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Update a session
+ */
+export const useUpdateSession = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSession>>, TError,{id: number;data: BodyType<SessionInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateSession>>,
+        TError,
+        {id: number;data: BodyType<SessionInput>},
+        TContext
+      > => {
+      return useMutation(getUpdateSessionMutationOptions(options));
+    }
+
 export const getDeleteSessionUrl = (id: number,) => {
 
 

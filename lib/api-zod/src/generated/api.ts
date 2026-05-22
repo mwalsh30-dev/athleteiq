@@ -105,6 +105,47 @@ export const CreateSessionBody = zod.object({
 
 
 /**
+ * @summary Update a session
+ */
+export const UpdateSessionParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const UpdateSessionBody = zod.object({
+  "date": zod.coerce.date(),
+  "notes": zod.string().nullish(),
+  "metrics": zod.object({
+  "forty": zod.number().nullish(),
+  "vertical": zod.number().nullish(),
+  "shuttle": zod.number().nullish(),
+  "broadJump": zod.number().nullish(),
+  "powerClean": zod.number().nullish(),
+  "squat": zod.number().nullish(),
+  "deadlift": zod.number().nullish(),
+  "weight": zod.number().nullish(),
+  "height": zod.number().nullish()
+})
+})
+
+export const UpdateSessionResponse = zod.object({
+  "id": zod.number(),
+  "date": zod.coerce.date(),
+  "notes": zod.string().nullable(),
+  "metrics": zod.object({
+  "forty": zod.number().nullish(),
+  "vertical": zod.number().nullish(),
+  "shuttle": zod.number().nullish(),
+  "broadJump": zod.number().nullish(),
+  "powerClean": zod.number().nullish(),
+  "squat": zod.number().nullish(),
+  "deadlift": zod.number().nullish(),
+  "weight": zod.number().nullish(),
+  "height": zod.number().nullish()
+})
+})
+
+
+/**
  * @summary Delete a session
  */
 export const DeleteSessionParams = zod.object({

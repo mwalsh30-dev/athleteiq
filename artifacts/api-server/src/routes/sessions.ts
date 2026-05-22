@@ -86,6 +86,44 @@ router.post("/sessions", async (req, res) => {
   }
 });
 
+router.put("/sessions/:id", async (req, res) => {
+  try {
+    const paramsResult = DeleteSessionParams.safeParse({ id: Number(req.params.id) });
+    if (!paramsResult.success) {
+      return res.status(400).json({ error: "Invalid session id" });
+    }
+
+    const bodyResult = CreateSessionBody.safeParse(req.body);
+    if (!bodyResult.success) {
+      req.log.warn({ error: bodyResult.error }, "UpdateSession body validation failed");
+      return res.status(400).json({ error: "Invalid request body", details: bodyResult.error.issues });
+    }
+
+    const { date, notes, metrics } = bodyResult.data;
+    const sessionDate = toDateString(date);
+
+    const updated = await db
+      .update(sessionsTable)
+      .set({ sessionDate, notes: notes ?? null, metrics: metrics ?? null })
+      .where(
+        and(
+          eq(sessionsTable.id, paramsResult.data.id),
+          eq(sessionsTable.userId, req.userId),
+        ),
+      )
+      .returning();
+
+    if (updated.length === 0) {
+      return res.status(404).json({ error: "Session not found" });
+    }
+
+    return res.json(rowToSession(updated[0]));
+  } catch (err) {
+    req.log.error({ err }, "PUT /sessions/:id failed");
+    return res.status(500).json({ error: "Internal server error" });
+  }
+});
+
 router.delete("/sessions/:id", async (req, res) => {
   try {
     const paramsResult = DeleteSessionParams.safeParse({ id: Number(req.params.id) });
