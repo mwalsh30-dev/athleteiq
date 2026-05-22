@@ -308,34 +308,39 @@ export default function Report() {
                 <div
                   key={m.key}
                   data-testid={`metric-row-${m.key}`}
-                  className="flex items-center gap-3 px-5 py-3.5 hover:bg-surface/50 transition-colors animate-fade-up"
-                  style={{ animationDelay: `${i * 40}ms` }}
+                  className="grid items-center px-5 py-3.5 hover:bg-surface/50 transition-colors animate-fade-up"
+                  style={{
+                    gridTemplateColumns: "minmax(0,1.4fr) minmax(70px,.8fr) minmax(70px,.8fr)",
+                    animationDelay: `${i * 40}ms`,
+                  }}
                 >
-                  <div className="flex-1 min-w-0">
-                    <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">
+                  {/* Metric info — left column, shrinks but never pushes right columns */}
+                  <div className="min-w-0 pr-3">
+                    <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground truncate">
                       {m.category} · {m.label}
                     </p>
-                    <div className="flex items-center gap-2 mt-1">
-                      <p className="font-display font-bold text-xl text-foreground leading-tight">
+                    <div className="flex items-center gap-1.5 mt-1">
+                      <p className="font-display font-bold text-xl text-foreground leading-tight shrink-0">
                         {formatValue(m.key, displayCurr as number)}
                       </p>
                       {imp && imp.improved !== null ? (
                         imp.improved ? (
-                          <TrendingUp size={14} className="text-primary" />
+                          <TrendingUp size={13} className="text-primary shrink-0" />
                         ) : (
-                          <TrendingDown size={14} className="text-destructive" />
+                          <TrendingDown size={13} className="text-destructive shrink-0" />
                         )
                       ) : imp ? (
-                        <Minus size={14} className="text-muted-foreground" />
+                        <Minus size={13} className="text-muted-foreground shrink-0" />
                       ) : null}
                       {isCurrentPR && (
-                        <span className="text-[8px] font-mono font-bold px-1 py-0.5 rounded bg-yellow-500/15 text-yellow-400 border border-yellow-500/25">
+                        <span className="text-[8px] font-mono font-bold px-1 py-0.5 rounded bg-yellow-500/15 text-yellow-400 border border-yellow-500/25 shrink-0">
                           PR
                         </span>
                       )}
                     </div>
                   </div>
 
+                  {/* PREV — always anchored to same grid column */}
                   <div className="text-right">
                     <p className="text-[9px] font-mono text-muted-foreground uppercase tracking-wider">
                       Prev
@@ -345,7 +350,8 @@ export default function Report() {
                     </p>
                   </div>
 
-                  <div className="text-right min-w-[56px]">
+                  {/* BEST — always anchored to same grid column */}
+                  <div className="text-right">
                     <p className="text-[9px] font-mono text-muted-foreground uppercase tracking-wider">
                       Best
                     </p>
