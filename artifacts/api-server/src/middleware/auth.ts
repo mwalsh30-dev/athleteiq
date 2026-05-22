@@ -23,5 +23,6 @@ export const requireAuth: RequestHandler = async (req, res, next) => {
     return;
   }
   req.userId = data.user.id;
+  req.userEmail = data.user.email ?? undefined;
   next();
 };

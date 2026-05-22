@@ -1,0 +1,125 @@
+import { Router } from "express";
+import { eq } from "drizzle-orm";
+import { createClient } from "@supabase/supabase-js";
+import { db, athletesTable, uploadsTable } from "@workspace/db";
+import { requireAdmin } from "../middleware/adminAuth";
+
+const router = Router();
+router.use(requireAdmin);
+
+const supabaseAdmin = createClient(
+  process.env["VITE_SUPABASE_URL"]!,
+  process.env["SUPABASE_SERVICE_ROLE_KEY"]!,
+);
+
+const BUCKET = "athlete-uploads";
+const VALID_STATUSES = ["pending", "verified", "rejected"] as const;
+
+// GET /admin/check — health-check for admin access
+router.get("/admin/check", (_req, res) => {
+  res.json({ isAdmin: true });
+});
+
+// GET /admin/uploads?status=pending|verified|rejected
+router.get("/admin/uploads", async (req, res) => {
+  const { status } = req.query as { status?: string };
+  const statusFilter =
+    status && (VALID_STATUSES as readonly string[]).includes(status) ? status : null;
+
+  const rows = await db
+    .select({
+      id: uploadsTable.id,
+      athleteId: uploadsTable.athleteId,
+      athleteName: athletesTable.name,
+      type: uploadsTable.type,
+      publicUrl: uploadsTable.publicUrl,
+      storagePath: uploadsTable.storagePath,
+      status: uploadsTable.status,
+      createdAt: uploadsTable.createdAt,
+    })
+    .from(uploadsTable)
+    .innerJoin(athletesTable, eq(uploadsTable.athleteId, athletesTable.id))
+    .where(statusFilter ? eq(uploadsTable.status, statusFilter) : undefined)
+    .orderBy(uploadsTable.createdAt);
+
+  return res.json(
+    rows.map((r) => ({
+      ...r,
+      createdAt: r.createdAt.toISOString(),
+    })),
+  );
+});
+
+// POST /admin/uploads/:id/approve
+router.post("/admin/uploads/:id/approve", async (req, res) => {
+  const id = Number(req.params["id"]);
+  if (isNaN(id)) return res.status(400).json({ error: "Invalid id" });
+
+  const rows = await db
+    .select()
+    .from(uploadsTable)
+    .where(eq(uploadsTable.id, id))
+    .limit(1);
+
+  if (rows.length === 0) return res.status(404).json({ error: "Upload not found" });
+
+  const upload = rows[0];
+
+  await db.update(uploadsTable).set({ status: "verified" }).where(eq(uploadsTable.id, id));
+
+  if (upload.type !== "profile_photo") {
+    await db
+      .update(athletesTable)
+      .set({ verified: true })
+      .where(eq(athletesTable.id, upload.athleteId));
+  }
+
+  return res.json({ success: true });
+});
+
+// POST /admin/uploads/:id/reject
+router.post("/admin/uploads/:id/reject", async (req, res) => {
+  const id = Number(req.params["id"]);
+  if (isNaN(id)) return res.status(400).json({ error: "Invalid id" });
+
+  await db.update(uploadsTable).set({ status: "rejected" }).where(eq(uploadsTable.id, id));
+
+  return res.json({ success: true });
+});
+
+// DELETE /admin/uploads/:id
+router.delete("/admin/uploads/:id", async (req, res) => {
+  const id = Number(req.params["id"]);
+  if (isNaN(id)) return res.status(400).json({ error: "Invalid id" });
+
+  const rows = await db
+    .select()
+    .from(uploadsTable)
+    .where(eq(uploadsTable.id, id))
+    .limit(1);
+
+  if (rows.length === 0) return res.status(404).json({ error: "Upload not found" });
+
+  const row = rows[0];
+
+  await supabaseAdmin.storage.from(BUCKET).remove([row.storagePath]);
+
+  const athletes = await db
+    .select()
+    .from(athletesTable)
+    .where(eq(athletesTable.id, row.athleteId))
+    .limit(1);
+
+  if (athletes[0]?.profilePhotoUrl === row.publicUrl) {
+    await db
+      .update(athletesTable)
+      .set({ profilePhotoUrl: null })
+      .where(eq(athletesTable.id, row.athleteId));
+  }
+
+  await db.delete(uploadsTable).where(eq(uploadsTable.id, id));
+
+  return res.json({ success: true });
+});
+
+export default router;

@@ -1,4 +1,4 @@
-import { Switch, Route, Router as WouterRouter } from "wouter";
+import { Switch, Route, Router as WouterRouter, useLocation } from "wouter";
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { useRef, useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
@@ -11,6 +11,7 @@ import Report from "@/pages/Report";
 import Profile from "@/pages/Profile";
 import AuthPage from "@/pages/AuthPage";
 import ProfileSetup from "@/pages/ProfileSetup";
+import AdminDashboard from "@/pages/AdminDashboard";
 import NotFound from "@/pages/not-found";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { useGetAthlete } from "@workspace/api-client-react";
@@ -111,11 +112,17 @@ function ProfileSetupGate({ signOut }: { signOut: () => Promise<void> }) {
 
 function ProtectedApp() {
   const { session, loading, signOut } = useAuth();
+  const [location] = useLocation();
   if (loading) return <Spinner />;
+  if (!session) return <AuthPage />;
   return (
     <>
       <QueryCacheSync />
-      {!session ? <AuthPage /> : <ProfileSetupGate signOut={signOut} />}
+      {location.startsWith("/admin") ? (
+        <AdminDashboard signOut={signOut} />
+      ) : (
+        <ProfileSetupGate signOut={signOut} />
+      )}
     </>
   );
 }
