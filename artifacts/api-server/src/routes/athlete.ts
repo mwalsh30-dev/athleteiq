@@ -37,6 +37,7 @@ router.get("/athlete", async (req, res) => {
     gradClass: athlete.gradClass ?? null,
     age: athlete.age ?? null,
     verified: athlete.verified,
+    profilePhotoUrl: athlete.profilePhotoUrl ?? null,
   });
   if (!parsed.success) {
     return res.status(500).json({ error: "Internal server error" });
@@ -72,6 +73,7 @@ router.put("/athlete", async (req, res) => {
     gradClass: row.gradClass ?? null,
     age: row.age ?? null,
     verified: row.verified,
+    profilePhotoUrl: row.profilePhotoUrl ?? null,
   });
   if (!parsed.success) {
     return res.status(500).json({ error: "Internal server error" });

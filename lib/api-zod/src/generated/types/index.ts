@@ -8,6 +8,10 @@
 
 export * from './athlete';
 export * from './athleteInput';
+export * from './athleteUpload';
+export * from './createUploadInput';
+export * from './createUploadInputType';
+export * from './createUploadResponse';
 export * from './dashboardSummary';
 export * from './deleteResult';
 export * from './errorResponse';

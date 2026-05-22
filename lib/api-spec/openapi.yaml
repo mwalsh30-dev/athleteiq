@@ -18,6 +18,8 @@ tags:
     description: Rankings board operations
   - name: dashboard
     description: Dashboard summary operations
+  - name: uploads
+    description: Athlete upload operations
 paths:
   /healthz:
     get:
@@ -151,6 +153,63 @@ paths:
               schema:
                 $ref: "#/components/schemas/DashboardSummary"
 
+  /uploads:
+    get:
+      operationId: getUploads
+      tags: [uploads]
+      summary: List athlete uploads
+      responses:
+        "200":
+          description: List of uploads
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AthleteUpload"
+    post:
+      operationId: createUpload
+      tags: [uploads]
+      summary: Create a signed upload URL and record
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateUploadInput"
+      responses:
+        "201":
+          description: Signed upload URL and upload record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateUploadResponse"
+
+  /uploads/{id}:
+    delete:
+      operationId: deleteUpload
+      tags: [uploads]
+      summary: Delete an upload
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteResult"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -179,6 +238,8 @@ components:
           type: ["integer", "null"]
         verified:
           type: boolean
+        profilePhotoUrl:
+          type: ["string", "null"]
 
     AthleteInput:
       type: object
@@ -287,6 +348,46 @@ components:
           type: ["number", "null"]
         fortyPercentile:
           type: ["integer", "null"]
+
+    AthleteUpload:
+      type: object
+      required: [id, type, publicUrl, status, createdAt]
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+        publicUrl:
+          type: string
+        status:
+          type: string
+        createdAt:
+          type: string
+
+    CreateUploadInput:
+      type: object
+      required: [type, fileName, contentType]
+      properties:
+        type:
+          type: string
+          enum: [profile_photo, speed_screenshot, camp_result]
+        fileName:
+          type: string
+        contentType:
+          type: string
+
+    CreateUploadResponse:
+      type: object
+      required: [uploadId, signedUrl, publicUrl, storagePath]
+      properties:
+        uploadId:
+          type: integer
+        signedUrl:
+          type: string
+        publicUrl:
+          type: string
+        storagePath:
+          type: string
 
     DeleteResult:
       type: object

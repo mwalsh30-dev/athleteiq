@@ -11,7 +11,9 @@ import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import { CheckCircle, Circle } from "lucide-react";
+import VerifiedBadge from "@/components/VerifiedBadge";
+import UploadsSection from "@/components/UploadsSection";
+import { UserCircle } from "lucide-react";
 
 const profileSchema = z.object({
   name: z.string().min(1, "Name is required"),
@@ -31,13 +33,7 @@ export default function Profile() {
 
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchema),
-    defaultValues: {
-      name: "",
-      school: "",
-      position: "",
-      gradClass: "",
-      age: "",
-    },
+    defaultValues: { name: "", school: "", position: "", gradClass: "", age: "" },
   });
 
   useEffect(() => {
@@ -71,36 +67,56 @@ export default function Profile() {
         onError: () => {
           toast({ title: "Error", description: "Failed to save profile.", variant: "destructive" });
         },
-      }
+      },
     );
   }
 
   if (isLoading) {
     return (
       <div className="px-4 py-5 space-y-4">
-        <Skeleton className="h-20 rounded-xl" />
+        <Skeleton className="h-24 rounded-xl" />
         <Skeleton className="h-64 rounded-xl" />
+        <Skeleton className="h-48 rounded-xl" />
       </div>
     );
   }
 
   return (
     <div className="px-4 py-5 space-y-5" data-testid="profile-page">
-      {/* Verification status */}
-      <div className={`rounded-xl border p-4 flex items-center gap-3 ${athlete?.verified ? "bg-primary/10 border-primary/30" : "bg-card border-border"}`}>
-        {athlete?.verified
-          ? <CheckCircle size={24} className="text-primary flex-shrink-0" />
-          : <Circle size={24} className="text-muted-foreground flex-shrink-0" />
-        }
-        <div>
-          <p className="font-semibold text-sm text-foreground">
-            {athlete?.verified ? "Verified Athlete" : "Unverified"}
+      {/* Avatar + name hero */}
+      <div className="rounded-xl bg-card border border-border p-4 flex items-center gap-4">
+        <div className="w-16 h-16 rounded-full overflow-hidden bg-secondary flex-shrink-0 flex items-center justify-center">
+          {athlete?.profilePhotoUrl ? (
+            <img
+              src={athlete.profilePhotoUrl}
+              alt={athlete.name}
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            <UserCircle size={36} className="text-muted-foreground" />
+          )}
+        </div>
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <p className="font-bold text-lg text-foreground truncate">{athlete?.name ?? "—"}</p>
+            {athlete?.verified && <VerifiedBadge size="sm" />}
+          </div>
+          <p className="text-xs text-muted-foreground mt-0.5 truncate">
+            {[athlete?.position, athlete?.school, athlete?.gradClass ? `Class of ${athlete.gradClass}` : null]
+              .filter(Boolean)
+              .join(" · ") || "Complete your profile below"}
           </p>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            {athlete?.verified
-              ? "Your results have been independently verified."
-              : "Upload proof of your testing results to get verified status."}
-          </p>
+        </div>
+      </div>
+
+      {/* Uploads & Verification */}
+      <div className="rounded-xl bg-card border border-border overflow-hidden">
+        <div className="px-4 py-3 border-b border-border">
+          <p className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">Uploads</p>
+          <h2 className="text-lg font-bold text-foreground mt-0.5">Verified Uploads</h2>
+        </div>
+        <div className="p-4">
+          <UploadsSection />
         </div>
       </div>
 
@@ -120,12 +136,7 @@ export default function Profile() {
                 <FormItem>
                   <FormLabel className="text-xs font-mono uppercase tracking-wider text-muted-foreground">Full Name</FormLabel>
                   <FormControl>
-                    <Input
-                      data-testid="input-name"
-                      placeholder="Your name"
-                      {...field}
-                      className="bg-background"
-                    />
+                    <Input data-testid="input-name" placeholder="Your name" {...field} className="bg-background" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -139,12 +150,7 @@ export default function Profile() {
                 <FormItem>
                   <FormLabel className="text-xs font-mono uppercase tracking-wider text-muted-foreground">School</FormLabel>
                   <FormControl>
-                    <Input
-                      data-testid="input-school"
-                      placeholder="Your high school or program"
-                      {...field}
-                      className="bg-background"
-                    />
+                    <Input data-testid="input-school" placeholder="Your high school or program" {...field} className="bg-background" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -158,19 +164,14 @@ export default function Profile() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel className="text-xs font-mono uppercase tracking-wider text-muted-foreground">Position</FormLabel>
-                    <Select
-                      value={field.value || ""}
-                      onValueChange={field.onChange}
-                    >
+                    <Select value={field.value || ""} onValueChange={field.onChange}>
                       <FormControl>
                         <SelectTrigger data-testid="select-position" className="bg-background border-border">
                           <SelectValue placeholder="Select" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {POSITIONS.map((p) => (
-                          <SelectItem key={p} value={p}>{p}</SelectItem>
-                        ))}
+                        {POSITIONS.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -184,19 +185,14 @@ export default function Profile() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel className="text-xs font-mono uppercase tracking-wider text-muted-foreground">Grad Class</FormLabel>
-                    <Select
-                      value={field.value || ""}
-                      onValueChange={field.onChange}
-                    >
+                    <Select value={field.value || ""} onValueChange={field.onChange}>
                       <FormControl>
                         <SelectTrigger data-testid="select-grad-class" className="bg-background border-border">
                           <SelectValue placeholder="Select" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {GRAD_CLASSES.map((c) => (
-                          <SelectItem key={c} value={c}>{c}</SelectItem>
-                        ))}
+                        {GRAD_CLASSES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -212,13 +208,7 @@ export default function Profile() {
                 <FormItem>
                   <FormLabel className="text-xs font-mono uppercase tracking-wider text-muted-foreground">Age</FormLabel>
                   <FormControl>
-                    <Input
-                      data-testid="input-age"
-                      inputMode="numeric"
-                      placeholder="Your age"
-                      {...field}
-                      className="bg-background"
-                    />
+                    <Input data-testid="input-age" inputMode="numeric" placeholder="Your age" {...field} className="bg-background" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

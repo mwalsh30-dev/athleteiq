@@ -21,6 +21,8 @@ export interface Athlete {
   /** @nullable */
   age: number | null;
   verified: boolean;
+  /** @nullable */
+  profilePhotoUrl?: string | null;
 }
 
 export interface AthleteInput {
@@ -103,6 +105,36 @@ export interface DashboardSummary {
   bestVertical?: number | null;
   /** @nullable */
   fortyPercentile: number | null;
+}
+
+export interface AthleteUpload {
+  id: number;
+  type: string;
+  publicUrl: string;
+  status: string;
+  createdAt: string;
+}
+
+export type CreateUploadInputType = typeof CreateUploadInputType[keyof typeof CreateUploadInputType];
+
+
+export const CreateUploadInputType = {
+  profile_photo: 'profile_photo',
+  speed_screenshot: 'speed_screenshot',
+  camp_result: 'camp_result',
+} as const;
+
+export interface CreateUploadInput {
+  type: CreateUploadInputType;
+  fileName: string;
+  contentType: string;
+}
+
+export interface CreateUploadResponse {
+  uploadId: number;
+  signedUrl: string;
+  publicUrl: string;
+  storagePath: string;
 }
 
 export interface DeleteResult {

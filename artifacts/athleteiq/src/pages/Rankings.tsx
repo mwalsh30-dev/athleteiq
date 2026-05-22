@@ -3,7 +3,7 @@ import { useGetRankings } from "@workspace/api-client-react";
 import { METRICS, POSITIONS, GRAD_CLASSES, formatValue } from "@/lib/metrics";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { CheckCircle, Circle } from "lucide-react";
+import VerifiedBadge from "@/components/VerifiedBadge";
 
 const RANK_METRICS = [
   { key: "athleteIQ", label: "AthleteIQ" },
@@ -113,15 +113,12 @@ export default function Rankings() {
                   {row.name.charAt(0)}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1.5 flex-wrap">
                     <p className={`font-semibold text-sm truncate ${isMe ? "text-primary" : "text-foreground"}`}>
                       {row.name}
                       {isMe && <span className="ml-1 text-[10px] font-mono text-primary">(you)</span>}
                     </p>
-                    {row.verified
-                      ? <CheckCircle size={13} className="text-primary flex-shrink-0" />
-                      : <Circle size={13} className="text-muted-foreground/40 flex-shrink-0" />
-                    }
+                    {row.verified && <VerifiedBadge size="sm" showLabel={false} />}
                   </div>
                   <p className="text-xs text-muted-foreground">{row.position} · Class of {row.gradClass}</p>
                 </div>

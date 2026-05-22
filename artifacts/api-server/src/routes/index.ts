@@ -5,6 +5,7 @@ import athleteRouter from "./athlete";
 import sessionsRouter from "./sessions";
 import rankingsRouter from "./rankings";
 import dashboardRouter from "./dashboard";
+import uploadsRouter from "./uploads";
 
 const router: IRouter = Router();
 
@@ -16,5 +17,6 @@ router.use(athleteRouter);
 router.use(sessionsRouter);
 router.use(rankingsRouter);
 router.use(dashboardRouter);
+router.use(uploadsRouter);
 
 export default router;

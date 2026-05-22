@@ -18,4 +18,6 @@ export interface Athlete {
   /** @nullable */
   age: number | null;
   verified: boolean;
+  /** @nullable */
+  profilePhotoUrl?: string | null;
 }

@@ -28,7 +28,8 @@ export const GetAthleteResponse = zod.object({
   "position": zod.string().nullable(),
   "gradClass": zod.string().nullable(),
   "age": zod.number().nullable(),
-  "verified": zod.boolean()
+  "verified": zod.boolean(),
+  "profilePhotoUrl": zod.string().nullish()
 })
 
 
@@ -53,7 +54,8 @@ export const UpdateAthleteResponse = zod.object({
   "position": zod.string().nullable(),
   "gradClass": zod.string().nullable(),
   "age": zod.number().nullable(),
-  "verified": zod.boolean()
+  "verified": zod.boolean(),
+  "profilePhotoUrl": zod.string().nullish()
 })
 
 
@@ -152,6 +154,41 @@ export const GetDashboardResponse = zod.object({
   "bestForty": zod.number().nullish(),
   "bestVertical": zod.number().nullish(),
   "fortyPercentile": zod.number().nullable()
+})
+
+
+/**
+ * @summary List athlete uploads
+ */
+export const GetUploadsResponseItem = zod.object({
+  "id": zod.number(),
+  "type": zod.string(),
+  "publicUrl": zod.string(),
+  "status": zod.string(),
+  "createdAt": zod.string()
+})
+export const GetUploadsResponse = zod.array(GetUploadsResponseItem)
+
+
+/**
+ * @summary Create a signed upload URL and record
+ */
+export const CreateUploadBody = zod.object({
+  "type": zod.enum(['profile_photo', 'speed_screenshot', 'camp_result']),
+  "fileName": zod.string(),
+  "contentType": zod.string()
+})
+
+
+/**
+ * @summary Delete an upload
+ */
+export const DeleteUploadParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const DeleteUploadResponse = zod.object({
+  "success": zod.boolean()
 })
 
 

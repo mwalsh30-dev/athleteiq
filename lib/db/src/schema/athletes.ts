@@ -11,6 +11,7 @@ export const athletesTable = pgTable("athletes", {
   gradClass: text("grad_class"),
   age: integer("age"),
   verified: boolean("verified").notNull().default(false),
+  profilePhotoUrl: text("profile_photo_url"),
 });
 
 export const insertAthleteSchema = createInsertSchema(athletesTable).omit({ id: true });

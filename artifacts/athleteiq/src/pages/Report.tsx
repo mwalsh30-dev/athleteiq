@@ -5,6 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TrendingUp, TrendingDown, Minus, Printer } from "lucide-react";
+import VerifiedBadge from "@/components/VerifiedBadge";
 import {
   LineChart,
   Line,
@@ -63,6 +64,11 @@ export default function Report() {
         <p className="text-sm text-muted-foreground mt-0.5">
           {[athlete?.school, athlete?.position, athlete?.gradClass ? `Class of ${athlete.gradClass}` : null].filter(Boolean).join(" · ")}
         </p>
+        {athlete?.verified && (
+          <div className="mt-2 flex justify-center">
+            <VerifiedBadge size="md" />
+          </div>
+        )}
         {dashboard?.athleteIQ != null && (
           <div className="inline-flex flex-col items-center mt-3 px-5 py-2 rounded-full bg-primary/10 border border-primary/30">
             <span className="text-3xl font-bold text-primary font-mono leading-none">{dashboard.athleteIQ}</span>

@@ -22,6 +22,9 @@ import type {
 import type {
   Athlete,
   AthleteInput,
+  AthleteUpload,
+  CreateUploadInput,
+  CreateUploadResponse,
   DashboardSummary,
   DeleteResult,
   ErrorResponse,
@@ -643,4 +646,222 @@ export function useGetDashboard<TData = Awaited<ReturnType<typeof getDashboard>>
 
 
 
+
+export const getGetUploadsUrl = () => {
+
+
+
+
+  return `/api/uploads`
+}
+
+/**
+ * @summary List athlete uploads
+ */
+export const getUploads = async ( options?: RequestInit): Promise<AthleteUpload[]> => {
+
+  return customFetch<AthleteUpload[]>(getGetUploadsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetUploadsQueryKey = () => {
+    return [
+    `/api/uploads`
+    ] as const;
+    }
+
+
+export const getGetUploadsQueryOptions = <TData = Awaited<ReturnType<typeof getUploads>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getUploads>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetUploadsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getUploads>>> = ({ signal }) => getUploads({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getUploads>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetUploadsQueryResult = NonNullable<Awaited<ReturnType<typeof getUploads>>>
+export type GetUploadsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List athlete uploads
+ */
+
+export function useGetUploads<TData = Awaited<ReturnType<typeof getUploads>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getUploads>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetUploadsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCreateUploadUrl = () => {
+
+
+
+
+  return `/api/uploads`
+}
+
+/**
+ * @summary Create a signed upload URL and record
+ */
+export const createUpload = async (createUploadInput: CreateUploadInput, options?: RequestInit): Promise<CreateUploadResponse> => {
+
+  return customFetch<CreateUploadResponse>(getCreateUploadUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      createUploadInput,)
+  }
+);}
+
+
+
+
+export const getCreateUploadMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createUpload>>, TError,{data: BodyType<CreateUploadInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createUpload>>, TError,{data: BodyType<CreateUploadInput>}, TContext> => {
+
+const mutationKey = ['createUpload'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createUpload>>, {data: BodyType<CreateUploadInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createUpload(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateUploadMutationResult = NonNullable<Awaited<ReturnType<typeof createUpload>>>
+    export type CreateUploadMutationBody = BodyType<CreateUploadInput>
+    export type CreateUploadMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Create a signed upload URL and record
+ */
+export const useCreateUpload = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createUpload>>, TError,{data: BodyType<CreateUploadInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createUpload>>,
+        TError,
+        {data: BodyType<CreateUploadInput>},
+        TContext
+      > => {
+      return useMutation(getCreateUploadMutationOptions(options));
+    }
+
+export const getDeleteUploadUrl = (id: number,) => {
+
+
+
+
+  return `/api/uploads/${id}`
+}
+
+/**
+ * @summary Delete an upload
+ */
+export const deleteUpload = async (id: number, options?: RequestInit): Promise<DeleteResult> => {
+
+  return customFetch<DeleteResult>(getDeleteUploadUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getDeleteUploadMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteUpload>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteUpload>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['deleteUpload'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteUpload>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteUpload(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteUploadMutationResult = NonNullable<Awaited<ReturnType<typeof deleteUpload>>>
+
+    export type DeleteUploadMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Delete an upload
+ */
+export const useDeleteUpload = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteUpload>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteUpload>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getDeleteUploadMutationOptions(options));
+    }
 
