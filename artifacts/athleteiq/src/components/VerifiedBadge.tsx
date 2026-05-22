@@ -28,7 +28,7 @@ const TIER_CONFIG: Record<VerificationTier, TierConfig> = {
   self_reported: {
     label: "Self Reported",
     description: "Athlete-entered data with no third-party verification.",
-    nextStep: "Upload a profile photo to reach Photo Verified status.",
+    nextStep: "Submit a timing screenshot or camp result to start the verification process.",
     Icon: User,
     badge: "bg-zinc-800/60 border-zinc-700/50 text-zinc-500",
     barFill: "bg-zinc-600",
