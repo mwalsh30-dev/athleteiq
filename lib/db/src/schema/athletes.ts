@@ -9,6 +9,7 @@ export const athletesTable = pgTable("athletes", {
   school: text("school"),
   position: text("position"),
   gradClass: text("grad_class"),
+  state: text("state"),
   age: integer("age"),
   verified: boolean("verified").notNull().default(false),
   profilePhotoUrl: text("profile_photo_url"),

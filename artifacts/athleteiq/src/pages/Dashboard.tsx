@@ -145,6 +145,11 @@ export default function Dashboard() {
                         ′{athlete.gradClass.slice(2)}
                       </span>
                     )}
+                    {athlete?.state && (
+                      <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 bg-surface border border-border rounded-md text-muted-foreground tracking-wider">
+                        {athlete.state}
+                      </span>
+                    )}
                     {athlete?.age && (
                       <span className="text-[10px] font-mono text-muted-foreground">
                         Age {athlete.age}

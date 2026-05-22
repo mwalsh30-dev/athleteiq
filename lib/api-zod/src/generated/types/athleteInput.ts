@@ -16,5 +16,7 @@ export interface AthleteInput {
   /** @nullable */
   gradClass?: string | null;
   /** @nullable */
+  state?: string | null;
+  /** @nullable */
   age?: number | null;
 }

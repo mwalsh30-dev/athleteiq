@@ -27,6 +27,7 @@ export const GetAthleteResponse = zod.object({
   "school": zod.string().nullable(),
   "position": zod.string().nullable(),
   "gradClass": zod.string().nullable(),
+  "state": zod.string().nullable(),
   "age": zod.number().nullable(),
   "verified": zod.boolean(),
   "profilePhotoUrl": zod.string().nullish()
@@ -44,6 +45,7 @@ export const UpdateAthleteBody = zod.object({
   "school": zod.string().nullish(),
   "position": zod.string().nullish(),
   "gradClass": zod.string().nullish(),
+  "state": zod.string().nullish(),
   "age": zod.number().nullish()
 })
 
@@ -53,6 +55,7 @@ export const UpdateAthleteResponse = zod.object({
   "school": zod.string().nullable(),
   "position": zod.string().nullable(),
   "gradClass": zod.string().nullable(),
+  "state": zod.string().nullable(),
   "age": zod.number().nullable(),
   "verified": zod.boolean(),
   "profilePhotoUrl": zod.string().nullish()

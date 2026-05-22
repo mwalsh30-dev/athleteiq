@@ -2,8 +2,7 @@ import { FormEvent, useState } from "react";
 import { useUpdateAthlete, getGetAthleteQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 
-const POSITIONS = ["QB", "RB", "WR", "TE", "OL", "DL", "LB", "CB", "S", "K", "P", "ATH"];
-const GRAD_CLASSES = ["2025", "2026", "2027", "2028", "2029", "2030", "2031"];
+import { POSITIONS, GRAD_CLASSES, US_STATES } from "@/lib/metrics";
 
 const STEPS = ["Who are you?", "Your position", "Done"];
 
@@ -15,6 +14,7 @@ export default function ProfileSetup() {
   const [school, setSchool] = useState("");
   const [position, setPosition] = useState("");
   const [gradClass, setGradClass] = useState("");
+  const [state, setState] = useState("");
   const [age, setAge] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -33,6 +33,7 @@ export default function ProfileSetup() {
           school: school.trim() || null,
           position,
           gradClass,
+          state: state || null,
           age: age ? Number(age) : null,
         },
       });
@@ -140,20 +141,35 @@ export default function ProfileSetup() {
               </div>
             </div>
 
-            {/* Age */}
-            <div>
-              <label className="block text-[9px] font-mono font-semibold uppercase tracking-widest text-muted-foreground mb-2">
-                Age <span className="text-muted-foreground/40 normal-case font-normal text-[10px]">(optional)</span>
-              </label>
-              <input
-                type="number"
-                min={13}
-                max={19}
-                value={age}
-                onChange={(e) => setAge(e.target.value)}
-                placeholder="e.g. 16"
-                className="w-full bg-background border border-border rounded-xl px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all"
-              />
+            {/* State + Age */}
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[9px] font-mono font-semibold uppercase tracking-widest text-muted-foreground mb-2">
+                  State
+                </label>
+                <select
+                  value={state}
+                  onChange={(e) => setState(e.target.value)}
+                  className="w-full bg-background border border-border rounded-xl px-3 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all appearance-none"
+                >
+                  <option value="">State…</option>
+                  {US_STATES.map((s) => <option key={s} value={s}>{s}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="block text-[9px] font-mono font-semibold uppercase tracking-widest text-muted-foreground mb-2">
+                  Age <span className="text-muted-foreground/40 normal-case font-normal text-[10px]">(optional)</span>
+                </label>
+                <input
+                  type="number"
+                  min={13}
+                  max={19}
+                  value={age}
+                  onChange={(e) => setAge(e.target.value)}
+                  placeholder="e.g. 16"
+                  className="w-full bg-background border border-border rounded-xl px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all"
+                />
+              </div>
             </div>
 
             {error && (

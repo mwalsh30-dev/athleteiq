@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useGetAthlete, useUpdateAthlete, getGetAthleteQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { POSITIONS, GRAD_CLASSES } from "@/lib/metrics";
+import { POSITIONS, GRAD_CLASSES, US_STATES } from "@/lib/metrics";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
@@ -20,6 +20,7 @@ const profileSchema = z.object({
   school: z.string().optional(),
   position: z.string().optional(),
   gradClass: z.string().optional(),
+  state: z.string().optional(),
   age: z.string().optional(),
 });
 
@@ -43,6 +44,7 @@ export default function Profile() {
         school: athlete.school ?? "",
         position: athlete.position ?? "",
         gradClass: athlete.gradClass ?? "",
+        state: athlete.state ?? "",
         age: athlete.age != null ? String(athlete.age) : "",
       });
     }
@@ -56,6 +58,7 @@ export default function Profile() {
           school: values.school || null,
           position: values.position || null,
           gradClass: values.gradClass || null,
+          state: values.state || null,
           age: values.age ? parseInt(values.age, 10) : null,
         },
       },
@@ -229,25 +232,48 @@ export default function Profile() {
                 />
               </div>
 
-              <FormField
-                control={form.control}
-                name="age"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">Age</FormLabel>
-                    <FormControl>
-                      <Input
-                        data-testid="input-age"
-                        inputMode="numeric"
-                        placeholder="Your age"
-                        {...field}
-                        className="bg-background border-border rounded-xl focus-visible:ring-primary/30"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              <div className="grid grid-cols-2 gap-3">
+                <FormField
+                  control={form.control}
+                  name="state"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">State</FormLabel>
+                      <Select value={field.value || ""} onValueChange={field.onChange}>
+                        <FormControl>
+                          <SelectTrigger data-testid="select-state" className="bg-background border-border rounded-xl">
+                            <SelectValue placeholder="State" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {US_STATES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="age"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">Age</FormLabel>
+                      <FormControl>
+                        <Input
+                          data-testid="input-age"
+                          inputMode="numeric"
+                          placeholder="Your age"
+                          {...field}
+                          className="bg-background border-border rounded-xl focus-visible:ring-primary/30"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
 
               <Button
                 type="submit"

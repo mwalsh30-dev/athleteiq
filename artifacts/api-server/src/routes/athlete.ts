@@ -35,6 +35,7 @@ router.get("/athlete", async (req, res) => {
     school: athlete.school ?? null,
     position: athlete.position ?? null,
     gradClass: athlete.gradClass ?? null,
+    state: athlete.state ?? null,
     age: athlete.age ?? null,
     verified: athlete.verified,
     profilePhotoUrl: athlete.profilePhotoUrl ?? null,
@@ -59,6 +60,7 @@ router.put("/athlete", async (req, res) => {
       school: bodyResult.data.school ?? null,
       position: bodyResult.data.position ?? null,
       gradClass: bodyResult.data.gradClass ?? null,
+      state: bodyResult.data.state ?? null,
       age: bodyResult.data.age ?? null,
     })
     .where(eq(athletesTable.id, athlete.id))
@@ -71,6 +73,7 @@ router.put("/athlete", async (req, res) => {
     school: row.school ?? null,
     position: row.position ?? null,
     gradClass: row.gradClass ?? null,
+    state: row.state ?? null,
     age: row.age ?? null,
     verified: row.verified,
     profilePhotoUrl: row.profilePhotoUrl ?? null,

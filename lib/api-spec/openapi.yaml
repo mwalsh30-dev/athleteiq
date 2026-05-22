@@ -222,7 +222,7 @@ components:
 
     Athlete:
       type: object
-      required: [id, name, school, position, gradClass, age, verified]
+      required: [id, name, school, position, gradClass, state, age, verified]
       properties:
         id:
           type: integer
@@ -233,6 +233,8 @@ components:
         position:
           type: ["string", "null"]
         gradClass:
+          type: ["string", "null"]
+        state:
           type: ["string", "null"]
         age:
           type: ["integer", "null"]
@@ -253,6 +255,8 @@ components:
         position:
           type: ["string", "null"]
         gradClass:
+          type: ["string", "null"]
+        state:
           type: ["string", "null"]
         age:
           type: ["integer", "null"]

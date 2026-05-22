@@ -14,6 +14,13 @@ export type MetricKey = (typeof METRICS)[number]["key"];
 
 export const POSITIONS = ["QB", "RB", "WR", "TE", "OL", "DL", "LB", "CB", "S", "K/P", "ATH"];
 export const GRAD_CLASSES = ["2026", "2027", "2028", "2029", "2030", "2031", "2032", "2033"];
+export const US_STATES = [
+  "AL","AK","AZ","AR","CA","CO","CT","DE","FL","GA",
+  "HI","ID","IL","IN","IA","KS","KY","LA","ME","MD",
+  "MA","MI","MN","MS","MO","MT","NE","NV","NH","NJ",
+  "NM","NY","NC","ND","OH","OK","OR","PA","RI","SC",
+  "SD","TN","TX","UT","VT","VA","WA","WV","WI","WY","DC",
+];
 
 export function getMetric(key: string) {
   return METRICS.find((m) => m.key === key);

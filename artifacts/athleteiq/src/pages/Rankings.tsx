@@ -21,12 +21,16 @@ export default function Rankings() {
   const [metricKey, setMetricKey] = useState("athleteIQ");
   const [position, setPosition] = useState("ALL");
   const [gradClass, setGradClass] = useState("ALL");
+  const [stateFilter, setStateFilter] = useState("ALL");
 
   const metric = METRICS.find((m) => m.key === metricKey);
+
+  const availableStates = [...new Set((rankings ?? []).map((r) => r.state).filter(Boolean))].sort() as string[];
 
   const filtered = (rankings ?? [])
     .filter((r) => position === "ALL" || r.position === position)
     .filter((r) => gradClass === "ALL" || r.gradClass === gradClass)
+    .filter((r) => stateFilter === "ALL" || r.state === stateFilter)
     .filter((r) => {
       if (metricKey === "athleteIQ") return r.athleteIQ != null;
       return (r as unknown as Record<string, unknown>)[metricKey] != null;
@@ -54,7 +58,7 @@ export default function Rankings() {
       </div>
 
       {/* Filters */}
-      <div className="grid grid-cols-3 gap-2 animate-fade-up delay-50">
+      <div className="grid grid-cols-2 gap-2 animate-fade-up delay-50">
         <Select value={metricKey} onValueChange={setMetricKey}>
           <SelectTrigger data-testid="select-metric" className="bg-card border-border text-xs h-9 rounded-xl">
             <SelectValue />
@@ -71,7 +75,7 @@ export default function Rankings() {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="ALL">All Pos</SelectItem>
+            <SelectItem value="ALL">All Positions</SelectItem>
             {POSITIONS.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}
           </SelectContent>
         </Select>
@@ -83,6 +87,16 @@ export default function Rankings() {
           <SelectContent>
             <SelectItem value="ALL">All Classes</SelectItem>
             {GRAD_CLASSES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+          </SelectContent>
+        </Select>
+
+        <Select value={stateFilter} onValueChange={setStateFilter}>
+          <SelectTrigger data-testid="select-state" className="bg-card border-border text-xs h-9 rounded-xl">
+            <SelectValue placeholder="All States" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="ALL">All States</SelectItem>
+            {availableStates.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
           </SelectContent>
         </Select>
       </div>

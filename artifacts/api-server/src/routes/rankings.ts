@@ -83,7 +83,7 @@ router.get("/rankings", async (req, res) => {
         name: athlete.name,
         position: athlete.position ?? "ATH",
         gradClass: athlete.gradClass ?? "2029",
-        state: null,
+        state: athlete.state ?? null,
         verified: athlete.verified,
         isMe: true,
         athleteIQ: calculateAthleteIQ(metrics),

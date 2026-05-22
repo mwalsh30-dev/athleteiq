@@ -19,6 +19,8 @@ export interface Athlete {
   /** @nullable */
   gradClass: string | null;
   /** @nullable */
+  state: string | null;
+  /** @nullable */
   age: number | null;
   verified: boolean;
   /** @nullable */
@@ -34,6 +36,8 @@ export interface AthleteInput {
   position?: string | null;
   /** @nullable */
   gradClass?: string | null;
+  /** @nullable */
+  state?: string | null;
   /** @nullable */
   age?: number | null;
 }
