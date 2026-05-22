@@ -1,4 +1,4 @@
-import { Switch, Route, Router as WouterRouter, Redirect } from "wouter";
+import { Switch, Route, Router as WouterRouter } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -9,8 +9,10 @@ import Rankings from "@/pages/Rankings";
 import Report from "@/pages/Report";
 import Profile from "@/pages/Profile";
 import AuthPage from "@/pages/AuthPage";
+import ProfileSetup from "@/pages/ProfileSetup";
 import NotFound from "@/pages/not-found";
 import { AuthProvider, useAuth } from "@/lib/auth";
+import { useGetAthlete } from "@workspace/api-client-react";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -21,24 +23,22 @@ const queryClient = new QueryClient({
   },
 });
 
-function ProtectedApp() {
-  const { session, loading, signOut } = useAuth();
+function Spinner() {
+  return (
+    <div className="min-h-screen bg-background flex items-center justify-center">
+      <div className="w-8 h-8 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+    </div>
+  );
+}
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="w-8 h-8 rounded-full border-2 border-primary border-t-transparent animate-spin" />
-      </div>
-    );
-  }
+/** Returns true for an auto-created profile that has never been filled in. */
+function isNewProfile(athlete: { name: string; school: string | null; position: string | null }) {
+  return athlete.name === "Athlete" && !athlete.school && !athlete.position;
+}
 
-  if (!session) {
-    return <AuthPage />;
-  }
-
+function AppLayout({ signOut }: { signOut: () => Promise<void> }) {
   return (
     <div className="flex flex-col min-h-screen bg-background">
-      {/* App Header */}
       <header className="sticky top-0 z-40 bg-card border-b border-border px-4 py-3">
         <div className="max-w-lg mx-auto flex items-center justify-between">
           <div>
@@ -63,7 +63,6 @@ function ProtectedApp() {
         </div>
       </header>
 
-      {/* Screen content */}
       <main className="flex-1 overflow-y-auto pb-24">
         <div className="max-w-lg mx-auto">
           <Switch>
@@ -80,6 +79,25 @@ function ProtectedApp() {
       <BottomNav />
     </div>
   );
+}
+
+function ProfileSetupGate({ signOut }: { signOut: () => Promise<void> }) {
+  const { data: athlete, isLoading } = useGetAthlete();
+
+  if (isLoading || !athlete) return <Spinner />;
+
+  if (isNewProfile(athlete)) return <ProfileSetup />;
+
+  return <AppLayout signOut={signOut} />;
+}
+
+function ProtectedApp() {
+  const { session, loading, signOut } = useAuth();
+
+  if (loading) return <Spinner />;
+  if (!session) return <AuthPage />;
+
+  return <ProfileSetupGate signOut={signOut} />;
 }
 
 function App() {
