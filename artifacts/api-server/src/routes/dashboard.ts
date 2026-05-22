@@ -49,24 +49,28 @@ function calculateAthleteIQ(metrics: Record<string, number | null>): number | nu
 }
 
 router.get("/dashboard", async (req, res) => {
-  const athlete = await db.select().from(athletesTable).limit(1);
+  const athleteRows = await db
+    .select()
+    .from(athletesTable)
+    .where(eq(athletesTable.userId, req.userId))
+    .limit(1);
 
-  if (athlete.length === 0) {
-    const empty = {
+  if (athleteRows.length === 0) {
+    return res.json({
       sessionCount: 0,
       athleteIQ: null,
       latestMetrics: {},
       bestForty: null,
       bestVertical: null,
       fortyPercentile: null,
-    };
-    return res.json(empty);
+    });
   }
 
+  const athlete = athleteRows[0];
   const sessions = await db
     .select()
     .from(sessionsTable)
-    .where(eq(sessionsTable.athleteId, athlete[0].id))
+    .where(eq(sessionsTable.athleteId, athlete.id))
     .orderBy(sessionsTable.date);
 
   const sessionCount = sessions.length;
@@ -88,22 +92,19 @@ router.get("/dashboard", async (req, res) => {
 
   const athleteIQ = last ? calculateAthleteIQ(latestMetrics as Record<string, number | null>) : null;
 
-  // Best forty (lowest)
   const fortyValues = sessions
     .map((s) => (s.forty != null ? Number(s.forty) : null))
     .filter((v): v is number => v != null);
   const bestForty = fortyValues.length ? Math.min(...fortyValues) : null;
 
-  // Best vertical (highest)
   const vertValues = sessions
     .map((s) => (s.vertical != null ? Number(s.vertical) : null))
     .filter((v): v is number => v != null);
   const bestVertical = vertValues.length ? Math.max(...vertValues) : null;
 
-  // Forty percentile vs demo peers of same position/class
   let fortyPercentile: number | null = null;
-  const pos = athlete[0].position;
-  const grad = athlete[0].gradClass;
+  const pos = athlete.position;
+  const grad = athlete.gradClass;
   if (bestForty != null && pos && grad) {
     const peers = DEMO_PEERS.filter((p) => p.position === pos && p.gradClass === grad);
     if (peers.length) {
@@ -112,15 +113,7 @@ router.get("/dashboard", async (req, res) => {
     }
   }
 
-  const result = {
-    sessionCount,
-    athleteIQ,
-    latestMetrics,
-    bestForty,
-    bestVertical,
-    fortyPercentile,
-  };
-
+  const result = { sessionCount, athleteIQ, latestMetrics, bestForty, bestVertical, fortyPercentile };
   const parsed = GetDashboardResponse.safeParse(result);
   if (!parsed.success) {
     return res.status(500).json({ error: "Internal server error" });

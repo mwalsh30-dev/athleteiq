@@ -51,14 +51,20 @@ function calculateAthleteIQ(metrics: Record<string, number | null>): number | nu
 }
 
 router.get("/rankings", async (req, res) => {
-  const athlete = await db.select().from(athletesTable).limit(1);
+  const athleteRows = await db
+    .select()
+    .from(athletesTable)
+    .where(eq(athletesTable.userId, req.userId))
+    .limit(1);
+
   let myEntry = null;
 
-  if (athlete.length > 0) {
+  if (athleteRows.length > 0) {
+    const athlete = athleteRows[0];
     const latestSession = await db
       .select()
       .from(sessionsTable)
-      .where(eq(sessionsTable.athleteId, athlete[0].id))
+      .where(eq(sessionsTable.athleteId, athlete.id))
       .orderBy(sessionsTable.date)
       .limit(100);
 
@@ -74,11 +80,11 @@ router.get("/rankings", async (req, res) => {
         deadlift: last.deadlift != null ? Number(last.deadlift) : null,
       };
       myEntry = {
-        name: athlete[0].name,
-        position: athlete[0].position ?? "ATH",
-        gradClass: athlete[0].gradClass ?? "2029",
+        name: athlete.name,
+        position: athlete.position ?? "ATH",
+        gradClass: athlete.gradClass ?? "2029",
         state: null,
-        verified: athlete[0].verified,
+        verified: athlete.verified,
         isMe: true,
         athleteIQ: calculateAthleteIQ(metrics),
         forty: metrics.forty,

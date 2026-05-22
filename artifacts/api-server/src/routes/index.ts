@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import { requireAuth } from "../middleware/auth";
 import healthRouter from "./health";
 import athleteRouter from "./athlete";
 import sessionsRouter from "./sessions";
@@ -8,6 +9,9 @@ import dashboardRouter from "./dashboard";
 const router: IRouter = Router();
 
 router.use(healthRouter);
+
+// All app routes require a valid Supabase JWT
+router.use(requireAuth);
 router.use(athleteRouter);
 router.use(sessionsRouter);
 router.use(rankingsRouter);

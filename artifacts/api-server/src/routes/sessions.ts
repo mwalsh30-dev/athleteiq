@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { db, sessionsTable, athletesTable } from "@workspace/db";
 import {
   GetSessionsResponse,
@@ -10,12 +10,16 @@ import {
 
 const router = Router();
 
-async function getDefaultAthleteId(): Promise<number> {
-  const existing = await db.select().from(athletesTable).limit(1);
+async function getOrCreateAthleteId(userId: string): Promise<number> {
+  const existing = await db
+    .select()
+    .from(athletesTable)
+    .where(eq(athletesTable.userId, userId))
+    .limit(1);
   if (existing.length > 0) return existing[0].id;
   const created = await db
     .insert(athletesTable)
-    .values({ name: "Athlete", verified: false })
+    .values({ userId, name: "Athlete", verified: false })
     .returning();
   return created[0].id;
 }
@@ -40,7 +44,7 @@ function rowToSession(row: typeof sessionsTable.$inferSelect) {
 }
 
 router.get("/sessions", async (req, res) => {
-  const athleteId = await getDefaultAthleteId();
+  const athleteId = await getOrCreateAthleteId(req.userId);
   const rows = await db
     .select()
     .from(sessionsTable)
@@ -60,7 +64,7 @@ router.post("/sessions", async (req, res) => {
     return res.status(400).json({ error: "Invalid request body" });
   }
 
-  const athleteId = await getDefaultAthleteId();
+  const athleteId = await getOrCreateAthleteId(req.userId);
   const { date, notes, metrics } = bodyResult.data;
 
   const inserted = await db
@@ -90,9 +94,16 @@ router.delete("/sessions/:id", async (req, res) => {
     return res.status(400).json({ error: "Invalid session id" });
   }
 
+  // Only delete sessions belonging to the authenticated user's athlete
+  const athleteId = await getOrCreateAthleteId(req.userId);
   const deleted = await db
     .delete(sessionsTable)
-    .where(eq(sessionsTable.id, paramsResult.data.id))
+    .where(
+      and(
+        eq(sessionsTable.id, paramsResult.data.id),
+        eq(sessionsTable.athleteId, athleteId),
+      ),
+    )
     .returning();
 
   if (deleted.length === 0) {

@@ -1,15 +1,21 @@
 import { Router } from "express";
+import { eq } from "drizzle-orm";
 import { db, athletesTable } from "@workspace/db";
 import { GetAthleteResponse, UpdateAthleteBody, UpdateAthleteResponse } from "@workspace/api-zod";
 
 const router = Router();
 
-async function getOrCreateAthlete() {
-  const existing = await db.select().from(athletesTable).limit(1);
+async function getOrCreateAthlete(userId: string) {
+  const existing = await db
+    .select()
+    .from(athletesTable)
+    .where(eq(athletesTable.userId, userId))
+    .limit(1);
   if (existing.length > 0) return existing[0];
   const created = await db
     .insert(athletesTable)
     .values({
+      userId,
       name: "Athlete",
       school: null,
       position: null,
@@ -22,7 +28,7 @@ async function getOrCreateAthlete() {
 }
 
 router.get("/athlete", async (req, res) => {
-  const athlete = await getOrCreateAthlete();
+  const athlete = await getOrCreateAthlete(req.userId);
   const parsed = GetAthleteResponse.safeParse({
     id: athlete.id,
     name: athlete.name,
@@ -44,7 +50,7 @@ router.put("/athlete", async (req, res) => {
     return res.status(400).json({ error: "Invalid request body" });
   }
 
-  const athlete = await getOrCreateAthlete();
+  const athlete = await getOrCreateAthlete(req.userId);
   const updated = await db
     .update(athletesTable)
     .set({
@@ -54,9 +60,7 @@ router.put("/athlete", async (req, res) => {
       gradClass: bodyResult.data.gradClass ?? null,
       age: bodyResult.data.age ?? null,
     })
-    .where(
-      (await import("drizzle-orm")).eq(athletesTable.id, athlete.id)
-    )
+    .where(eq(athletesTable.id, athlete.id))
     .returning();
 
   const row = updated[0];
