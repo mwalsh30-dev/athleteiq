@@ -169,44 +169,4 @@ router.post("/uploads/:id/set-profile-photo", async (req, res) => {
   return res.json({ success: true, profilePhotoUrl: rows[0].publicUrl });
 });
 
-// POST /uploads/:id/verify — mark an evidence upload as verified (admin / demo)
-router.post("/uploads/:id/verify", async (req, res) => {
-  const id = Number(req.params.id);
-  if (isNaN(id)) return res.status(400).json({ error: "Invalid id" });
-
-  const athleteId = await getOrCreateAthleteId(req.userId);
-  const rows = await db
-    .select()
-    .from(uploadsTable)
-    .where(and(eq(uploadsTable.id, id), eq(uploadsTable.athleteId, athleteId)))
-    .limit(1);
-
-  if (rows.length === 0) return res.status(404).json({ error: "Upload not found" });
-
-  await db
-    .update(uploadsTable)
-    .set({ status: "verified" })
-    .where(eq(uploadsTable.id, id));
-
-  // If at least one evidence upload is verified, mark athlete as verified
-  const verifiedCount = await db
-    .select()
-    .from(uploadsTable)
-    .where(
-      and(
-        eq(uploadsTable.athleteId, athleteId),
-        eq(uploadsTable.status, "verified"),
-      ),
-    );
-
-  if (verifiedCount.length > 0) {
-    await db
-      .update(athletesTable)
-      .set({ verified: true })
-      .where(eq(athletesTable.id, athleteId));
-  }
-
-  return res.json({ success: true });
-});
-
 export default router;
