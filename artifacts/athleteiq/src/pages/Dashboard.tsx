@@ -97,15 +97,13 @@ export default function Dashboard() {
   const sessionsWithMetric = (sessions ?? []).filter(
     (s) => (s.metrics as Record<string, number | null> | undefined)?.[effectiveKey] != null,
   );
-  const latestVal = sessionsWithMetric.at(-1)
-    ? Number(
-        (sessionsWithMetric.at(-1)!.metrics as Record<string, number | null>)[effectiveKey],
-      )
+  const lastSession = sessionsWithMetric[sessionsWithMetric.length - 1];
+  const prevSession = sessionsWithMetric[sessionsWithMetric.length - 2];
+  const latestVal = lastSession
+    ? Number((lastSession.metrics as Record<string, number | null>)[effectiveKey])
     : null;
-  const prevVal = sessionsWithMetric.at(-2)
-    ? Number(
-        (sessionsWithMetric.at(-2)!.metrics as Record<string, number | null>)[effectiveKey],
-      )
+  const prevVal = prevSession
+    ? Number((prevSession.metrics as Record<string, number | null>)[effectiveKey])
     : null;
 
   const diff = latestVal != null && prevVal != null ? latestVal - prevVal : null;

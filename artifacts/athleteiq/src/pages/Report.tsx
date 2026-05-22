@@ -23,8 +23,8 @@ export default function Report() {
   const [metricKey, setMetricKey] = useState("forty");
   const [overlayKey, setOverlayKey] = useState<string>("none");
 
-  const latest = sessions?.at(-1);
-  const previous = sessions?.at(-2);
+  const latest = sessions?.[sessions.length - 1];
+  const previous = sessions?.[sessions.length - 2];
 
   const testedMetrics = METRICS.filter((m) =>
     (sessions ?? []).some(
