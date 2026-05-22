@@ -14,6 +14,18 @@ const BUCKET = "athlete-uploads";
 const UPLOAD_TYPES = ["profile_photo", "speed_screenshot", "camp_result"] as const;
 type UploadType = (typeof UPLOAD_TYPES)[number];
 
+// Ensure bucket exists and is public so getPublicUrl() works
+async function initBucket() {
+  const { data: buckets } = await supabaseAdmin.storage.listBuckets();
+  const exists = buckets?.some((b) => b.name === BUCKET);
+  if (exists) {
+    await supabaseAdmin.storage.updateBucket(BUCKET, { public: true });
+  } else {
+    await supabaseAdmin.storage.createBucket(BUCKET, { public: true, fileSizeLimit: 10485760 });
+  }
+}
+initBucket().catch((err) => console.error("Failed to init storage bucket:", err));
+
 async function getOrCreateAthleteId(userId: string): Promise<number> {
   const existing = await db
     .select()
@@ -74,11 +86,11 @@ router.post("/uploads", async (req, res) => {
     return res.status(500).json({ error: "Failed to create upload URL" });
   }
 
-  // Derive public URL via signed download URL (valid 1 year)
-  const { data: urlData } = await supabaseAdmin.storage
+  // Permanent public URL — bucket is set to public at startup
+  const { data: publicUrlData } = supabaseAdmin.storage
     .from(BUCKET)
-    .createSignedUrl(storagePath, 60 * 60 * 24 * 365);
-  const publicUrl = urlData?.signedUrl ?? signedData.signedUrl;
+    .getPublicUrl(storagePath);
+  const publicUrl = publicUrlData.publicUrl;
 
   // Profile photos are approved automatically; other evidence goes to review
   const initialStatus = type === "profile_photo" ? "verified" : "pending";
