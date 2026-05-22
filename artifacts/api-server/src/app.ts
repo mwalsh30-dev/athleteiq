@@ -31,4 +31,11 @@ app.use(express.urlencoded({ extended: true }));
 
 app.use("/api", router);
 
+// Global error handler — catches any unhandled errors from async route handlers
+app.use((err: unknown, req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  const message = err instanceof Error ? err.message : String(err);
+  logger.error({ err, url: req.url, method: req.method }, `Unhandled route error: ${message}`);
+  res.status(500).json({ error: "Internal server error" });
+});
+
 export default app;
