@@ -120,7 +120,7 @@ export default function Report() {
               .filter(Boolean)
               .join(" · ")}
           </p>
-          {athlete?.verificationTier && athlete.verificationTier !== "self_reported" && (
+          {athlete?.verificationTier && athlete.verificationTier !== "self_reported" && athlete.verificationTier !== "photo_verified" && (
             <div className="mt-3 flex justify-center">
               <VerifiedBadge tier={athlete.verificationTier as VerificationTier} size="md" />
             </div>

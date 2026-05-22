@@ -105,7 +105,7 @@ export default function Profile() {
               <p className="font-display font-bold text-2xl text-foreground tracking-wide truncate leading-tight">
                 {athlete?.name ?? "—"}
               </p>
-              {athlete?.verificationTier && athlete.verificationTier !== "self_reported" && (
+              {athlete?.verificationTier && athlete.verificationTier !== "self_reported" && athlete.verificationTier !== "photo_verified" && (
                 <VerifiedBadge tier={athlete.verificationTier as VerificationTier} size="sm" />
               )}
             </div>

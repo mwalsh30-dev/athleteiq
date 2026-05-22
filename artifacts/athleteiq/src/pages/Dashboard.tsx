@@ -203,7 +203,7 @@ export default function Dashboard() {
                     >
                       {athlete?.name ?? "—"}
                     </h2>
-                    {athlete?.verificationTier && athlete.verificationTier !== "self_reported" && (
+                    {athlete?.verificationTier && athlete.verificationTier !== "self_reported" && athlete.verificationTier !== "photo_verified" && (
                       <VerifiedBadge tier={athlete.verificationTier as VerificationTier} size="sm" />
                     )}
                   </div>
