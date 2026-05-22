@@ -234,14 +234,14 @@ export default function LogSession() {
         onSubmit={handleSubmit}
         className="rounded-2xl bg-card border border-border overflow-hidden card-glow animate-fade-up"
       >
-        <div className="px-5 py-4 border-b border-border bg-gradient-to-r from-card to-primary/5">
+        <div className="px-4 py-4 sm:px-5 border-b border-border bg-gradient-to-r from-card to-primary/5">
           <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">Testing day</p>
           <h2 className="font-display font-bold text-2xl text-foreground tracking-wide mt-0.5">Log Session</h2>
         </div>
 
-        <div className="p-5 space-y-5">
+        <div className="p-4 sm:p-5 space-y-4 sm:space-y-5">
           {/* Date + Notes */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label
                 htmlFor="session-date"
@@ -430,9 +430,9 @@ export default function LogSession() {
 
                   {/* ── Edit form ── */}
                   {isEditing && (
-                    <div className="border-t border-border px-4 pb-4 pt-3 space-y-4 animate-fade-up">
+                    <div className="border-t border-border px-3 pb-4 pt-3 space-y-3 animate-fade-up sm:px-4">
                       {/* Date + Notes */}
-                      <div className="grid grid-cols-2 gap-3">
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <div>
                           <label className="block text-[9px] font-mono font-semibold uppercase tracking-widest text-muted-foreground mb-1.5">
                             Date
@@ -449,7 +449,7 @@ export default function LogSession() {
                             Notes
                           </label>
                           <input
-                            placeholder="Notes…"
+                            placeholder="Freelap, turf, camp…"
                             value={editNotes}
                             onChange={(e) => setEditNotes(e.target.value)}
                             className="w-full bg-background border border-border rounded-xl px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all"
