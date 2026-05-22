@@ -1,16 +1,13 @@
+import { useState } from "react";
 import { useGetDashboard, useGetAthlete, useGetSessions } from "@workspace/api-client-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { METRICS, formatValue } from "@/lib/metrics";
-import {
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
-} from "recharts";
+import { METRICS, PERCENTILE_50, formatValue } from "@/lib/metrics";
 import VerifiedBadge from "@/components/VerifiedBadge";
-import { UserCircle } from "lucide-react";
+import TrendChart from "@/components/TrendChart";
+import { UserCircle, TrendingUp, TrendingDown, Minus } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+// ── IQ Score Ring ─────────────────────────────────────────────────────
 
 function ScoreRing({ score }: { score: number | null | undefined }) {
   const s = score ?? 0;
@@ -21,18 +18,29 @@ function ScoreRing({ score }: { score: number | null | undefined }) {
   const size = 110;
 
   return (
-    <div className="relative flex items-center justify-center animate-scale-in delay-200" style={{ width: size, height: size }}>
-      {/* Outer glow ring */}
+    <div
+      className="relative flex items-center justify-center animate-scale-in delay-200"
+      style={{ width: size, height: size }}
+    >
       <div className="absolute inset-0 rounded-full bg-primary/5 blur-md" />
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
+      <svg
+        width={size}
+        height={size}
+        viewBox={`0 0 ${size} ${size}`}
+        className="-rotate-90"
+      >
         <circle
-          cx={size / 2} cy={size / 2} r={radius}
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
           fill="none"
           stroke="hsl(var(--border))"
           strokeWidth={stroke}
         />
         <circle
-          cx={size / 2} cy={size / 2} r={radius}
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
           fill="none"
           stroke="hsl(var(--primary))"
           strokeWidth={stroke}
@@ -54,15 +62,7 @@ function ScoreRing({ score }: { score: number | null | undefined }) {
   );
 }
 
-const CustomTooltip = ({ active, payload, label }: { active?: boolean; payload?: Array<{ value: number }>; label?: string }) => {
-  if (!active || !payload?.length) return null;
-  return (
-    <div className="bg-card border border-border rounded-xl px-3 py-2 shadow-xl">
-      <p className="text-[10px] font-mono text-muted-foreground">{label}</p>
-      <p className="font-display font-bold text-lg text-primary leading-tight">{payload[0].value}s</p>
-    </div>
-  );
-};
+// ── Dashboard ─────────────────────────────────────────────────────────
 
 export default function Dashboard() {
   const { data: dashboard, isLoading: dashLoading } = useGetDashboard();
@@ -71,37 +71,105 @@ export default function Dashboard() {
 
   const isLoading = dashLoading || athleteLoading;
 
+  // Which metrics actually have data
+  const availableMetrics = METRICS.filter((m) =>
+    (sessions ?? []).some((s) => {
+      const v = (s.metrics as Record<string, number | null> | undefined)?.[m.key];
+      return v != null;
+    }),
+  );
+
+  const [chartMetric, setChartMetric] = useState("forty");
+  const [overlayMetric, setOverlayMetric] = useState<string | null>(null);
+  const [showOverlayPicker, setShowOverlayPicker] = useState(false);
+
+  const effectiveKey =
+    availableMetrics.find((m) => m.key === chartMetric)?.key ??
+    availableMetrics[0]?.key ??
+    "forty";
+
+  const primaryMeta = METRICS.find((m) => m.key === effectiveKey);
+  const overlayMeta = overlayMetric
+    ? METRICS.find((m) => m.key === overlayMetric)
+    : null;
+
+  // Latest and previous values for the selected metric
+  const sessionsWithMetric = (sessions ?? []).filter(
+    (s) => (s.metrics as Record<string, number | null> | undefined)?.[effectiveKey] != null,
+  );
+  const latestVal = sessionsWithMetric.at(-1)
+    ? Number(
+        (sessionsWithMetric.at(-1)!.metrics as Record<string, number | null>)[effectiveKey],
+      )
+    : null;
+  const prevVal = sessionsWithMetric.at(-2)
+    ? Number(
+        (sessionsWithMetric.at(-2)!.metrics as Record<string, number | null>)[effectiveKey],
+      )
+    : null;
+
+  const diff = latestVal != null && prevVal != null ? latestVal - prevVal : null;
+  const improved =
+    diff == null
+      ? null
+      : primaryMeta?.lowerIsBetter === true
+        ? diff < 0
+        : primaryMeta?.lowerIsBetter === false
+          ? diff > 0
+          : null;
+
+  // Percentile context copy
+  const p50 = primaryMeta ? PERCENTILE_50[primaryMeta.key] : undefined;
+  let percentileCtx: string | null = null;
+  if (latestVal != null && p50 != null) {
+    const better =
+      primaryMeta?.lowerIsBetter === true
+        ? latestVal < p50
+        : primaryMeta?.lowerIsBetter === false
+          ? latestVal > p50
+          : null;
+    if (better === true)
+      percentileCtx = `Above avg — HS football 50th percentile is ${p50} ${primaryMeta?.unit}`;
+    else if (better === false)
+      percentileCtx = `Below avg — HS football 50th percentile is ${p50} ${primaryMeta?.unit}`;
+    else
+      percentileCtx = `HS football 50th percentile: ${p50} ${primaryMeta?.unit}`;
+  }
+
+  // Personal bests for all metrics
   const bestMetrics = METRICS.map((m) => {
     const vals = (sessions ?? [])
       .map((s) => {
-        const v = s.metrics?.[m.key as keyof typeof s.metrics];
+        const v = (s.metrics as Record<string, number | null> | undefined)?.[m.key];
         return v != null ? Number(v) : null;
       })
       .filter((v): v is number => v != null && !isNaN(v));
     if (vals.length === 0) return null;
-    const best = m.lowerIsBetter === true ? Math.min(...vals) : Math.max(...vals);
+    const best =
+      m.lowerIsBetter === true ? Math.min(...vals) : Math.max(...vals);
     return { metric: m, best };
   }).filter((x): x is NonNullable<typeof x> => x !== null);
 
-  const chartData = (sessions ?? [])
-    .map((s) => ({ date: s.date, forty: s.metrics?.forty }))
-    .filter((d) => d.forty != null);
-
   return (
     <div className="px-4 py-5 space-y-4">
-      {/* Hero Card */}
-      <div className="relative rounded-2xl overflow-hidden card-glow animate-fade-up" data-testid="dashboard-page">
-        {/* Background gradient */}
+      {/* ── Hero card ── */}
+      <div
+        className="relative rounded-2xl overflow-hidden card-glow animate-fade-up"
+        data-testid="dashboard-page"
+      >
         <div className="absolute inset-0 bg-gradient-to-br from-card via-card to-primary/5 pointer-events-none" />
         <div className="absolute top-0 right-0 w-48 h-48 bg-primary/5 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative p-5 flex items-start justify-between gap-4">
           <div className="flex items-start gap-3 min-w-0 flex-1">
-            {/* Avatar */}
             {!isLoading && (
               <div className="w-14 h-14 rounded-full overflow-hidden flex-shrink-0 ring-2 ring-border">
                 {athlete?.profilePhotoUrl ? (
-                  <img src={athlete.profilePhotoUrl} alt={athlete.name} className="w-full h-full object-cover" />
+                  <img
+                    src={athlete.profilePhotoUrl}
+                    alt={athlete.name}
+                    className="w-full h-full object-cover"
+                  />
                 ) : (
                   <div className="w-full h-full bg-surface flex items-center justify-center">
                     <UserCircle size={28} className="text-muted-foreground" />
@@ -129,7 +197,9 @@ export default function Dashboard() {
                     >
                       {athlete?.name ?? "—"}
                     </h2>
-                    {athlete?.verified && <VerifiedBadge size="sm" showLabel={false} />}
+                    {athlete?.verified && (
+                      <VerifiedBadge size="sm" showLabel={false} />
+                    )}
                   </div>
                   <p className="text-sm text-muted-foreground mt-0.5 truncate">
                     {athlete?.school ?? "No school set"}
@@ -161,7 +231,6 @@ export default function Dashboard() {
             </div>
           </div>
 
-          {/* IQ Ring */}
           {isLoading ? (
             <Skeleton className="w-[110px] h-[110px] rounded-full flex-shrink-0" />
           ) : (
@@ -172,14 +241,10 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Summary stat pills */}
+      {/* ── Stat pills ── */}
       <div className="grid grid-cols-2 gap-3 animate-fade-up delay-100">
         {[
-          {
-            label: "Sessions",
-            value: String(dashboard?.sessionCount ?? 0),
-            sub: "Logged",
-          },
+          { label: "Sessions", value: String(dashboard?.sessionCount ?? 0), sub: "Logged" },
           {
             label: "Status",
             value: athlete?.verified ? "Verified" : "Unverified",
@@ -189,11 +254,12 @@ export default function Dashboard() {
         ].map(({ label, value, sub, highlight }) => (
           <div
             key={label}
-            className={`rounded-xl p-4 border transition-colors ${
+            className={cn(
+              "rounded-xl p-4 border transition-colors",
               highlight
                 ? "bg-primary/8 border-primary/25 card-glow-primary"
-                : "bg-card border-border card-glow"
-            }`}
+                : "bg-card border-border card-glow",
+            )}
           >
             {isLoading ? (
               <div className="space-y-1.5">
@@ -202,8 +268,15 @@ export default function Dashboard() {
               </div>
             ) : (
               <>
-                <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">{label}</p>
-                <p className={`font-display font-bold text-2xl mt-1 leading-tight ${highlight ? "text-primary" : "text-foreground"}`}>
+                <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">
+                  {label}
+                </p>
+                <p
+                  className={cn(
+                    "font-display font-bold text-2xl mt-1 leading-tight",
+                    highlight ? "text-primary" : "text-foreground",
+                  )}
+                >
                   {value}
                 </p>
                 <p className="text-[11px] text-muted-foreground mt-0.5">{sub}</p>
@@ -213,13 +286,178 @@ export default function Dashboard() {
         ))}
       </div>
 
-      {/* Best Metrics */}
+      {/* ── Performance Trend chart ── */}
+      {availableMetrics.length > 0 && (
+        <div className="rounded-2xl bg-card border border-border overflow-hidden card-glow animate-fade-up delay-150">
+          {/* Header */}
+          <div className="px-5 pt-5 pb-0">
+            <div className="flex items-start justify-between gap-3 mb-3">
+              <div className="min-w-0">
+                <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">
+                  Performance Trend
+                </p>
+                <h3 className="font-display font-bold text-xl text-foreground tracking-wide mt-0.5">
+                  {primaryMeta?.label ?? effectiveKey}
+                  {overlayMeta && (
+                    <span className="text-base text-[hsl(210_90%_65%)] ml-2">
+                      + {overlayMeta.label}
+                    </span>
+                  )}
+                </h3>
+              </div>
+
+              {/* Latest value + trend */}
+              {latestVal != null && (
+                <div className="text-right flex-shrink-0">
+                  <p className="font-display font-bold text-2xl text-primary leading-none">
+                    {formatValue(effectiveKey, latestVal)}
+                  </p>
+                  {diff != null && improved !== null && (
+                    <div className="flex items-center justify-end gap-1 mt-0.5">
+                      {improved ? (
+                        <TrendingUp size={11} className="text-primary" />
+                      ) : (
+                        <TrendingDown size={11} className="text-destructive" />
+                      )}
+                      <span
+                        className={cn(
+                          "text-[9px] font-mono font-bold",
+                          improved ? "text-primary" : "text-destructive",
+                        )}
+                      >
+                        {Math.abs(diff).toFixed(primaryMeta?.decimals ?? 2)}{" "}
+                        {primaryMeta?.unit}
+                      </span>
+                    </div>
+                  )}
+                  {diff == null && (
+                    <p className="text-[9px] font-mono text-muted-foreground mt-0.5">
+                      1 session
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Metric pills — horizontal scroll */}
+            <div
+              className="flex gap-2 overflow-x-auto pb-3"
+              style={{ scrollbarWidth: "none" }}
+            >
+              {availableMetrics.map((m) => (
+                <button
+                  key={m.key}
+                  onClick={() => {
+                    setChartMetric(m.key);
+                    if (overlayMetric === m.key) setOverlayMetric(null);
+                    setShowOverlayPicker(false);
+                  }}
+                  className={cn(
+                    "px-2.5 py-1 rounded-full text-[9px] font-mono font-bold uppercase tracking-widest whitespace-nowrap transition-all flex-shrink-0",
+                    effectiveKey === m.key
+                      ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20"
+                      : "bg-surface border border-border text-muted-foreground hover:text-foreground hover:border-primary/30",
+                  )}
+                >
+                  {m.label}
+                </button>
+              ))}
+
+              {/* Overlay toggle */}
+              {availableMetrics.length > 1 && (
+                <button
+                  onClick={() => setShowOverlayPicker((v) => !v)}
+                  className={cn(
+                    "px-2.5 py-1 rounded-full text-[9px] font-mono font-bold uppercase tracking-widest whitespace-nowrap transition-all flex-shrink-0 border",
+                    showOverlayPicker
+                      ? "bg-[hsl(210_90%_65%)/15] border-[hsl(210_90%_65%)/40] text-[hsl(210_90%_65%)]"
+                      : "bg-surface border-border text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {overlayMetric ? "− Compare" : "+ Compare"}
+                </button>
+              )}
+            </div>
+
+            {/* Overlay picker */}
+            {showOverlayPicker && (
+              <div
+                className="flex gap-2 overflow-x-auto pb-3 -mt-1"
+                style={{ scrollbarWidth: "none" }}
+              >
+                <button
+                  onClick={() => setOverlayMetric(null)}
+                  className={cn(
+                    "px-2.5 py-1 rounded-full text-[9px] font-mono font-bold uppercase tracking-widest whitespace-nowrap transition-all flex-shrink-0 border",
+                    !overlayMetric
+                      ? "bg-[hsl(210_90%_65%)] text-card border-transparent"
+                      : "bg-surface border-border text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  None
+                </button>
+                {availableMetrics
+                  .filter((m) => m.key !== effectiveKey)
+                  .map((m) => (
+                    <button
+                      key={m.key}
+                      onClick={() => setOverlayMetric(m.key)}
+                      className={cn(
+                        "px-2.5 py-1 rounded-full text-[9px] font-mono font-bold uppercase tracking-widest whitespace-nowrap transition-all flex-shrink-0 border",
+                        overlayMetric === m.key
+                          ? "bg-[hsl(210_90%_65%)] text-card border-transparent"
+                          : "bg-surface border-border text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+              </div>
+            )}
+          </div>
+
+          {/* Chart */}
+          <div className="px-2 pt-1 pb-3">
+            <TrendChart
+              sessions={
+                (sessions ?? []) as unknown as Array<{
+                  date: string;
+                  metrics?: Record<string, number | null | undefined>;
+                }>
+              }
+              primaryKey={effectiveKey}
+              overlayKey={overlayMetric}
+              height={148}
+              showPercentile
+            />
+          </div>
+
+          {/* Percentile context */}
+          {percentileCtx && (
+            <div className="px-5 pb-4">
+              <p className="text-[10px] font-mono text-muted-foreground leading-relaxed">
+                <span className="text-muted-foreground/50 mr-1">—</span>
+                {percentileCtx}
+              </p>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ── Personal Bests ── */}
       {bestMetrics.length > 0 && (
-        <div className="rounded-2xl bg-card border border-border overflow-hidden card-glow animate-fade-up delay-150" data-testid="stats-grid">
+        <div
+          className="rounded-2xl bg-card border border-border overflow-hidden card-glow animate-fade-up delay-200"
+          data-testid="stats-grid"
+        >
           <div className="px-5 py-4 border-b border-border flex items-center justify-between">
             <div>
-              <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">All-time</p>
-              <h3 className="font-display font-bold text-xl text-foreground tracking-wide mt-0.5">Personal Bests</h3>
+              <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">
+                All-time
+              </p>
+              <h3 className="font-display font-bold text-xl text-foreground tracking-wide mt-0.5">
+                Personal Bests
+              </h3>
             </div>
             <span className="text-[10px] font-mono text-muted-foreground bg-surface px-2 py-1 rounded-md border border-border">
               {bestMetrics.length} metrics
@@ -227,81 +465,120 @@ export default function Dashboard() {
           </div>
 
           <div className="divide-y divide-border/60">
-            {bestMetrics.map(({ metric, best }, i) => (
-              <div
-                key={metric.key}
-                className="flex items-center justify-between px-5 py-3.5 group hover:bg-surface/50 transition-colors"
-                data-testid={`stat-${metric.key}`}
-                style={{ animationDelay: `${200 + i * 40}ms` }}
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-1.5 h-1.5 rounded-full bg-primary/50 flex-shrink-0" />
-                  <div>
-                    <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">{metric.category}</p>
-                    <p className="text-sm font-semibold text-foreground mt-0.5">{metric.label}</p>
+            {bestMetrics.map(({ metric, best }, i) => {
+              const allVals = (sessions ?? [])
+                .map((s) => {
+                  const v = (s.metrics as Record<string, number | null> | undefined)?.[
+                    metric.key
+                  ];
+                  return v != null ? Number(v) : null;
+                })
+                .filter((v): v is number => v != null && !isNaN(v));
+
+              const latestForMetric = (sessions ?? [])
+                .slice()
+                .reverse()
+                .find(
+                  (s) =>
+                    (s.metrics as Record<string, number | null> | undefined)?.[
+                      metric.key
+                    ] != null,
+                );
+              const latestForMetricVal = latestForMetric
+                ? Number(
+                    (latestForMetric.metrics as Record<string, number | null>)[
+                      metric.key
+                    ],
+                  )
+                : null;
+
+              const isLatestPR =
+                latestForMetricVal != null && latestForMetricVal === best;
+
+              const p50val = PERCENTILE_50[metric.key];
+              let aboveAvg: boolean | null = null;
+              if (p50val != null) {
+                aboveAvg =
+                  metric.lowerIsBetter === true
+                    ? best < p50val
+                    : metric.lowerIsBetter === false
+                      ? best > p50val
+                      : null;
+              }
+
+              return (
+                <div
+                  key={metric.key}
+                  className="flex items-center justify-between px-5 py-3.5 hover:bg-surface/50 transition-colors"
+                  data-testid={`stat-${metric.key}`}
+                  style={{ animationDelay: `${200 + i * 40}ms` }}
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-1.5 h-1.5 rounded-full bg-primary/50 flex-shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">
+                        {metric.category}
+                      </p>
+                      <p className="text-sm font-semibold text-foreground mt-0.5 truncate">
+                        {metric.label}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="text-right flex-shrink-0 ml-3">
+                    <div className="flex items-center justify-end gap-1.5">
+                      <p className="font-display font-bold text-xl text-foreground tracking-wide leading-none">
+                        {formatValue(metric.key, best)}
+                      </p>
+                      {isLatestPR && allVals.length > 1 && (
+                        <span className="text-[8px] font-mono font-bold px-1 py-0.5 rounded bg-yellow-500/15 text-yellow-400 border border-yellow-500/25">
+                          PR
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center justify-end gap-1 mt-0.5">
+                      {aboveAvg === true ? (
+                        <TrendingUp size={9} className="text-primary" />
+                      ) : aboveAvg === false ? (
+                        <TrendingDown size={9} className="text-muted-foreground/60" />
+                      ) : (
+                        <Minus size={9} className="text-muted-foreground/40" />
+                      )}
+                      <p className="text-[9px] font-mono text-muted-foreground">
+                        {aboveAvg === true
+                          ? "above avg"
+                          : aboveAvg === false
+                            ? "below avg"
+                            : metric.lowerIsBetter === true
+                              ? "fastest"
+                              : metric.lowerIsBetter === false
+                                ? "best"
+                                : "latest"}
+                      </p>
+                    </div>
                   </div>
                 </div>
-                <div className="text-right">
-                  <p className="font-display font-bold text-xl text-foreground tracking-wide leading-none">
-                    {formatValue(metric.key, best)}
-                  </p>
-                  <p className="text-[9px] font-mono text-muted-foreground mt-0.5">
-                    {metric.lowerIsBetter === true ? "fastest" : metric.lowerIsBetter === false ? "best" : "latest"}
-                  </p>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
 
-      {/* 40-Yard Trend */}
-      {chartData.length > 1 && (
-        <div className="rounded-2xl bg-card border border-border p-5 card-glow animate-fade-up delay-200">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">Trend</p>
-              <h3 className="font-display font-bold text-xl text-foreground tracking-wide mt-0.5">40-Yard Dash</h3>
-            </div>
-            <span className="font-display font-bold text-2xl text-primary">
-              {chartData.at(-1)?.forty}s
-            </span>
-          </div>
-          <ResponsiveContainer width="100%" height={100}>
-            <AreaChart data={chartData} margin={{ top: 4, right: 4, left: 4, bottom: 0 }}>
-              <defs>
-                <linearGradient id="fortyGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="hsl(75 100% 50%)" stopOpacity={0.2} />
-                  <stop offset="95%" stopColor="hsl(75 100% 50%)" stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <XAxis dataKey="date" hide />
-              <YAxis domain={["auto", "auto"]} hide />
-              <Tooltip content={<CustomTooltip />} />
-              <Area
-                type="monotone"
-                dataKey="forty"
-                stroke="hsl(75 100% 50%)"
-                strokeWidth={2.5}
-                fill="url(#fortyGrad)"
-                dot={{ r: 4, fill: "hsl(75 100% 50%)", strokeWidth: 0 }}
-                activeDot={{ r: 6, fill: "hsl(75 100% 50%)", strokeWidth: 0 }}
-              />
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
-      )}
-
-      {/* IQ Explainer */}
+      {/* ── IQ explainer ── */}
       <div className="rounded-2xl border border-primary/15 bg-primary/5 p-4 animate-fade-up delay-300">
         <div className="flex items-start gap-3">
           <div className="w-6 h-6 rounded-md bg-primary/15 flex items-center justify-center flex-shrink-0 mt-0.5">
-            <span className="font-display font-bold text-xs text-primary leading-none">IQ</span>
+            <span className="font-display font-bold text-xs text-primary leading-none">
+              IQ
+            </span>
           </div>
           <div>
-            <p className="text-xs font-semibold text-primary mb-1">About AthleteIQ</p>
+            <p className="text-xs font-semibold text-primary mb-1">
+              About AthleteIQ
+            </p>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Your composite score is calculated from weighted performance metrics — speed, explosion, agility, and strength. Log more sessions to improve your score over time.
+              Your composite score is calculated from weighted performance
+              metrics — speed, explosion, agility, and strength. Log more
+              sessions to improve your score over time.
             </p>
           </div>
         </div>

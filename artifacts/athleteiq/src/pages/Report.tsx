@@ -1,50 +1,36 @@
 import { useState } from "react";
 import { useGetSessions, useGetAthlete, useGetDashboard } from "@workspace/api-client-react";
-import { METRICS, formatValue, improvement } from "@/lib/metrics";
+import { METRICS, PERCENTILE_50, formatValue, improvement } from "@/lib/metrics";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { TrendingUp, TrendingDown, Minus, Printer } from "lucide-react";
 import VerifiedBadge from "@/components/VerifiedBadge";
-import {
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
-  CartesianGrid,
-} from "recharts";
-
-const ChartTooltip = ({ active, payload, label, metricKey }: {
-  active?: boolean;
-  payload?: Array<{ value: number }>;
-  label?: string;
-  metricKey: string;
-}) => {
-  if (!active || !payload?.length) return null;
-  const meta = METRICS.find((m) => m.key === metricKey);
-  return (
-    <div className="bg-card border border-border rounded-xl px-3 py-2 shadow-xl">
-      <p className="text-[10px] font-mono text-muted-foreground">{label}</p>
-      <p className="font-display font-bold text-xl text-primary leading-tight">
-        {payload[0].value} <span className="text-sm text-muted-foreground">{meta?.unit}</span>
-      </p>
-    </div>
-  );
-};
+import TrendChart from "@/components/TrendChart";
+import { cn } from "@/lib/utils";
 
 export default function Report() {
   const { data: sessions, isLoading } = useGetSessions();
   const { data: athlete } = useGetAthlete();
   const { data: dashboard } = useGetDashboard();
+
   const [metricKey, setMetricKey] = useState("forty");
+  const [overlayKey, setOverlayKey] = useState<string>("none");
 
   const latest = sessions?.at(-1);
   const previous = sessions?.at(-2);
 
   const testedMetrics = METRICS.filter((m) =>
-    (sessions ?? []).some((s) => s.metrics?.[m.key as keyof typeof s.metrics] != null),
+    (sessions ?? []).some(
+      (s) =>
+        (s.metrics as Record<string, number | null> | undefined)?.[m.key] != null,
+    ),
   );
 
   const effectiveKey =
@@ -52,12 +38,34 @@ export default function Report() {
     testedMetrics[0]?.key ??
     "forty";
 
-  const chartData = (sessions ?? [])
-    .map((s) => ({
-      date: s.date,
-      value: s.metrics?.[effectiveKey as keyof typeof s.metrics] ?? null,
-    }))
-    .filter((d) => d.value != null);
+  const effectiveOverlay =
+    overlayKey !== "none" && overlayKey !== effectiveKey ? overlayKey : null;
+
+  const primaryMeta = METRICS.find((m) => m.key === effectiveKey);
+
+  // Percentile context for selected metric
+  const p50 = primaryMeta ? PERCENTILE_50[primaryMeta.key] : undefined;
+
+  const latestPrimaryVal = latest
+    ? ((latest.metrics as Record<string, number | null> | undefined)?.[effectiveKey] ?? null)
+    : null;
+  const latestNum = latestPrimaryVal != null ? Number(latestPrimaryVal) : null;
+
+  let percentileCtx: string | null = null;
+  if (latestNum != null && p50 != null) {
+    const above =
+      primaryMeta?.lowerIsBetter === true
+        ? latestNum < p50
+        : primaryMeta?.lowerIsBetter === false
+          ? latestNum > p50
+          : null;
+    if (above === true)
+      percentileCtx = `Your latest is above the HS football average (${p50} ${primaryMeta?.unit})`;
+    else if (above === false)
+      percentileCtx = `Your latest is below the HS football average (${p50} ${primaryMeta?.unit})`;
+  }
+
+  // ── Loading / empty states ─────────────────────────────────────────
 
   if (isLoading) {
     return (
@@ -77,25 +85,38 @@ export default function Report() {
             <Printer size={22} className="text-muted-foreground" />
           </div>
           <p className="text-sm font-semibold text-foreground">No report yet</p>
-          <p className="text-xs text-muted-foreground mt-1">Log a session to generate your performance report.</p>
+          <p className="text-xs text-muted-foreground mt-1">
+            Log a session to generate your performance report.
+          </p>
         </div>
       </div>
     );
   }
 
+  // ── Report ─────────────────────────────────────────────────────────
+
   return (
-    <div className="px-4 py-5 space-y-4 print:space-y-6 animate-fade-up" data-testid="report-page">
+    <div
+      className="px-4 py-5 space-y-4 print:space-y-6 animate-fade-up"
+      data-testid="report-page"
+    >
       {/* Identity card */}
       <div className="relative rounded-2xl bg-card border border-border overflow-hidden card-glow">
         <div className="absolute inset-0 bg-gradient-to-br from-card via-card to-primary/5 pointer-events-none" />
         <div className="absolute top-0 right-0 w-64 h-64 bg-primary/4 rounded-full blur-3xl pointer-events-none" />
         <div className="relative p-6 text-center">
-          <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">Shareable Report</p>
+          <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">
+            Shareable Report
+          </p>
           <h2 className="font-display font-bold text-4xl text-foreground tracking-wide mt-1 leading-tight">
             {athlete?.name ?? "—"}
           </h2>
           <p className="text-sm text-muted-foreground mt-1">
-            {[athlete?.school, athlete?.position, athlete?.gradClass ? `Class of ${athlete.gradClass}` : null]
+            {[
+              athlete?.school,
+              athlete?.position,
+              athlete?.gradClass ? `Class of ${athlete.gradClass}` : null,
+            ]
               .filter(Boolean)
               .join(" · ")}
           </p>
@@ -106,103 +127,182 @@ export default function Report() {
           )}
           {dashboard?.athleteIQ != null && (
             <div className="inline-flex flex-col items-center mt-4 px-6 py-3 rounded-2xl bg-primary/10 border border-primary/25">
-              <span className="font-display font-bold text-5xl text-primary leading-none">{dashboard.athleteIQ}</span>
-              <span className="text-[9px] font-mono uppercase tracking-widest text-primary/60 mt-1.5">AthleteIQ Rating</span>
+              <span className="font-display font-bold text-5xl text-primary leading-none">
+                {dashboard.athleteIQ}
+              </span>
+              <span className="text-[9px] font-mono uppercase tracking-widest text-primary/60 mt-1.5">
+                AthleteIQ Rating
+              </span>
             </div>
           )}
         </div>
       </div>
 
-      {/* Trend Chart */}
+      {/* ── Trend chart card ── */}
       {testedMetrics.length > 0 && (
-        <div className="rounded-2xl bg-card border border-border p-5 card-glow">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">Performance trend</p>
-              <h3 className="font-display font-bold text-xl text-foreground tracking-wide mt-0.5">
-                {METRICS.find((m) => m.key === effectiveKey)?.label ?? effectiveKey}
-              </h3>
+        <div className="rounded-2xl bg-card border border-border overflow-hidden card-glow">
+          {/* Chart header */}
+          <div className="px-5 pt-5 pb-4 border-b border-border/50">
+            <div className="flex items-start justify-between gap-2 mb-3">
+              <div className="min-w-0">
+                <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">
+                  Performance Trend
+                </p>
+                <h3 className="font-display font-bold text-xl text-foreground tracking-wide mt-0.5">
+                  {primaryMeta?.label ?? effectiveKey}
+                  {effectiveOverlay && (
+                    <span className="text-base font-display text-[hsl(210_90%_65%)] ml-2">
+                      + {METRICS.find((m) => m.key === effectiveOverlay)?.label}
+                    </span>
+                  )}
+                </h3>
+              </div>
             </div>
-            <Select value={effectiveKey} onValueChange={setMetricKey}>
-              <SelectTrigger
-                data-testid="select-report-metric"
-                className="h-8 text-xs w-36 bg-background border-border rounded-xl"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {testedMetrics.map((m) => (
-                  <SelectItem key={m.key} value={m.key}>{m.label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+
+            {/* Metric selectors */}
+            <div className="flex items-center gap-2 flex-wrap">
+              <Select value={effectiveKey} onValueChange={setMetricKey}>
+                <SelectTrigger
+                  data-testid="select-report-metric"
+                  className="h-8 text-xs w-36 bg-background border-border rounded-xl"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {testedMetrics.map((m) => (
+                    <SelectItem key={m.key} value={m.key}>
+                      {m.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              {testedMetrics.length > 1 && (
+                <Select value={overlayKey} onValueChange={setOverlayKey}>
+                  <SelectTrigger className="h-8 text-xs w-36 bg-background border-border rounded-xl">
+                    <SelectValue placeholder="Compare with…" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">No comparison</SelectItem>
+                    {testedMetrics
+                      .filter((m) => m.key !== effectiveKey)
+                      .map((m) => (
+                        <SelectItem key={m.key} value={m.key}>
+                          {m.label}
+                        </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
+              )}
+            </div>
           </div>
 
-          {chartData.length > 1 ? (
-            <ResponsiveContainer width="100%" height={150}>
-              <AreaChart data={chartData} margin={{ top: 4, right: 4, left: 4, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="reportGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="hsl(75 100% 50%)" stopOpacity={0.25} />
-                    <stop offset="95%" stopColor="hsl(75 100% 50%)" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid stroke="hsl(var(--border))" strokeDasharray="3 3" vertical={false} opacity={0.5} />
-                <XAxis
-                  dataKey="date"
-                  tick={{ fontSize: 9, fill: "hsl(var(--muted-foreground))", fontFamily: "Space Mono" }}
-                  tickLine={false}
-                  axisLine={false}
-                />
-                <YAxis domain={["auto", "auto"]} hide />
-                <Tooltip content={<ChartTooltip metricKey={effectiveKey} />} />
-                <Area
-                  type="monotone"
-                  dataKey="value"
-                  stroke="hsl(75 100% 50%)"
-                  strokeWidth={2.5}
-                  fill="url(#reportGrad)"
-                  dot={{ r: 4, fill: "hsl(75 100% 50%)", strokeWidth: 0 }}
-                  activeDot={{ r: 6, fill: "hsl(75 100% 50%)", strokeWidth: 0 }}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          ) : (
-            <p className="text-xs text-muted-foreground text-center py-8">
-              Log more sessions to see a trend for this metric.
-            </p>
+          {/* Chart */}
+          <div className="px-2 pt-3 pb-2">
+            {(sessions ?? []).filter(
+              (s) =>
+                (s.metrics as Record<string, number | null> | undefined)?.[effectiveKey] != null,
+            ).length > 1 ? (
+              <TrendChart
+                sessions={
+                  (sessions ?? []) as unknown as Array<{
+                    date: string;
+                    metrics?: Record<string, number | null | undefined>;
+                  }>
+                }
+                primaryKey={effectiveKey}
+                overlayKey={effectiveOverlay}
+                height={190}
+                showGrid
+                showPercentile
+              />
+            ) : (
+              <p className="text-xs text-muted-foreground text-center py-10">
+                Log more sessions to see a trend for this metric.
+              </p>
+            )}
+          </div>
+
+          {/* Percentile context */}
+          {percentileCtx && (
+            <div className="px-5 pb-4">
+              <p className="text-[10px] font-mono text-muted-foreground">
+                <span className="text-muted-foreground/40 mr-1">—</span>
+                {percentileCtx}
+              </p>
+            </div>
           )}
         </div>
       )}
 
-      {/* Metric Breakdown */}
+      {/* ── Metric breakdown ── */}
       {testedMetrics.length > 0 && (
         <div className="rounded-2xl bg-card border border-border overflow-hidden card-glow">
           <div className="px-5 py-4 border-b border-border">
-            <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">Latest vs previous</p>
-            <h3 className="font-display font-bold text-xl text-foreground tracking-wide mt-0.5">Metric Breakdown</h3>
+            <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">
+              Latest vs previous
+            </p>
+            <h3 className="font-display font-bold text-xl text-foreground tracking-wide mt-0.5">
+              Metric Breakdown
+            </h3>
           </div>
+
           <div className="divide-y divide-border/60">
             {testedMetrics.map((m, i) => {
-              const curr = latest.metrics?.[m.key as keyof typeof latest.metrics] as number | null | undefined;
-              const prev = previous?.metrics?.[m.key as keyof typeof previous.metrics] as number | null | undefined;
+              const curr = (latest.metrics as Record<string, number | null> | undefined)?.[
+                m.key
+              ] as number | null | undefined;
+              const prev = previous
+                ? ((previous.metrics as Record<string, number | null> | undefined)?.[
+                    m.key
+                  ] as number | null | undefined)
+                : undefined;
               const imp = improvement(m.key, prev, curr);
 
               const allVals = (sessions ?? [])
                 .map((s) => {
-                  const v = s.metrics?.[m.key as keyof typeof s.metrics];
+                  const v = (s.metrics as Record<string, number | null> | undefined)?.[m.key];
                   return v != null ? Number(v) : null;
                 })
                 .filter((v): v is number => v != null && !isNaN(v));
 
-              const best = allVals.length === 0 ? null :
-                m.lowerIsBetter === true ? Math.min(...allVals) : Math.max(...allVals);
+              const best =
+                allVals.length === 0
+                  ? null
+                  : m.lowerIsBetter === true
+                    ? Math.min(...allVals)
+                    : Math.max(...allVals);
 
-              const mostRecentWithMetric = [...(sessions ?? [])].reverse().find(
-                (s) => (s.metrics as Record<string, number | null>)?.[m.key] != null,
-              );
-              const displayCurr = curr != null ? curr :
-                ((mostRecentWithMetric?.metrics as Record<string, number | null>)?.[m.key] ?? null);
+              const mostRecentWithMetric = [...(sessions ?? [])]
+                .reverse()
+                .find(
+                  (s) =>
+                    (s.metrics as Record<string, number | null> | undefined)?.[m.key] != null,
+                );
+              const displayCurr =
+                curr != null
+                  ? curr
+                  : ((mostRecentWithMetric?.metrics as Record<string, number | null> | undefined)?.[
+                      m.key
+                    ] ?? null);
+
+              const isCurrentPR =
+                displayCurr != null && best != null && Number(displayCurr) === best && allVals.length > 1;
+
+              const p50val = PERCENTILE_50[m.key];
+              let vsAvg: "above" | "below" | null = null;
+              if (best != null && p50val != null) {
+                vsAvg =
+                  m.lowerIsBetter === true
+                    ? best < p50val
+                      ? "above"
+                      : "below"
+                    : m.lowerIsBetter === false
+                      ? best > p50val
+                        ? "above"
+                        : "below"
+                      : null;
+              }
 
               return (
                 <div
@@ -212,27 +312,60 @@ export default function Report() {
                   style={{ animationDelay: `${i * 40}ms` }}
                 >
                   <div className="flex-1 min-w-0">
-                    <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">{m.category} · {m.label}</p>
+                    <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">
+                      {m.category} · {m.label}
+                    </p>
                     <div className="flex items-center gap-2 mt-1">
                       <p className="font-display font-bold text-xl text-foreground leading-tight">
                         {formatValue(m.key, displayCurr as number)}
                       </p>
                       {imp && imp.improved !== null ? (
-                        imp.improved
-                          ? <TrendingUp size={14} className="text-primary" />
-                          : <TrendingDown size={14} className="text-destructive" />
+                        imp.improved ? (
+                          <TrendingUp size={14} className="text-primary" />
+                        ) : (
+                          <TrendingDown size={14} className="text-destructive" />
+                        )
                       ) : imp ? (
                         <Minus size={14} className="text-muted-foreground" />
                       ) : null}
+                      {isCurrentPR && (
+                        <span className="text-[8px] font-mono font-bold px-1 py-0.5 rounded bg-yellow-500/15 text-yellow-400 border border-yellow-500/25">
+                          PR
+                        </span>
+                      )}
                     </div>
                   </div>
+
                   <div className="text-right">
-                    <p className="text-[9px] font-mono text-muted-foreground uppercase tracking-wider">Prev</p>
-                    <p className="text-sm font-mono text-muted-foreground mt-0.5">{formatValue(m.key, prev as number)}</p>
+                    <p className="text-[9px] font-mono text-muted-foreground uppercase tracking-wider">
+                      Prev
+                    </p>
+                    <p className="text-sm font-mono text-muted-foreground mt-0.5">
+                      {formatValue(m.key, prev as number)}
+                    </p>
                   </div>
+
                   <div className="text-right min-w-[56px]">
-                    <p className="text-[9px] font-mono text-muted-foreground uppercase tracking-wider">Best</p>
-                    <p className="text-sm font-mono font-bold text-primary mt-0.5">{formatValue(m.key, best as number)}</p>
+                    <p className="text-[9px] font-mono text-muted-foreground uppercase tracking-wider">
+                      Best
+                    </p>
+                    <div className="flex flex-col items-end gap-0.5">
+                      <p className="text-sm font-mono font-bold text-primary mt-0.5">
+                        {formatValue(m.key, best as number)}
+                      </p>
+                      {vsAvg && (
+                        <span
+                          className={cn(
+                            "text-[8px] font-mono",
+                            vsAvg === "above"
+                              ? "text-primary/70"
+                              : "text-muted-foreground/50",
+                          )}
+                        >
+                          {vsAvg === "above" ? "↑ avg" : "↓ avg"}
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
               );

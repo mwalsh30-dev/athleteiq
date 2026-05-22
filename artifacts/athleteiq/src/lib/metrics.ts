@@ -25,6 +25,20 @@ export const US_STATES = [
   "SD","TN","TX","UT","VT","VA","WA","WV","WI","WY","DC",
 ];
 
+// 50th-percentile reference benchmarks for high school football (national avg)
+export const PERCENTILE_50: Record<string, number> = {
+  forty: 4.89,
+  tenYdSplit: 1.68,
+  vertical: 27.5,
+  broadJump: 93,
+  shuttle: 4.55,
+  lDrill: 7.28,
+  benchPress: 175,
+  powerClean: 185,
+  squat: 225,
+  deadlift: 275,
+};
+
 export function getMetric(key: string) {
   return METRICS.find((m) => m.key === key);
 }
