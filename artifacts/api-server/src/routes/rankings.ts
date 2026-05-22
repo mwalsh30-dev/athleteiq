@@ -61,23 +61,23 @@ router.get("/rankings", async (req, res) => {
 
   if (athleteRows.length > 0) {
     const athlete = athleteRows[0];
-    const latestSession = await db
+    const allSessions = await db
       .select()
       .from(sessionsTable)
-      .where(eq(sessionsTable.athleteId, athlete.id))
-      .orderBy(sessionsTable.date)
-      .limit(100);
+      .where(eq(sessionsTable.userId, req.userId))
+      .orderBy(sessionsTable.sessionDate);
 
-    const last = latestSession.at(-1);
+    const last = allSessions.at(-1);
     if (last) {
+      const m = (last.metrics ?? {}) as Record<string, number | null>;
       const metrics = {
-        forty: last.forty != null ? Number(last.forty) : null,
-        vertical: last.vertical != null ? Number(last.vertical) : null,
-        shuttle: last.shuttle != null ? Number(last.shuttle) : null,
-        broadJump: last.broadJump != null ? Number(last.broadJump) : null,
-        powerClean: last.powerClean != null ? Number(last.powerClean) : null,
-        squat: last.squat != null ? Number(last.squat) : null,
-        deadlift: last.deadlift != null ? Number(last.deadlift) : null,
+        forty: m.forty ?? null,
+        vertical: m.vertical ?? null,
+        shuttle: m.shuttle ?? null,
+        broadJump: m.broadJump ?? null,
+        powerClean: m.powerClean ?? null,
+        squat: m.squat ?? null,
+        deadlift: m.deadlift ?? null,
       };
       myEntry = {
         name: athlete.name,

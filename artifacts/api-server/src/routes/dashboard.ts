@@ -67,38 +67,39 @@ router.get("/dashboard", async (req, res) => {
   }
 
   const athlete = athleteRows[0];
+
   const sessions = await db
     .select()
     .from(sessionsTable)
-    .where(eq(sessionsTable.athleteId, athlete.id))
-    .orderBy(sessionsTable.date);
+    .where(eq(sessionsTable.userId, req.userId))
+    .orderBy(sessionsTable.sessionDate);
 
   const sessionCount = sessions.length;
   const last = sessions.at(-1);
 
   const latestMetrics = last
     ? {
-        forty: last.forty != null ? Number(last.forty) : null,
-        vertical: last.vertical != null ? Number(last.vertical) : null,
-        shuttle: last.shuttle != null ? Number(last.shuttle) : null,
-        broadJump: last.broadJump != null ? Number(last.broadJump) : null,
-        powerClean: last.powerClean != null ? Number(last.powerClean) : null,
-        squat: last.squat != null ? Number(last.squat) : null,
-        deadlift: last.deadlift != null ? Number(last.deadlift) : null,
-        weight: last.weight != null ? Number(last.weight) : null,
-        height: last.height != null ? Number(last.height) : null,
+        forty: (last.metrics as Record<string, number | null>)?.forty ?? null,
+        vertical: (last.metrics as Record<string, number | null>)?.vertical ?? null,
+        shuttle: (last.metrics as Record<string, number | null>)?.shuttle ?? null,
+        broadJump: (last.metrics as Record<string, number | null>)?.broadJump ?? null,
+        powerClean: (last.metrics as Record<string, number | null>)?.powerClean ?? null,
+        squat: (last.metrics as Record<string, number | null>)?.squat ?? null,
+        deadlift: (last.metrics as Record<string, number | null>)?.deadlift ?? null,
+        weight: (last.metrics as Record<string, number | null>)?.weight ?? null,
+        height: (last.metrics as Record<string, number | null>)?.height ?? null,
       }
     : {};
 
   const athleteIQ = last ? calculateAthleteIQ(latestMetrics as Record<string, number | null>) : null;
 
   const fortyValues = sessions
-    .map((s) => (s.forty != null ? Number(s.forty) : null))
+    .map((s) => ((s.metrics as Record<string, number | null>)?.forty ?? null))
     .filter((v): v is number => v != null);
   const bestForty = fortyValues.length ? Math.min(...fortyValues) : null;
 
   const vertValues = sessions
-    .map((s) => (s.vertical != null ? Number(s.vertical) : null))
+    .map((s) => ((s.metrics as Record<string, number | null>)?.vertical ?? null))
     .filter((v): v is number => v != null);
   const bestVertical = vertValues.length ? Math.max(...vertValues) : null;
 
