@@ -15,7 +15,7 @@ import { useToast } from "@/hooks/use-toast";
 const today = () => new Date().toISOString().slice(0, 10);
 
 function formatSessionDate(iso: string): string {
-  const [year, month, day] = iso.split("-").map(Number);
+  const [year, month, day] = iso.slice(0, 10).split("-").map(Number);
   return `${month}/${day}/${year}`;
 }
 

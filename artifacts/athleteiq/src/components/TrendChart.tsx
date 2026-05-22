@@ -45,7 +45,7 @@ function getVal(s: Session, key: string): number | null {
 }
 
 function fmtDate(iso: string): string {
-  const parts = iso.split("-").map(Number);
+  const parts = iso.slice(0, 10).split("-").map(Number);
   return `${parts[1]}/${parts[2]}/${String(parts[0]).slice(2)}`;
 }
 
