@@ -251,7 +251,7 @@ components:
 
     Athlete:
       type: object
-      required: [id, name, school, position, gradClass, state, age, verified]
+      required: [id, name, school, position, gradClass, state, age, verified, verificationTier]
       properties:
         id:
           type: integer
@@ -271,6 +271,9 @@ components:
           type: boolean
         profilePhotoUrl:
           type: ["string", "null"]
+        verificationTier:
+          type: string
+          enum: [self_reported, photo_verified, performance_pending, verified_athlete, elite_verified]
 
     AthleteInput:
       type: object
@@ -346,7 +349,7 @@ components:
 
     RankingEntry:
       type: object
-      required: [name, position, gradClass, verified, athleteIQ, isMe]
+      required: [name, position, gradClass, verified, athleteIQ, isMe, verificationTier]
       properties:
         name:
           type: string
@@ -360,6 +363,9 @@ components:
           type: boolean
         isMe:
           type: boolean
+        verificationTier:
+          type: string
+          enum: [self_reported, photo_verified, performance_pending, verified_athlete, elite_verified]
         athleteIQ:
           type: ["integer", "null"]
         forty:

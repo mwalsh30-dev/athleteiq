@@ -9,6 +9,7 @@
 export * from './athlete';
 export * from './athleteInput';
 export * from './athleteUpload';
+export * from './athleteVerificationTier';
 export * from './createUploadInput';
 export * from './createUploadInputType';
 export * from './createUploadResponse';
@@ -17,6 +18,7 @@ export * from './deleteResult';
 export * from './errorResponse';
 export * from './healthStatus';
 export * from './rankingEntry';
+export * from './rankingEntryVerificationTier';
 export * from './session';
 export * from './sessionInput';
 export * from './sessionMetrics';

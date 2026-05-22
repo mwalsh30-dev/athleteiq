@@ -11,7 +11,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { TrendingUp, TrendingDown, Minus, Printer } from "lucide-react";
-import VerifiedBadge from "@/components/VerifiedBadge";
+import VerifiedBadge, { VerificationTier } from "@/components/VerifiedBadge";
 import TrendChart from "@/components/TrendChart";
 import { cn } from "@/lib/utils";
 
@@ -120,9 +120,9 @@ export default function Report() {
               .filter(Boolean)
               .join(" · ")}
           </p>
-          {athlete?.verified && (
+          {athlete?.verificationTier && athlete.verificationTier !== "self_reported" && (
             <div className="mt-3 flex justify-center">
-              <VerifiedBadge size="md" />
+              <VerifiedBadge tier={athlete.verificationTier as VerificationTier} size="md" />
             </div>
           )}
           {dashboard?.athleteIQ != null && (

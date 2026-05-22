@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useGetDashboard, useGetAthlete, useGetSessions } from "@workspace/api-client-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { METRICS, PERCENTILE_50, formatValue } from "@/lib/metrics";
-import VerifiedBadge from "@/components/VerifiedBadge";
+import VerifiedBadge, { VerificationTier } from "@/components/VerifiedBadge";
 import TrendChart from "@/components/TrendChart";
 import { UserCircle, TrendingUp, TrendingDown, Minus } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -70,6 +70,14 @@ export default function Dashboard() {
   const { data: sessions } = useGetSessions();
 
   const isLoading = dashLoading || athleteLoading;
+
+  const TIER_STAT: Record<string, { value: string; sub: string; highlight: boolean }> = {
+    self_reported:       { value: "Unverified",  sub: "Self-reported",    highlight: false },
+    photo_verified:      { value: "Photo ID",    sub: "ID confirmed",     highlight: false },
+    performance_pending: { value: "In Review",   sub: "Pending review",   highlight: false },
+    verified_athlete:    { value: "Verified",    sub: "Performance cert.", highlight: true  },
+    elite_verified:      { value: "Elite",       sub: "Multi-event cert.", highlight: true  },
+  };
 
   // Which metrics actually have data
   const availableMetrics = METRICS.filter((m) =>
@@ -195,8 +203,8 @@ export default function Dashboard() {
                     >
                       {athlete?.name ?? "—"}
                     </h2>
-                    {athlete?.verified && (
-                      <VerifiedBadge size="sm" showLabel={false} />
+                    {athlete?.verificationTier && athlete.verificationTier !== "self_reported" && (
+                      <VerifiedBadge tier={athlete.verificationTier as VerificationTier} size="sm" />
                     )}
                   </div>
                   <p className="text-sm text-muted-foreground mt-0.5 truncate">
@@ -242,12 +250,10 @@ export default function Dashboard() {
       {/* ── Stat pills ── */}
       <div className="grid grid-cols-2 gap-3 animate-fade-up delay-100">
         {[
-          { label: "Sessions", value: String(dashboard?.sessionCount ?? 0), sub: "Logged" },
+          { label: "Sessions", value: String(dashboard?.sessionCount ?? 0), sub: "Logged", highlight: false },
           {
             label: "Status",
-            value: athlete?.verified ? "Verified" : "Unverified",
-            sub: athlete?.verified ? "Official" : "Self-reported",
-            highlight: athlete?.verified,
+            ...(TIER_STAT[athlete?.verificationTier ?? "self_reported"] ?? TIER_STAT.self_reported),
           },
         ].map(({ label, value, sub, highlight }) => (
           <div

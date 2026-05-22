@@ -3,7 +3,7 @@ import { useGetRankings } from "@workspace/api-client-react";
 import { METRICS, POSITIONS, GRAD_CLASSES, formatValue } from "@/lib/metrics";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import VerifiedBadge from "@/components/VerifiedBadge";
+import VerifiedBadge, { VerificationTier } from "@/components/VerifiedBadge";
 
 const RANK_METRICS = [
   { key: "athleteIQ", label: "AthleteIQ" },
@@ -160,7 +160,7 @@ export default function Rankings() {
                         <span className="ml-1.5 text-[9px] font-mono bg-primary/15 text-primary px-1.5 py-0.5 rounded-md">YOU</span>
                       )}
                     </p>
-                    {row.verified && <VerifiedBadge size="sm" showLabel={false} />}
+                    <VerifiedBadge tier={row.verificationTier as VerificationTier} size="sm" showLabel={false} />
                   </div>
                   <p className="text-xs text-muted-foreground mt-0.5">
                     <span className="font-mono font-semibold">{row.position}</span>

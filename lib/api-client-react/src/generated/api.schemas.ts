@@ -9,6 +9,17 @@ export interface HealthStatus {
   status: string;
 }
 
+export type AthleteVerificationTier = typeof AthleteVerificationTier[keyof typeof AthleteVerificationTier];
+
+
+export const AthleteVerificationTier = {
+  self_reported: 'self_reported',
+  photo_verified: 'photo_verified',
+  performance_pending: 'performance_pending',
+  verified_athlete: 'verified_athlete',
+  elite_verified: 'elite_verified',
+} as const;
+
 export interface Athlete {
   id: number;
   name: string;
@@ -25,6 +36,7 @@ export interface Athlete {
   verified: boolean;
   /** @nullable */
   profilePhotoUrl?: string | null;
+  verificationTier: AthleteVerificationTier;
 }
 
 export interface AthleteInput {
@@ -84,6 +96,17 @@ export interface SessionInput {
   metrics: SessionMetrics;
 }
 
+export type RankingEntryVerificationTier = typeof RankingEntryVerificationTier[keyof typeof RankingEntryVerificationTier];
+
+
+export const RankingEntryVerificationTier = {
+  self_reported: 'self_reported',
+  photo_verified: 'photo_verified',
+  performance_pending: 'performance_pending',
+  verified_athlete: 'verified_athlete',
+  elite_verified: 'elite_verified',
+} as const;
+
 export interface RankingEntry {
   name: string;
   position: string;
@@ -92,6 +115,7 @@ export interface RankingEntry {
   state?: string | null;
   verified: boolean;
   isMe: boolean;
+  verificationTier: RankingEntryVerificationTier;
   /** @nullable */
   athleteIQ: number | null;
   /** @nullable */

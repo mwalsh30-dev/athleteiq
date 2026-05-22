@@ -11,7 +11,7 @@ import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import VerifiedBadge from "@/components/VerifiedBadge";
+import VerifiedBadge, { VerificationTier } from "@/components/VerifiedBadge";
 import UploadsSection from "@/components/UploadsSection";
 import { UserCircle, Save } from "lucide-react";
 
@@ -105,7 +105,9 @@ export default function Profile() {
               <p className="font-display font-bold text-2xl text-foreground tracking-wide truncate leading-tight">
                 {athlete?.name ?? "—"}
               </p>
-              {athlete?.verified && <VerifiedBadge size="sm" />}
+              {athlete?.verificationTier && athlete.verificationTier !== "self_reported" && (
+                <VerifiedBadge tier={athlete.verificationTier as VerificationTier} size="sm" />
+              )}
             </div>
             <p className="text-sm text-muted-foreground mt-0.5 truncate">
               {athlete?.school || "No school set"}
@@ -129,8 +131,26 @@ export default function Profile() {
         </div>
       </div>
 
+      {/* Verification Status */}
+      {athlete && (
+        <div className="rounded-2xl bg-card border border-border overflow-hidden card-glow animate-fade-up delay-50">
+          <div className="px-5 py-4 border-b border-border">
+            <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">Status</p>
+            <h2 className="font-display font-bold text-xl text-foreground tracking-wide mt-0.5">Verification Status</h2>
+          </div>
+          <div className="p-5">
+            <VerifiedBadge
+              tier={(athlete.verificationTier as VerificationTier) ?? "self_reported"}
+              size="lg"
+              showLabel
+              showDescription
+            />
+          </div>
+        </div>
+      )}
+
       {/* Uploads & Verification */}
-      <div className="rounded-2xl bg-card border border-border overflow-hidden card-glow animate-fade-up delay-50">
+      <div className="rounded-2xl bg-card border border-border overflow-hidden card-glow animate-fade-up delay-75">
         <div className="px-5 py-4 border-b border-border">
           <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">Evidence</p>
           <h2 className="font-display font-bold text-xl text-foreground tracking-wide mt-0.5">Verified Uploads</h2>

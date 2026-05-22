@@ -5,6 +5,7 @@
  * AthleteIQ API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { AthleteVerificationTier } from './athleteVerificationTier';
 
 export interface Athlete {
   id: number;
@@ -22,4 +23,5 @@ export interface Athlete {
   verified: boolean;
   /** @nullable */
   profilePhotoUrl?: string | null;
+  verificationTier: AthleteVerificationTier;
 }

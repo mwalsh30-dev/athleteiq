@@ -5,6 +5,7 @@
  * AthleteIQ API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { RankingEntryVerificationTier } from './rankingEntryVerificationTier';
 
 export interface RankingEntry {
   name: string;
@@ -14,6 +15,7 @@ export interface RankingEntry {
   state?: string | null;
   verified: boolean;
   isMe: boolean;
+  verificationTier: RankingEntryVerificationTier;
   /** @nullable */
   athleteIQ: number | null;
   /** @nullable */

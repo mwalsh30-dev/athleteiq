@@ -30,7 +30,8 @@ export const GetAthleteResponse = zod.object({
   "state": zod.string().nullable(),
   "age": zod.number().nullable(),
   "verified": zod.boolean(),
-  "profilePhotoUrl": zod.string().nullish()
+  "profilePhotoUrl": zod.string().nullish(),
+  "verificationTier": zod.enum(['self_reported', 'photo_verified', 'performance_pending', 'verified_athlete', 'elite_verified'])
 })
 
 
@@ -58,7 +59,8 @@ export const UpdateAthleteResponse = zod.object({
   "state": zod.string().nullable(),
   "age": zod.number().nullable(),
   "verified": zod.boolean(),
-  "profilePhotoUrl": zod.string().nullish()
+  "profilePhotoUrl": zod.string().nullish(),
+  "verificationTier": zod.enum(['self_reported', 'photo_verified', 'performance_pending', 'verified_athlete', 'elite_verified'])
 })
 
 
@@ -180,6 +182,7 @@ export const GetRankingsResponseItem = zod.object({
   "state": zod.string().nullish(),
   "verified": zod.boolean(),
   "isMe": zod.boolean(),
+  "verificationTier": zod.enum(['self_reported', 'photo_verified', 'performance_pending', 'verified_athlete', 'elite_verified']),
   "athleteIQ": zod.number().nullable(),
   "forty": zod.number().nullish(),
   "vertical": zod.number().nullish(),

@@ -1,7 +1,8 @@
 import { Router } from "express";
 import { eq } from "drizzle-orm";
-import { db, athletesTable } from "@workspace/db";
+import { db, athletesTable, uploadsTable } from "@workspace/db";
 import { GetAthleteResponse, UpdateAthleteBody, UpdateAthleteResponse } from "@workspace/api-zod";
+import { computeVerificationTier } from "../lib/verification";
 
 const router = Router();
 
@@ -27,8 +28,18 @@ async function getOrCreateAthlete(userId: string) {
   return created[0];
 }
 
+async function getAthleteUploads(athleteId: number) {
+  return db
+    .select({ type: uploadsTable.type, status: uploadsTable.status })
+    .from(uploadsTable)
+    .where(eq(uploadsTable.athleteId, athleteId));
+}
+
 router.get("/athlete", async (req, res) => {
   const athlete = await getOrCreateAthlete(req.userId);
+  const uploads = await getAthleteUploads(athlete.id);
+  const verificationTier = computeVerificationTier(uploads);
+
   const parsed = GetAthleteResponse.safeParse({
     id: athlete.id,
     name: athlete.name,
@@ -39,6 +50,7 @@ router.get("/athlete", async (req, res) => {
     age: athlete.age ?? null,
     verified: athlete.verified,
     profilePhotoUrl: athlete.profilePhotoUrl ?? null,
+    verificationTier,
   });
   if (!parsed.success) {
     return res.status(500).json({ error: "Internal server error" });
@@ -67,6 +79,9 @@ router.put("/athlete", async (req, res) => {
     .returning();
 
   const row = updated[0];
+  const uploads = await getAthleteUploads(row.id);
+  const verificationTier = computeVerificationTier(uploads);
+
   const parsed = UpdateAthleteResponse.safeParse({
     id: row.id,
     name: row.name,
@@ -77,6 +92,7 @@ router.put("/athlete", async (req, res) => {
     age: row.age ?? null,
     verified: row.verified,
     profilePhotoUrl: row.profilePhotoUrl ?? null,
+    verificationTier,
   });
   if (!parsed.success) {
     return res.status(500).json({ error: "Internal server error" });
