@@ -80,10 +80,12 @@ router.post("/uploads", async (req, res) => {
     .createSignedUrl(storagePath, 60 * 60 * 24 * 365);
   const publicUrl = urlData?.signedUrl ?? signedData.signedUrl;
 
-  // Insert record with pending status
+  // Profile photos are approved automatically; other evidence goes to review
+  const initialStatus = type === "profile_photo" ? "verified" : "pending";
+
   const inserted = await db
     .insert(uploadsTable)
-    .values({ athleteId, type, storagePath, publicUrl, status: "pending" })
+    .values({ athleteId, type, storagePath, publicUrl, status: initialStatus })
     .returning();
 
   return res.status(201).json({
