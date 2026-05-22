@@ -295,11 +295,17 @@ components:
       properties:
         forty:
           type: ["number", "null"]
+        tenYdSplit:
+          type: ["number", "null"]
         vertical:
           type: ["number", "null"]
         shuttle:
           type: ["number", "null"]
+        lDrill:
+          type: ["number", "null"]
         broadJump:
+          type: ["number", "null"]
+        benchPress:
           type: ["number", "null"]
         powerClean:
           type: ["number", "null"]

@@ -10,11 +10,17 @@ export interface SessionMetrics {
   /** @nullable */
   forty?: number | null;
   /** @nullable */
+  tenYdSplit?: number | null;
+  /** @nullable */
   vertical?: number | null;
   /** @nullable */
   shuttle?: number | null;
   /** @nullable */
+  lDrill?: number | null;
+  /** @nullable */
   broadJump?: number | null;
+  /** @nullable */
+  benchPress?: number | null;
   /** @nullable */
   powerClean?: number | null;
   /** @nullable */

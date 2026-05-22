@@ -3,9 +3,12 @@ import { z } from "zod/v4";
 
 export const metricsSchema = z.object({
   forty: z.number().nullable().optional(),
+  tenYdSplit: z.number().nullable().optional(),
   vertical: z.number().nullable().optional(),
-  shuttle: z.number().nullable().optional(),
   broadJump: z.number().nullable().optional(),
+  shuttle: z.number().nullable().optional(),
+  lDrill: z.number().nullable().optional(),
+  benchPress: z.number().nullable().optional(),
   powerClean: z.number().nullable().optional(),
   squat: z.number().nullable().optional(),
   deadlift: z.number().nullable().optional(),

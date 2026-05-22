@@ -14,6 +14,11 @@ import { useToast } from "@/hooks/use-toast";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
+function formatSessionDate(iso: string): string {
+  const [year, month, day] = iso.split("-").map(Number);
+  return `${month}/${day}/${year}`;
+}
+
 type MetricMap = Record<string, string>;
 
 function metricsToStrings(metrics: unknown): MetricMap {
@@ -299,7 +304,7 @@ export default function LogSession() {
                     <div className="w-1 h-8 rounded-full bg-primary/40 flex-shrink-0" />
                     <div className="min-w-0 flex-1">
                       <p className="font-display font-bold text-lg text-foreground leading-tight tracking-wide">
-                        {isEditing ? editDate : session.date}
+                        {isEditing ? editDate : formatSessionDate(session.date)}
                       </p>
                       <p className="text-xs text-muted-foreground truncate mt-0.5">
                         {isEditing

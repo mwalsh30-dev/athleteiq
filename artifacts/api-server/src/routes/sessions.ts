@@ -26,9 +26,12 @@ function rowToSession(row: typeof sessionsTable.$inferSelect) {
     notes: row.notes ?? null,
     metrics: {
       forty: m.forty ?? null,
+      tenYdSplit: m.tenYdSplit ?? null,
       vertical: m.vertical ?? null,
-      shuttle: m.shuttle ?? null,
       broadJump: m.broadJump ?? null,
+      shuttle: m.shuttle ?? null,
+      lDrill: m.lDrill ?? null,
+      benchPress: m.benchPress ?? null,
       powerClean: m.powerClean ?? null,
       squat: m.squat ?? null,
       deadlift: m.deadlift ?? null,
