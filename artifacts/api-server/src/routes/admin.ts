@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { eq } from "drizzle-orm";
+import { eq, ne, and } from "drizzle-orm";
 import { createClient } from "@supabase/supabase-js";
 import { db, athletesTable, uploadsTable } from "@workspace/db";
 import { requireAdmin } from "../middleware/adminAuth";
@@ -39,7 +39,11 @@ router.get("/admin/uploads", async (req, res) => {
     })
     .from(uploadsTable)
     .innerJoin(athletesTable, eq(uploadsTable.athleteId, athletesTable.id))
-    .where(statusFilter ? eq(uploadsTable.status, statusFilter) : undefined)
+    .where(
+      statusFilter
+        ? and(ne(uploadsTable.type, "profile_photo"), eq(uploadsTable.status, statusFilter))
+        : ne(uploadsTable.type, "profile_photo"),
+    )
     .orderBy(uploadsTable.createdAt);
 
   return res.json(
