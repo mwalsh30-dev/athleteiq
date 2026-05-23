@@ -309,7 +309,7 @@ export default function LogSession() {
                           id={`metric-${m.key}`}
                           data-testid={`input-metric-${m.key}`}
                           inputMode="decimal"
-                          placeholder="—"
+                          placeholder={m.placeholder}
                           value={metrics[m.key] ?? ""}
                           onChange={(e) => updateMetric(m.key, e.target.value)}
                           className="w-full bg-background border border-border rounded-xl px-3 py-2.5 pr-10 text-sm font-mono text-foreground placeholder:text-muted-foreground/30 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all"
@@ -484,7 +484,7 @@ export default function LogSession() {
                                   <div className="relative">
                                     <input
                                       inputMode="decimal"
-                                      placeholder="—"
+                                      placeholder={m.placeholder}
                                       value={editMetrics[m.key] ?? ""}
                                       onChange={(e) => updateEditMetric(m.key, e.target.value)}
                                       className="w-full bg-background border border-border rounded-xl px-3 py-2 pr-8 text-sm font-mono text-foreground placeholder:text-muted-foreground/30 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all"

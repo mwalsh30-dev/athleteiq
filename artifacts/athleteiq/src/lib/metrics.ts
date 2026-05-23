@@ -1,16 +1,16 @@
 export const METRICS = [
-  { key: "forty", label: "40-Yard Dash", unit: "sec", lowerIsBetter: true, weight: 0.30, decimals: 2, category: "Speed" },
-  { key: "tenYdSplit", label: "10-Yd Split", unit: "sec", lowerIsBetter: true, weight: 0.05, decimals: 2, category: "Speed" },
-  { key: "vertical", label: "Vertical Jump", unit: "in", lowerIsBetter: false, weight: 0.2, decimals: 1, category: "Explosion" },
-  { key: "broadJump", label: "Broad Jump", unit: "in", lowerIsBetter: false, weight: 0.15, decimals: 1, category: "Explosion" },
-  { key: "shuttle", label: "5-10-5 Shuttle", unit: "sec", lowerIsBetter: true, weight: 0.15, decimals: 2, category: "Agility" },
-  { key: "lDrill", label: "L-Drill", unit: "sec", lowerIsBetter: true, weight: 0.05, decimals: 2, category: "Agility" },
-  { key: "benchPress", label: "Bench Press", unit: "lb", lowerIsBetter: false, weight: 0.02, decimals: 0, category: "Strength" },
-  { key: "powerClean", label: "Power Clean", unit: "lb", lowerIsBetter: false, weight: 0.05, decimals: 0, category: "Strength" },
-  { key: "squat", label: "Squat", unit: "lb", lowerIsBetter: false, weight: 0.01, decimals: 0, category: "Strength" },
-  { key: "deadlift", label: "Deadlift", unit: "lb", lowerIsBetter: false, weight: 0.01, decimals: 0, category: "Strength" },
-  { key: "weight", label: "Body Weight", unit: "lb", lowerIsBetter: null, weight: 0, decimals: 1, category: "Profile" },
-  { key: "height", label: "Height", unit: "in", lowerIsBetter: null, weight: 0, decimals: 0, category: "Profile" },
+  { key: "forty",      label: "40-Yard Dash",   unit: "sec", lowerIsBetter: true,  weight: 0.30, decimals: 2, category: "Speed",     placeholder: "4.92" },
+  { key: "tenYdSplit", label: "10-Yd Split",     unit: "sec", lowerIsBetter: true,  weight: 0.05, decimals: 2, category: "Speed",     placeholder: "1.56" },
+  { key: "vertical",   label: "Vertical Jump",   unit: "in",  lowerIsBetter: false, weight: 0.2,  decimals: 1, category: "Explosion", placeholder: "32.0" },
+  { key: "broadJump",  label: "Broad Jump",      unit: "in",  lowerIsBetter: false, weight: 0.15, decimals: 1, category: "Explosion", placeholder: "102"  },
+  { key: "shuttle",    label: "5-10-5 Shuttle",  unit: "sec", lowerIsBetter: true,  weight: 0.15, decimals: 2, category: "Agility",   placeholder: "4.18" },
+  { key: "lDrill",     label: "L-Drill",         unit: "sec", lowerIsBetter: true,  weight: 0.05, decimals: 2, category: "Agility",   placeholder: "7.24" },
+  { key: "benchPress", label: "Bench Press",     unit: "lb",  lowerIsBetter: false, weight: 0.02, decimals: 0, category: "Strength",  placeholder: "185"  },
+  { key: "powerClean", label: "Power Clean",     unit: "lb",  lowerIsBetter: false, weight: 0.05, decimals: 0, category: "Strength",  placeholder: "185"  },
+  { key: "squat",      label: "Squat",           unit: "lb",  lowerIsBetter: false, weight: 0.01, decimals: 0, category: "Strength",  placeholder: "225"  },
+  { key: "deadlift",   label: "Deadlift",        unit: "lb",  lowerIsBetter: false, weight: 0.01, decimals: 0, category: "Strength",  placeholder: "275"  },
+  { key: "weight",     label: "Body Weight",     unit: "lb",  lowerIsBetter: null,  weight: 0,    decimals: 1, category: "Profile",   placeholder: "185"  },
+  { key: "height",     label: "Height",          unit: "in",  lowerIsBetter: null,  weight: 0,    decimals: 0, category: "Profile",   placeholder: "—"    },
 ] as const;
 
 export type MetricKey = (typeof METRICS)[number]["key"];
