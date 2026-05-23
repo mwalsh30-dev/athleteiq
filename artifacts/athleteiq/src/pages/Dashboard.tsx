@@ -452,8 +452,17 @@ export default function Dashboard() {
         <div className="absolute inset-0 bg-gradient-to-br from-card via-card to-primary/5 pointer-events-none" />
         <div className="absolute top-0 right-0 w-48 h-48 bg-primary/5 rounded-full blur-3xl pointer-events-none" />
 
-        <div className="relative p-5 flex items-start justify-between gap-4">
+        {/*
+         * Layout:
+         *   Mobile  — vertical stack: info block → score ring centered below
+         *   Desktop — side-by-side: info block left, score ring right
+         */}
+        <div className="relative p-5 flex flex-col md:flex-row md:items-start md:justify-between md:gap-4">
+
+          {/* ── Athlete info block ── */}
           <div className="flex items-start gap-3 min-w-0 flex-1">
+
+            {/* Avatar */}
             {!isLoading && (
               <div className="w-14 h-14 rounded-full overflow-hidden flex-shrink-0 ring-2 ring-border">
                 {athlete?.profilePhotoUrl ? (
@@ -470,33 +479,45 @@ export default function Dashboard() {
               </div>
             )}
 
+            {/* Text info */}
             <div className="min-w-0 flex-1">
               {isLoading ? (
                 <div className="space-y-2 pt-1">
                   <Skeleton className="h-3 w-24" />
                   <Skeleton className="h-8 w-36" />
                   <Skeleton className="h-3 w-28" />
+                  <Skeleton className="h-4 w-24" />
                 </div>
               ) : (
                 <>
                   <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">
                     Athlete Profile
                   </p>
-                  <div className="flex items-center gap-2 flex-wrap mt-0.5">
-                    <h2
-                      className="font-display font-bold text-3xl text-foreground leading-tight tracking-wide truncate animate-fade-up"
-                      data-testid="athlete-name"
-                    >
-                      {athlete?.name ?? "—"}
-                    </h2>
-                    {athlete?.verificationTier && athlete.verificationTier !== "self_reported" && athlete.verificationTier !== "photo_verified" && (
-                      <VerifiedBadge tier={athlete.verificationTier as VerificationTier} size="sm" />
-                    )}
-                  </div>
-                  <p className="text-sm text-muted-foreground mt-0.5 truncate">
+
+                  {/* Name — break-words prevents horizontal overflow on narrow screens */}
+                  <h2
+                    className="font-display font-bold text-3xl text-foreground leading-tight tracking-wide break-words animate-fade-up"
+                    data-testid="athlete-name"
+                  >
+                    {athlete?.name ?? "—"}
+                  </h2>
+
+                  {/* Verification badge — sits below name so it never crowds it */}
+                  {athlete?.verificationTier &&
+                    athlete.verificationTier !== "self_reported" &&
+                    athlete.verificationTier !== "photo_verified" && (
+                      <div className="mt-1.5">
+                        <VerifiedBadge tier={athlete.verificationTier as VerificationTier} size="sm" />
+                      </div>
+                  )}
+
+                  {/* School — 2-line clamp, slightly softer than before */}
+                  <p className="text-xs text-muted-foreground/80 mt-1.5 leading-snug line-clamp-2">
                     {athlete?.school ?? "No school set"}
                   </p>
-                  <div className="flex items-center gap-2 mt-1 flex-wrap">
+
+                  {/* Metadata pills — flex-wrap so they never overflow */}
+                  <div className="flex items-center gap-1.5 mt-2 flex-wrap">
                     {athlete?.position && (
                       <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 bg-surface border border-border rounded-md text-muted-foreground tracking-wider">
                         {athlete.position}
@@ -518,13 +539,16 @@ export default function Dashboard() {
             </div>
           </div>
 
-          {isLoading ? (
-            <Skeleton className="w-[110px] h-[110px] rounded-full flex-shrink-0" />
-          ) : (
-            <div className="flex-shrink-0">
+          {/* ── AthleteIQ score ring ──
+              Mobile: centred row below info (mt-4)
+              Desktop: aligned to top-right of card (md:mt-0, md:flex-shrink-0) */}
+          <div className="flex justify-center mt-4 md:mt-0 md:flex-shrink-0">
+            {isLoading ? (
+              <Skeleton className="w-[110px] h-[110px] rounded-full" />
+            ) : (
               <ScoreRing score={dashboard?.athleteIQ} tier={dashboard?.tier} />
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </div>
 
