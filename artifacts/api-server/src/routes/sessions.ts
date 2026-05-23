@@ -27,6 +27,8 @@ function rowToSession(row: typeof sessionsTable.$inferSelect) {
     metrics: {
       forty: m.forty ?? null,
       tenYdSplit: m.tenYdSplit ?? null,
+      fly10: m.fly10 ?? null,
+      fly20: m.fly20 ?? null,
       vertical: m.vertical ?? null,
       broadJump: m.broadJump ?? null,
       shuttle: m.shuttle ?? null,
