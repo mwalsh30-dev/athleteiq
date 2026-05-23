@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { eq } from "drizzle-orm";
-import { db, athletesTable, uploadsTable } from "@workspace/db";
+import { db, athletesTable, sessionsTable, uploadsTable } from "@workspace/db";
 import { GetAthleteResponse, UpdateAthleteBody, UpdateAthleteResponse } from "@workspace/api-zod";
 import { computeVerificationTier } from "../lib/verification";
 
@@ -13,6 +13,27 @@ async function getOrCreateAthlete(userId: string) {
     .where(eq(athletesTable.userId, userId))
     .limit(1);
   if (existing.length > 0) return existing[0];
+
+  // Claim any unclaimed athlete row (empty user_id) created before auth was set up
+  const unclaimed = await db
+    .select()
+    .from(athletesTable)
+    .where(eq(athletesTable.userId, ""))
+    .limit(1);
+  if (unclaimed.length > 0) {
+    const adopted = await db
+      .update(athletesTable)
+      .set({ userId })
+      .where(eq(athletesTable.id, unclaimed[0].id))
+      .returning();
+    // Also adopt any sessions that were created without a user_id
+    await db
+      .update(sessionsTable)
+      .set({ userId })
+      .where(eq(sessionsTable.userId, ""));
+    return adopted[0];
+  }
+
   const created = await db
     .insert(athletesTable)
     .values({
