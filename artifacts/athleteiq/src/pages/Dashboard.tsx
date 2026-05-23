@@ -7,15 +7,240 @@ import TrendChart from "@/components/TrendChart";
 import { UserCircle, TrendingUp, TrendingDown, Minus } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+// ── Tier configuration ─────────────────────────────────────────────────
+
+const TIER_CONFIG: Record<string, {
+  color: string;
+  bg: string;
+  border: string;
+  desc: string;
+  min: number;
+}> = {
+  Elite: {
+    color: "text-yellow-400",
+    bg: "bg-yellow-500/10",
+    border: "border-yellow-500/25",
+    desc: "Top 5% of high school athletes nationwide. Multiple D1 offers expected.",
+    min: 90,
+  },
+  "D1 Caliber": {
+    color: "text-primary",
+    bg: "bg-primary/10",
+    border: "border-primary/25",
+    desc: "Division I prospect with strong all-around combine performance.",
+    min: 80,
+  },
+  "Varsity Impact": {
+    color: "text-sky-400",
+    bg: "bg-sky-500/10",
+    border: "border-sky-500/25",
+    desc: "Quality varsity performer. Recruitable at the D2/D3 level.",
+    min: 70,
+  },
+  Developmental: {
+    color: "text-amber-400",
+    bg: "bg-amber-500/10",
+    border: "border-amber-500/25",
+    desc: "Solid foundation with room to grow. Consistent training unlocks higher tiers.",
+    min: 60,
+  },
+  Developing: {
+    color: "text-muted-foreground",
+    bg: "bg-muted/20",
+    border: "border-border",
+    desc: "Early in development. Focus on your lowest category to move up fastest.",
+    min: 0,
+  },
+};
+
+// ── Category configuration ─────────────────────────────────────────────
+
+const CATEGORY_CONFIG = [
+  {
+    key: "speed"     as const,
+    label: "Speed",
+    sub: "40-Yard · 10-Yd Split",
+    bar: "bg-primary",
+    text: "text-primary",
+    glow: "shadow-primary/30",
+    track: "bg-primary/12",
+  },
+  {
+    key: "explosion" as const,
+    label: "Explosion",
+    sub: "Vertical · Broad Jump",
+    bar: "bg-violet-500",
+    text: "text-violet-400",
+    glow: "shadow-violet-500/30",
+    track: "bg-violet-500/12",
+  },
+  {
+    key: "agility"   as const,
+    label: "Agility",
+    sub: "Shuttle · L-Drill",
+    bar: "bg-sky-500",
+    text: "text-sky-400",
+    glow: "shadow-sky-500/30",
+    track: "bg-sky-500/12",
+  },
+  {
+    key: "strength"  as const,
+    label: "Strength",
+    sub: "Power Clean · Bench · Squat",
+    bar: "bg-orange-500",
+    text: "text-orange-400",
+    glow: "shadow-orange-500/30",
+    track: "bg-orange-500/12",
+  },
+] as const;
+
+type CategoryKey = "speed" | "explosion" | "agility" | "strength";
+
+// ── Tier thresholds ruler ──────────────────────────────────────────────
+
+const THRESHOLD_TICKS = [
+  { pct: 60, label: "Dev",     color: "text-amber-400/60" },
+  { pct: 70, label: "Varsity", color: "text-sky-400/60"   },
+  { pct: 80, label: "D1",      color: "text-primary/60"   },
+  { pct: 90, label: "Elite",   color: "text-yellow-400/60" },
+] as const;
+
+// ── Score breakdown card ───────────────────────────────────────────────
+
+function ScoreBreakdown({
+  score,
+  tier,
+  categoryScores,
+}: {
+  score: number;
+  tier: string | null | undefined;
+  categoryScores: Record<CategoryKey, number | null> | null | undefined;
+}) {
+  const tierCfg = tier ? (TIER_CONFIG[tier] ?? TIER_CONFIG.Developing) : null;
+
+  return (
+    <div
+      className="rounded-2xl bg-card border border-border overflow-hidden card-glow animate-fade-up delay-100"
+      data-testid="score-breakdown"
+    >
+      {/* Header */}
+      <div className="px-5 pt-5 pb-4 border-b border-border/60">
+        <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">
+          AthleteIQ · Score Breakdown
+        </p>
+        <div className="flex items-start justify-between gap-3 mt-1">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="font-display font-bold text-4xl text-primary leading-none">
+                {score}
+              </span>
+              <span className="text-base font-mono text-muted-foreground/50 leading-none mt-1">
+                / 100
+              </span>
+            </div>
+            {tierCfg && (
+              <p className="text-xs text-muted-foreground mt-2 leading-relaxed max-w-[220px]">
+                {tierCfg.desc}
+              </p>
+            )}
+          </div>
+          {tierCfg && tier && (
+            <span
+              className={cn(
+                "flex-shrink-0 text-[10px] font-mono font-bold px-3 py-1.5 rounded-full border uppercase tracking-wider",
+                tierCfg.bg,
+                tierCfg.border,
+                tierCfg.color,
+              )}
+            >
+              {tier}
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Category bars */}
+      <div className="px-5 pt-4 pb-2 space-y-4">
+        {CATEGORY_CONFIG.map((cat) => {
+          const catScore = categoryScores?.[cat.key] ?? null;
+          const pct = catScore ?? 0;
+
+          return (
+            <div key={cat.key}>
+              <div className="flex items-center justify-between mb-1.5">
+                <div>
+                  <span className={cn("text-[10px] font-mono font-bold uppercase tracking-widest", cat.text)}>
+                    {cat.label}
+                  </span>
+                  <span className="text-[9px] font-mono text-muted-foreground/50 ml-2">
+                    {cat.sub}
+                  </span>
+                </div>
+                <span
+                  className={cn(
+                    "font-display font-bold text-xl leading-none",
+                    catScore != null ? "text-foreground" : "text-muted-foreground/30",
+                  )}
+                >
+                  {catScore ?? "—"}
+                </span>
+              </div>
+
+              {/* Track + bar */}
+              <div className="relative h-2.5 rounded-full bg-border/40 overflow-hidden">
+                {catScore != null && (
+                  <div
+                    className={cn("absolute top-0 left-0 h-full rounded-full transition-all duration-1000 ease-out", cat.bar)}
+                    style={{ width: `${pct}%` }}
+                  />
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Threshold ruler */}
+      <div className="relative mx-5 mt-3 mb-4 h-7">
+        {/* Base line */}
+        <div className="absolute inset-x-0 top-0 h-px bg-border/40" />
+        {THRESHOLD_TICKS.map(({ pct, label, color }) => (
+          <div
+            key={pct}
+            className="absolute flex flex-col items-center"
+            style={{ left: `${pct}%`, transform: "translateX(-50%)" }}
+          >
+            <div className="w-px h-2 bg-border/60 mb-0.5" />
+            <span className={cn("text-[7px] font-mono font-bold uppercase leading-none", color)}>
+              {label}
+            </span>
+            <span className="text-[6px] font-mono text-muted-foreground/30 leading-none mt-0.5">
+              {pct}+
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 // ── IQ Score Ring ─────────────────────────────────────────────────────
 
-function ScoreRing({ score }: { score: number | null | undefined }) {
+function ScoreRing({
+  score,
+  tier,
+}: {
+  score: number | null | undefined;
+  tier?: string | null;
+}) {
   const s = score ?? 0;
   const radius = 44;
   const stroke = 5;
   const circumference = 2 * Math.PI * radius;
   const progress = (s / 100) * circumference;
   const size = 110;
+
+  const tierColor = tier ? (TIER_CONFIG[tier]?.color ?? "text-muted-foreground") : null;
 
   return (
     <div
@@ -57,6 +282,11 @@ function ScoreRing({ score }: { score: number | null | undefined }) {
         <span className="text-[8px] font-mono uppercase tracking-widest text-muted-foreground mt-1">
           AthleteIQ
         </span>
+        {tier && tierColor && (
+          <span className={cn("text-[7px] font-mono font-bold uppercase tracking-wider mt-0.5", tierColor)}>
+            {tier === "D1 Caliber" ? "D1 Cal." : tier === "Varsity Impact" ? "Varsity" : tier}
+          </span>
+        )}
       </div>
     </div>
   );
@@ -241,11 +471,22 @@ export default function Dashboard() {
             <Skeleton className="w-[110px] h-[110px] rounded-full flex-shrink-0" />
           ) : (
             <div className="flex-shrink-0">
-              <ScoreRing score={dashboard?.athleteIQ} />
+              <ScoreRing score={dashboard?.athleteIQ} tier={dashboard?.tier} />
             </div>
           )}
         </div>
       </div>
+
+      {/* ── Score breakdown ── */}
+      {!isLoading && dashboard?.athleteIQ != null && (
+        <ScoreBreakdown
+          score={dashboard.athleteIQ}
+          tier={dashboard.tier}
+          categoryScores={
+            dashboard.categoryScores as Record<CategoryKey, number | null> | null | undefined
+          }
+        />
+      )}
 
       {/* ── Stat pills ── */}
       <div className="grid grid-cols-2 gap-3 animate-fade-up delay-100">
@@ -510,6 +751,11 @@ export default function Dashboard() {
                       : null;
               }
 
+              // Category color dot
+              const catCfg = CATEGORY_CONFIG.find((c) =>
+                c.label.toLowerCase() === metric.category.toLowerCase()
+              );
+
               return (
                 <div
                   key={metric.key}
@@ -518,9 +764,17 @@ export default function Dashboard() {
                   style={{ animationDelay: `${200 + i * 40}ms` }}
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-1.5 h-1.5 rounded-full bg-primary/50 flex-shrink-0" />
+                    <div
+                      className={cn(
+                        "w-1.5 h-1.5 rounded-full flex-shrink-0",
+                        catCfg ? catCfg.bar : "bg-primary/50",
+                      )}
+                    />
                     <div className="min-w-0">
-                      <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">
+                      <p className={cn(
+                        "text-[9px] font-mono uppercase tracking-widest",
+                        catCfg ? catCfg.text : "text-muted-foreground",
+                      )}>
                         {metric.category}
                       </p>
                       <p className="text-sm font-semibold text-foreground mt-0.5 truncate">
@@ -552,11 +806,7 @@ export default function Dashboard() {
                           ? "above avg"
                           : aboveAvg === false
                             ? "below avg"
-                            : metric.lowerIsBetter === true
-                              ? "fastest"
-                              : metric.lowerIsBetter === false
-                                ? "best"
-                                : "latest"}
+                            : "no benchmark"}
                       </p>
                     </div>
                   </div>
@@ -567,26 +817,18 @@ export default function Dashboard() {
         </div>
       )}
 
-      {/* ── IQ explainer ── */}
-      <div className="rounded-2xl border border-primary/15 bg-primary/5 p-4 animate-fade-up delay-300">
-        <div className="flex items-start gap-3">
-          <div className="w-6 h-6 rounded-md bg-primary/15 flex items-center justify-center flex-shrink-0 mt-0.5">
-            <span className="font-display font-bold text-xs text-primary leading-none">
-              IQ
-            </span>
+      {/* ── Empty state ── */}
+      {!isLoading && (sessions ?? []).length === 0 && (
+        <div className="rounded-2xl bg-card border border-border p-8 text-center card-glow animate-fade-up delay-150">
+          <div className="w-12 h-12 rounded-full bg-surface border border-border flex items-center justify-center mx-auto mb-4">
+            <TrendingUp size={20} className="text-muted-foreground" />
           </div>
-          <div>
-            <p className="text-xs font-semibold text-primary mb-1">
-              About AthleteIQ
-            </p>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              Your composite score is calculated from weighted performance
-              metrics — speed, explosion, agility, and strength. Log more
-              sessions to improve your score over time.
-            </p>
-          </div>
+          <p className="text-sm font-semibold text-foreground">No sessions yet</p>
+          <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+            Log your first session to generate your AthleteIQ score and category breakdown.
+          </p>
         </div>
-      </div>
+      )}
     </div>
   );
 }

@@ -377,6 +377,18 @@ components:
         broadJump:
           type: ["number", "null"]
 
+    CategoryScores:
+      type: object
+      properties:
+        speed:
+          type: ["integer", "null"]
+        explosion:
+          type: ["integer", "null"]
+        agility:
+          type: ["integer", "null"]
+        strength:
+          type: ["integer", "null"]
+
     DashboardSummary:
       type: object
       required: [sessionCount, athleteIQ, latestMetrics, fortyPercentile]
@@ -385,6 +397,12 @@ components:
           type: integer
         athleteIQ:
           type: ["integer", "null"]
+        tier:
+          type: ["string", "null"]
+        categoryScores:
+          oneOf:
+            - $ref: "#/components/schemas/CategoryScores"
+            - type: "null"
         latestMetrics:
           $ref: "#/components/schemas/SessionMetrics"
         bestForty:

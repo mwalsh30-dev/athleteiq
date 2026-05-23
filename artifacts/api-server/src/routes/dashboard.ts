@@ -12,22 +12,58 @@ const DEMO_PEERS = [
   { position: "RB", gradClass: "2029", forty: 4.51 },
 ];
 
+const RANGES: Record<string, [number, number]> = {
+  forty:      [5.4, 4.3],
+  tenYdSplit: [1.85, 1.4],
+  vertical:   [22, 40],
+  broadJump:  [84, 126],
+  shuttle:    [5.1, 4.0],
+  lDrill:     [7.7, 6.7],
+  benchPress: [95, 275],
+  powerClean: [95, 285],
+  squat:      [135, 455],
+  deadlift:   [185, 525],
+};
+
+const LOWER_IS_BETTER = new Set(["forty", "tenYdSplit", "shuttle", "lDrill"]);
+
 function normalizeMetric(key: string, value: number): number | null {
-  const ranges: Record<string, [number, number]> = {
-    forty: [5.4, 4.3],
-    vertical: [22, 40],
-    shuttle: [5.1, 4.0],
-    broadJump: [84, 126],
-    powerClean: [95, 285],
-    squat: [135, 455],
-    deadlift: [185, 525],
-  };
-  const lowerIsBetter: Record<string, boolean> = { forty: true, shuttle: true };
-  const range = ranges[key];
+  const range = RANGES[key];
   if (!range) return null;
   const [low, high] = range;
-  const raw = lowerIsBetter[key] ? (low - value) / (low - high) : (value - low) / (high - low);
+  const raw = LOWER_IS_BETTER.has(key)
+    ? (low - value) / (low - high)
+    : (value - low) / (high - low);
   return Math.max(0, Math.min(100, Math.round(raw * 100)));
+}
+
+const CATEGORY_WEIGHTS: Record<string, Array<{ key: string; w: number }>> = {
+  speed:     [{ key: "forty", w: 0.7 }, { key: "tenYdSplit", w: 0.3 }],
+  explosion: [{ key: "vertical", w: 0.55 }, { key: "broadJump", w: 0.45 }],
+  agility:   [{ key: "shuttle", w: 0.75 }, { key: "lDrill", w: 0.25 }],
+  strength:  [
+    { key: "powerClean", w: 0.4 },
+    { key: "benchPress", w: 0.35 },
+    { key: "squat",      w: 0.15 },
+    { key: "deadlift",   w: 0.1  },
+  ],
+};
+
+function calcCategoryScore(
+  metrics: Record<string, number | null>,
+  weights: Array<{ key: string; w: number }>,
+): number | null {
+  let total = 0;
+  let used = 0;
+  for (const { key, w } of weights) {
+    const v = metrics[key];
+    if (v == null) continue;
+    const s = normalizeMetric(key, Number(v));
+    if (s == null) continue;
+    total += s * w;
+    used += w;
+  }
+  return used > 0 ? Math.round(total / used) : null;
 }
 
 function calculateAthleteIQ(metrics: Record<string, number | null>): number | null {
@@ -48,6 +84,15 @@ function calculateAthleteIQ(metrics: Record<string, number | null>): number | nu
   return usedWeight ? Math.round(weighted / usedWeight) : null;
 }
 
+function getTierLabel(score: number | null): string | null {
+  if (score === null) return null;
+  if (score >= 90) return "Elite";
+  if (score >= 80) return "D1 Caliber";
+  if (score >= 70) return "Varsity Impact";
+  if (score >= 60) return "Developmental";
+  return "Developing";
+}
+
 router.get("/dashboard", async (req, res) => {
   const athleteRows = await db
     .select()
@@ -59,6 +104,8 @@ router.get("/dashboard", async (req, res) => {
     return res.json({
       sessionCount: 0,
       athleteIQ: null,
+      tier: null,
+      categoryScores: null,
       latestMetrics: {},
       bestForty: null,
       bestVertical: null,
@@ -75,23 +122,38 @@ router.get("/dashboard", async (req, res) => {
     .orderBy(sessionsTable.sessionDate);
 
   const sessionCount = sessions.length;
-  const last = sessions.at(-1);
+  const last = sessions[sessions.length - 1];
 
-  const latestMetrics = last
-    ? {
-        forty: (last.metrics as Record<string, number | null>)?.forty ?? null,
-        vertical: (last.metrics as Record<string, number | null>)?.vertical ?? null,
-        shuttle: (last.metrics as Record<string, number | null>)?.shuttle ?? null,
-        broadJump: (last.metrics as Record<string, number | null>)?.broadJump ?? null,
-        powerClean: (last.metrics as Record<string, number | null>)?.powerClean ?? null,
-        squat: (last.metrics as Record<string, number | null>)?.squat ?? null,
-        deadlift: (last.metrics as Record<string, number | null>)?.deadlift ?? null,
-        weight: (last.metrics as Record<string, number | null>)?.weight ?? null,
-        height: (last.metrics as Record<string, number | null>)?.height ?? null,
-      }
+  const allKeys = [
+    "forty", "tenYdSplit", "vertical", "broadJump",
+    "shuttle", "lDrill", "benchPress", "powerClean",
+    "squat", "deadlift", "weight", "height",
+  ];
+
+  const rawMetrics = last
+    ? (last.metrics as Record<string, number | null> ?? {})
     : {};
 
-  const athleteIQ = last ? calculateAthleteIQ(latestMetrics as Record<string, number | null>) : null;
+  const latestMetrics = last
+    ? Object.fromEntries(
+        allKeys.map((k) => [k, rawMetrics[k] ?? null])
+      )
+    : {};
+
+  const athleteIQ = last
+    ? calculateAthleteIQ(latestMetrics as Record<string, number | null>)
+    : null;
+
+  const tier = getTierLabel(athleteIQ);
+
+  const categoryScores = last
+    ? {
+        speed:     calcCategoryScore(latestMetrics as Record<string, number | null>, CATEGORY_WEIGHTS.speed),
+        explosion: calcCategoryScore(latestMetrics as Record<string, number | null>, CATEGORY_WEIGHTS.explosion),
+        agility:   calcCategoryScore(latestMetrics as Record<string, number | null>, CATEGORY_WEIGHTS.agility),
+        strength:  calcCategoryScore(latestMetrics as Record<string, number | null>, CATEGORY_WEIGHTS.strength),
+      }
+    : null;
 
   const fortyValues = sessions
     .map((s) => ((s.metrics as Record<string, number | null>)?.forty ?? null))
@@ -114,7 +176,17 @@ router.get("/dashboard", async (req, res) => {
     }
   }
 
-  const result = { sessionCount, athleteIQ, latestMetrics, bestForty, bestVertical, fortyPercentile };
+  const result = {
+    sessionCount,
+    athleteIQ,
+    tier,
+    categoryScores,
+    latestMetrics,
+    bestForty,
+    bestVertical,
+    fortyPercentile,
+  };
+
   const parsed = GetDashboardResponse.safeParse(result);
   if (!parsed.success) {
     return res.status(500).json({ error: "Internal server error" });

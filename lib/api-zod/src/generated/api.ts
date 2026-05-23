@@ -199,6 +199,13 @@ export const GetRankingsResponse = zod.array(GetRankingsResponseItem)
 export const GetDashboardResponse = zod.object({
   "sessionCount": zod.number(),
   "athleteIQ": zod.number().nullable(),
+  "tier": zod.string().nullish(),
+  "categoryScores": zod.union([zod.object({
+  "speed": zod.number().nullish(),
+  "explosion": zod.number().nullish(),
+  "agility": zod.number().nullish(),
+  "strength": zod.number().nullish()
+}),zod.null()]).optional(),
   "latestMetrics": zod.object({
   "forty": zod.number().nullish(),
   "tenYdSplit": zod.number().nullish(),

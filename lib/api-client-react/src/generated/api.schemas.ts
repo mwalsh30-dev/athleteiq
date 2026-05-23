@@ -128,10 +128,24 @@ export interface RankingEntry {
   broadJump?: number | null;
 }
 
+export interface CategoryScores {
+  /** @nullable */
+  speed?: number | null;
+  /** @nullable */
+  explosion?: number | null;
+  /** @nullable */
+  agility?: number | null;
+  /** @nullable */
+  strength?: number | null;
+}
+
 export interface DashboardSummary {
   sessionCount: number;
   /** @nullable */
   athleteIQ: number | null;
+  /** @nullable */
+  tier?: string | null;
+  categoryScores?: CategoryScores | null;
   latestMetrics: SessionMetrics;
   /** @nullable */
   bestForty?: number | null;

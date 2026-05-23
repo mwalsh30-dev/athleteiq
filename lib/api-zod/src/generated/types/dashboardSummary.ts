@@ -5,12 +5,16 @@
  * AthleteIQ API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { CategoryScores } from './categoryScores';
 import type { SessionMetrics } from './sessionMetrics';
 
 export interface DashboardSummary {
   sessionCount: number;
   /** @nullable */
   athleteIQ: number | null;
+  /** @nullable */
+  tier?: string | null;
+  categoryScores?: CategoryScores | null;
   latestMetrics: SessionMetrics;
   /** @nullable */
   bestForty?: number | null;

@@ -10,6 +10,7 @@ export * from './athlete';
 export * from './athleteInput';
 export * from './athleteUpload';
 export * from './athleteVerificationTier';
+export * from './categoryScores';
 export * from './createUploadInput';
 export * from './createUploadInputType';
 export * from './createUploadResponse';
