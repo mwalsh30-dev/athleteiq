@@ -453,95 +453,99 @@ export default function Dashboard() {
         <div className="absolute top-0 right-0 w-48 h-48 bg-primary/5 rounded-full blur-3xl pointer-events-none" />
 
         {/*
-         * Layout:
-         *   Mobile  — vertical stack: info block → score ring centered below
-         *   Desktop — side-by-side: info block left, score ring right
+         * Mobile  (<md): 5-row vertical stack
+         *   Row 1 — avatar + name (flex row)
+         *   Row 2 — school (full card width, 2-line clamp)
+         *   Row 3 — metadata pills [RB]['29][PA]
+         *   Row 4 — verification badge
+         *   Row 5 — AthleteIQ ring (centred)
+         *
+         * Desktop (md+): avatar + all text in left column, ring on right.
+         * School / pills / badge all get full width — never constrained by avatar.
          */}
-        <div className="relative p-5 flex flex-col md:flex-row md:items-start md:justify-between md:gap-4">
+        <div className="relative p-5 flex flex-col md:flex-row md:items-start md:justify-between md:gap-5">
 
-          {/* ── Athlete info block ── */}
-          <div className="flex items-start gap-3 min-w-0 flex-1">
-
-            {/* Avatar */}
-            {!isLoading && (
-              <div className="w-14 h-14 rounded-full overflow-hidden flex-shrink-0 ring-2 ring-border">
-                {athlete?.profilePhotoUrl ? (
-                  <img
-                    src={athlete.profilePhotoUrl}
-                    alt={athlete.name}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <div className="w-full h-full bg-surface flex items-center justify-center">
-                    <UserCircle size={28} className="text-muted-foreground" />
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Text info */}
-            <div className="min-w-0 flex-1">
-              {isLoading ? (
-                <div className="space-y-2 pt-1">
-                  <Skeleton className="h-3 w-24" />
-                  <Skeleton className="h-8 w-36" />
-                  <Skeleton className="h-3 w-28" />
+          {/* ── Left: all athlete info ── */}
+          <div className="flex-1 min-w-0">
+            {isLoading ? (
+              /* Loading skeleton mirrors the 4-row structure */
+              <div className="flex items-start gap-3">
+                <Skeleton className="w-14 h-14 rounded-full flex-shrink-0" />
+                <div className="flex-1 space-y-2 pt-1">
+                  <Skeleton className="h-3 w-20" />
+                  <Skeleton className="h-8 w-40" />
+                  <Skeleton className="h-3 w-32" />
                   <Skeleton className="h-4 w-24" />
                 </div>
-              ) : (
-                <>
-                  <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">
-                    Athlete Profile
-                  </p>
-
-                  {/* Name — break-words prevents horizontal overflow on narrow screens */}
-                  <h2
-                    className="font-display font-bold text-3xl text-foreground leading-tight tracking-wide break-words animate-fade-up"
-                    data-testid="athlete-name"
-                  >
-                    {athlete?.name ?? "—"}
-                  </h2>
-
-                  {/* Verification badge — sits below name so it never crowds it */}
-                  {athlete?.verificationTier &&
-                    athlete.verificationTier !== "self_reported" &&
-                    athlete.verificationTier !== "photo_verified" && (
-                      <div className="mt-1.5">
-                        <VerifiedBadge tier={athlete.verificationTier as VerificationTier} size="sm" />
+              </div>
+            ) : (
+              <>
+                {/* ── Row 1: avatar + name only ── */}
+                <div className="flex items-center gap-3">
+                  <div className="w-14 h-14 rounded-full overflow-hidden flex-shrink-0 ring-2 ring-border">
+                    {athlete?.profilePhotoUrl ? (
+                      <img
+                        src={athlete.profilePhotoUrl}
+                        alt={athlete.name}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-surface flex items-center justify-center">
+                        <UserCircle size={28} className="text-muted-foreground" />
                       </div>
-                  )}
-
-                  {/* School — 2-line clamp, slightly softer than before */}
-                  <p className="text-xs text-muted-foreground/80 mt-1.5 leading-snug line-clamp-2">
-                    {athlete?.school ?? "No school set"}
-                  </p>
-
-                  {/* Metadata pills — flex-wrap so they never overflow */}
-                  <div className="flex items-center gap-1.5 mt-2 flex-wrap">
-                    {athlete?.position && (
-                      <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 bg-surface border border-border rounded-md text-muted-foreground tracking-wider">
-                        {athlete.position}
-                      </span>
-                    )}
-                    {athlete?.gradClass && (
-                      <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 bg-surface border border-border rounded-md text-muted-foreground tracking-wider">
-                        ′{athlete.gradClass.slice(2)}
-                      </span>
-                    )}
-                    {athlete?.state && (
-                      <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 bg-surface border border-border rounded-md text-muted-foreground tracking-wider">
-                        {athlete.state}
-                      </span>
                     )}
                   </div>
-                </>
-              )}
-            </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">
+                      Athlete Profile
+                    </p>
+                    <h2
+                      className="font-display font-bold text-3xl text-foreground leading-tight tracking-wide break-words animate-fade-up"
+                      data-testid="athlete-name"
+                    >
+                      {athlete?.name ?? "—"}
+                    </h2>
+                  </div>
+                </div>
+
+                {/* ── Row 2: school — full width, never truncates ── */}
+                <p className="mt-2.5 text-sm text-muted-foreground/80 leading-snug line-clamp-2">
+                  {athlete?.school ?? "No school set"}
+                </p>
+
+                {/* ── Row 3: metadata pills — full width, wrap freely ── */}
+                <div className="flex items-center gap-1.5 mt-2 flex-wrap">
+                  {athlete?.position && (
+                    <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 bg-surface border border-border rounded-md text-muted-foreground tracking-wider">
+                      {athlete.position}
+                    </span>
+                  )}
+                  {athlete?.gradClass && (
+                    <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 bg-surface border border-border rounded-md text-muted-foreground tracking-wider">
+                      ′{athlete.gradClass.slice(2)}
+                    </span>
+                  )}
+                  {athlete?.state && (
+                    <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 bg-surface border border-border rounded-md text-muted-foreground tracking-wider">
+                      {athlete.state}
+                    </span>
+                  )}
+                </div>
+
+                {/* ── Row 4: verification badge — below pills, full width ── */}
+                {athlete?.verificationTier &&
+                  athlete.verificationTier !== "self_reported" &&
+                  athlete.verificationTier !== "photo_verified" && (
+                    <div className="mt-2">
+                      <VerifiedBadge tier={athlete.verificationTier as VerificationTier} size="sm" />
+                    </div>
+                )}
+              </>
+            )}
           </div>
 
-          {/* ── AthleteIQ score ring ──
-              Mobile: centred row below info (mt-4)
-              Desktop: aligned to top-right of card (md:mt-0, md:flex-shrink-0) */}
+          {/* ── Row 5 (mobile) / right column (desktop): AthleteIQ ring ──
+              Centred below info on mobile; right-aligned beside info on desktop. */}
           <div className="flex justify-center mt-4 md:mt-0 md:flex-shrink-0">
             {isLoading ? (
               <Skeleton className="w-[110px] h-[110px] rounded-full" />
