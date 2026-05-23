@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { eq } from "drizzle-orm";
+import { eq, or, desc } from "drizzle-orm";
 import { db, athletesTable, sessionsTable, uploadsTable } from "@workspace/db";
 import { GetRankingsResponse } from "@workspace/api-zod";
 import { computeVerificationTier, VerificationTier } from "../lib/verification";
@@ -65,71 +65,109 @@ function calculateAthleteIQ(metrics: Record<string, number | null>): number | nu
 }
 
 router.get("/rankings", async (req, res) => {
-  const athleteRows = await db
-    .select()
-    .from(athletesTable)
-    .where(eq(athletesTable.userId, req.userId))
-    .limit(1);
+  try {
+    // Find the athlete — also look for unclaimed rows (empty user_id) created
+    // before auth was set up, and adopt them if the user has no row yet.
+    let athleteRows = await db
+      .select()
+      .from(athletesTable)
+      .where(eq(athletesTable.userId, req.userId))
+      .limit(1);
 
-  let myEntry = null;
-
-  if (athleteRows.length > 0) {
-    const athlete = athleteRows[0];
-    const [allSessions, uploads] = await Promise.all([
-      db
+    if (athleteRows.length === 0) {
+      const unclaimed = await db
         .select()
-        .from(sessionsTable)
-        .where(eq(sessionsTable.userId, req.userId))
-        .orderBy(sessionsTable.sessionDate),
-      db
-        .select({ type: uploadsTable.type, status: uploadsTable.status })
-        .from(uploadsTable)
-        .where(eq(uploadsTable.athleteId, athlete.id)),
-    ]);
+        .from(athletesTable)
+        .where(eq(athletesTable.userId, ""))
+        .limit(1);
 
-    const last = allSessions[allSessions.length - 1];
-    if (last) {
-      const m = (last.metrics ?? {}) as Record<string, number | null>;
-      const metrics = {
-        forty: m.forty ?? null,
-        vertical: m.vertical ?? null,
-        shuttle: m.shuttle ?? null,
-        broadJump: m.broadJump ?? null,
-        powerClean: m.powerClean ?? null,
-        squat: m.squat ?? null,
-        deadlift: m.deadlift ?? null,
-      };
-      myEntry = {
-        name: athlete.name,
-        position: athlete.position ?? "ATH",
-        gradClass: athlete.gradClass ?? "2029",
-        state: athlete.state ?? null,
-        verified: athlete.verified,
-        verificationTier: computeVerificationTier(uploads),
-        isMe: true,
-        athleteIQ: calculateAthleteIQ(metrics),
-        forty: metrics.forty,
-        vertical: metrics.vertical,
-        shuttle: metrics.shuttle,
-        broadJump: metrics.broadJump,
-      };
+      if (unclaimed.length > 0) {
+        req.log.info({ userId: req.userId }, "rankings: claiming unclaimed athlete row");
+        const adopted = await db
+          .update(athletesTable)
+          .set({ userId: req.userId })
+          .where(eq(athletesTable.id, unclaimed[0].id))
+          .returning();
+        await db
+          .update(sessionsTable)
+          .set({ userId: req.userId })
+          .where(eq(sessionsTable.userId, ""));
+        athleteRows = adopted;
+      }
     }
-  }
 
-  const peers = DEMO_PEERS.map((p) => ({
-    ...p,
-    isMe: false,
-    athleteIQ: calculateAthleteIQ({ forty: p.forty, vertical: p.vertical, shuttle: p.shuttle, broadJump: p.broadJump }),
-    state: p.state,
-  }));
+    let myEntry = null;
 
-  const all = myEntry ? [...peers, myEntry] : peers;
+    if (athleteRows.length > 0) {
+      const athlete = athleteRows[0];
+      const [allSessions, uploads] = await Promise.all([
+        db
+          .select()
+          .from(sessionsTable)
+          .where(or(
+            eq(sessionsTable.userId, req.userId),
+            eq(sessionsTable.userId, ""),
+          ))
+          .orderBy(desc(sessionsTable.id)),
+        db
+          .select({ type: uploadsTable.type, status: uploadsTable.status })
+          .from(uploadsTable)
+          .where(eq(uploadsTable.athleteId, athlete.id)),
+      ]);
 
-  const parsed = GetRankingsResponse.safeParse(all);
-  if (!parsed.success) {
+      const last = allSessions[0]; // most recent (desc order)
+      if (last) {
+        const m = (last.metrics ?? {}) as Record<string, number | null>;
+        const metrics = {
+          forty: m.forty ?? null,
+          vertical: m.vertical ?? null,
+          shuttle: m.shuttle ?? null,
+          broadJump: m.broadJump ?? null,
+          powerClean: m.powerClean ?? null,
+          squat: m.squat ?? null,
+          deadlift: m.deadlift ?? null,
+        };
+        myEntry = {
+          name: athlete.name,
+          position: athlete.position ?? "ATH",
+          gradClass: athlete.gradClass ?? "2029",
+          state: athlete.state ?? null,
+          verified: athlete.verified,
+          verificationTier: computeVerificationTier(uploads),
+          isMe: true,
+          athleteIQ: calculateAthleteIQ(metrics),
+          forty: metrics.forty,
+          vertical: metrics.vertical,
+          shuttle: metrics.shuttle,
+          broadJump: metrics.broadJump,
+        };
+        req.log.info({ athleteIQ: myEntry.athleteIQ, metrics }, "rankings: built myEntry");
+      } else {
+        req.log.warn({ userId: req.userId }, "rankings: athlete found but no sessions");
+      }
+    } else {
+      req.log.warn({ userId: req.userId }, "rankings: no athlete found for user");
+    }
+
+    const peers = DEMO_PEERS.map((p) => ({
+      ...p,
+      isMe: false,
+      athleteIQ: calculateAthleteIQ({ forty: p.forty, vertical: p.vertical, shuttle: p.shuttle, broadJump: p.broadJump }),
+      state: p.state,
+    }));
+
+    const all = myEntry ? [...peers, myEntry] : peers;
+
+    const parsed = GetRankingsResponse.safeParse(all);
+    if (!parsed.success) {
+      req.log.error({ issues: parsed.error.issues, myEntry }, "rankings: GetRankingsResponse parse failed");
+      return res.status(500).json({ error: "Internal server error" });
+    }
+    return res.json(parsed.data);
+  } catch (err) {
+    req.log.error({ err }, "GET /rankings failed");
     return res.status(500).json({ error: "Internal server error" });
   }
-  return res.json(parsed.data);
 });
 
 export default router;
