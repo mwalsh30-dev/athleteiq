@@ -140,18 +140,30 @@ router.get("/dashboard", async (req, res) => {
       )
     : {};
 
-  const athleteIQ = last
-    ? calculateAthleteIQ(latestMetrics as Record<string, number | null>)
+  // Best-ever value per metric across ALL sessions (respects lowerIsBetter).
+  // Used for AthleteIQ and category scores so partial sessions don't wipe out
+  // previously recorded categories.
+  const allTimeBest: Record<string, number | null> = {};
+  for (const key of allKeys) {
+    const vals = sessions
+      .map((s) => ((s.metrics as Record<string, number | null>)?.[key] ?? null))
+      .filter((v): v is number => v != null);
+    if (vals.length === 0) { allTimeBest[key] = null; continue; }
+    allTimeBest[key] = LOWER_IS_BETTER.has(key) ? Math.min(...vals) : Math.max(...vals);
+  }
+
+  const athleteIQ = sessions.length
+    ? calculateAthleteIQ(allTimeBest)
     : null;
 
   const tier = getTierLabel(athleteIQ);
 
-  const categoryScores = last
+  const categoryScores = sessions.length
     ? {
-        speed:     calcCategoryScore(latestMetrics as Record<string, number | null>, CATEGORY_WEIGHTS.speed),
-        explosion: calcCategoryScore(latestMetrics as Record<string, number | null>, CATEGORY_WEIGHTS.explosion),
-        agility:   calcCategoryScore(latestMetrics as Record<string, number | null>, CATEGORY_WEIGHTS.agility),
-        strength:  calcCategoryScore(latestMetrics as Record<string, number | null>, CATEGORY_WEIGHTS.strength),
+        speed:     calcCategoryScore(allTimeBest, CATEGORY_WEIGHTS.speed),
+        explosion: calcCategoryScore(allTimeBest, CATEGORY_WEIGHTS.explosion),
+        agility:   calcCategoryScore(allTimeBest, CATEGORY_WEIGHTS.agility),
+        strength:  calcCategoryScore(allTimeBest, CATEGORY_WEIGHTS.strength),
       }
     : null;
 
