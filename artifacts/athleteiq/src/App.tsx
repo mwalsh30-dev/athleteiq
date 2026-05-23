@@ -12,6 +12,7 @@ import Profile from "@/pages/Profile";
 import AuthPage from "@/pages/AuthPage";
 import ProfileSetup from "@/pages/ProfileSetup";
 import AdminDashboard from "@/pages/AdminDashboard";
+import EmailVerified from "@/pages/EmailVerified";
 import NotFound from "@/pages/not-found";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { useGetAthlete } from "@workspace/api-client-react";
@@ -113,6 +114,12 @@ function ProfileSetupGate({ signOut }: { signOut: () => Promise<void> }) {
 function ProtectedApp() {
   const { session, loading, signOut } = useAuth();
   const [location] = useLocation();
+
+  // The /verified route must be reachable before a session exists —
+  // Supabase processes the #access_token hash and fires onAuthStateChange
+  // inside the EmailVerified component itself.
+  if (location === "/verified") return <EmailVerified />;
+
   if (loading) return <Spinner />;
   if (!session) return <AuthPage />;
   return (

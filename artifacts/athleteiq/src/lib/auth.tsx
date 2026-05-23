@@ -31,7 +31,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   async function signUp(email: string, password: string) {
-    const { error } = await supabase.auth.signUp({ email, password });
+    // Build an absolute redirect URL dynamically so it works in both dev
+    // and production without hard-coding a hostname.
+    // BASE_URL is "/" in this app, so the result is e.g.
+    // "https://athlete-iq--mwalsh30.replit.app/verified"
+    const redirectTo =
+      `${window.location.origin}${import.meta.env.BASE_URL}verified`.replace(
+        /([^:]\/)\//g,
+        "$1",
+      );
+    const { error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: { emailRedirectTo: redirectTo },
+    });
     return { error: error?.message ?? null };
   }
 
