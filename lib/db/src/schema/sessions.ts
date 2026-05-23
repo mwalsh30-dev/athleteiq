@@ -4,6 +4,8 @@ import { z } from "zod/v4";
 export const metricsSchema = z.object({
   forty: z.number().nullable().optional(),
   tenYdSplit: z.number().nullable().optional(),
+  fly10: z.number().nullable().optional(),
+  fly20: z.number().nullable().optional(),
   vertical: z.number().nullable().optional(),
   broadJump: z.number().nullable().optional(),
   shuttle: z.number().nullable().optional(),

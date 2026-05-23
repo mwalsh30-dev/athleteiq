@@ -74,6 +74,8 @@ export const GetSessionsResponseItem = zod.object({
   "metrics": zod.object({
   "forty": zod.number().nullish(),
   "tenYdSplit": zod.number().nullish(),
+  "fly10": zod.number().nullish(),
+  "fly20": zod.number().nullish(),
   "vertical": zod.number().nullish(),
   "shuttle": zod.number().nullish(),
   "lDrill": zod.number().nullish(),
@@ -98,6 +100,8 @@ export const CreateSessionBody = zod.object({
   "metrics": zod.object({
   "forty": zod.number().nullish(),
   "tenYdSplit": zod.number().nullish(),
+  "fly10": zod.number().nullish(),
+  "fly20": zod.number().nullish(),
   "vertical": zod.number().nullish(),
   "shuttle": zod.number().nullish(),
   "lDrill": zod.number().nullish(),
@@ -125,6 +129,8 @@ export const UpdateSessionBody = zod.object({
   "metrics": zod.object({
   "forty": zod.number().nullish(),
   "tenYdSplit": zod.number().nullish(),
+  "fly10": zod.number().nullish(),
+  "fly20": zod.number().nullish(),
   "vertical": zod.number().nullish(),
   "shuttle": zod.number().nullish(),
   "lDrill": zod.number().nullish(),
@@ -145,6 +151,8 @@ export const UpdateSessionResponse = zod.object({
   "metrics": zod.object({
   "forty": zod.number().nullish(),
   "tenYdSplit": zod.number().nullish(),
+  "fly10": zod.number().nullish(),
+  "fly20": zod.number().nullish(),
   "vertical": zod.number().nullish(),
   "shuttle": zod.number().nullish(),
   "lDrill": zod.number().nullish(),
@@ -209,6 +217,8 @@ export const GetDashboardResponse = zod.object({
   "latestMetrics": zod.object({
   "forty": zod.number().nullish(),
   "tenYdSplit": zod.number().nullish(),
+  "fly10": zod.number().nullish(),
+  "fly20": zod.number().nullish(),
   "vertical": zod.number().nullish(),
   "shuttle": zod.number().nullish(),
   "lDrill": zod.number().nullish(),

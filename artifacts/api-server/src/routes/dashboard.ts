@@ -15,6 +15,8 @@ const DEMO_PEERS = [
 const RANGES: Record<string, [number, number]> = {
   forty:      [5.4, 4.3],
   tenYdSplit: [1.85, 1.4],
+  fly10:      [1.35, 1.0],
+  fly20:      [2.55, 1.85],
   vertical:   [22, 40],
   broadJump:  [84, 126],
   shuttle:    [5.1, 4.0],
@@ -25,7 +27,7 @@ const RANGES: Record<string, [number, number]> = {
   deadlift:   [185, 525],
 };
 
-const LOWER_IS_BETTER = new Set(["forty", "tenYdSplit", "shuttle", "lDrill"]);
+const LOWER_IS_BETTER = new Set(["forty", "tenYdSplit", "fly10", "fly20", "shuttle", "lDrill"]);
 
 function normalizeMetric(key: string, value: number): number | null {
   const range = RANGES[key];
@@ -38,7 +40,7 @@ function normalizeMetric(key: string, value: number): number | null {
 }
 
 const CATEGORY_WEIGHTS: Record<string, Array<{ key: string; w: number }>> = {
-  speed:     [{ key: "forty", w: 0.7 }, { key: "tenYdSplit", w: 0.3 }],
+  speed:     [{ key: "forty", w: 0.50 }, { key: "tenYdSplit", w: 0.20 }, { key: "fly10", w: 0.18 }, { key: "fly20", w: 0.12 }],
   explosion: [{ key: "vertical", w: 0.55 }, { key: "broadJump", w: 0.45 }],
   agility:   [{ key: "shuttle", w: 0.75 }, { key: "lDrill", w: 0.25 }],
   strength:  [
@@ -125,7 +127,7 @@ router.get("/dashboard", async (req, res) => {
   const last = sessions[sessions.length - 1];
 
   const allKeys = [
-    "forty", "tenYdSplit", "vertical", "broadJump",
+    "forty", "tenYdSplit", "fly10", "fly20", "vertical", "broadJump",
     "shuttle", "lDrill", "benchPress", "powerClean",
     "squat", "deadlift", "weight", "height",
   ];

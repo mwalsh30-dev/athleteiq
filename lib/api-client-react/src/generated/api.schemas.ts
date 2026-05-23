@@ -60,6 +60,10 @@ export interface SessionMetrics {
   /** @nullable */
   tenYdSplit?: number | null;
   /** @nullable */
+  fly10?: number | null;
+  /** @nullable */
+  fly20?: number | null;
+  /** @nullable */
   vertical?: number | null;
   /** @nullable */
   shuttle?: number | null;

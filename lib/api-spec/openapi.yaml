@@ -300,6 +300,10 @@ components:
           type: ["number", "null"]
         tenYdSplit:
           type: ["number", "null"]
+        fly10:
+          type: ["number", "null"]
+        fly20:
+          type: ["number", "null"]
         vertical:
           type: ["number", "null"]
         shuttle:

@@ -1,6 +1,8 @@
 export const METRICS = [
   { key: "forty",      label: "40-Yard Dash",   unit: "sec", lowerIsBetter: true,  weight: 0.30, decimals: 2, category: "Speed",     placeholder: "4.92" },
   { key: "tenYdSplit", label: "10-Yd Split",     unit: "sec", lowerIsBetter: true,  weight: 0.05, decimals: 2, category: "Speed",     placeholder: "1.56" },
+  { key: "fly10",      label: "Fly 10",          unit: "sec", lowerIsBetter: true,  weight: 0.04, decimals: 2, category: "Speed",     placeholder: "1.09" },
+  { key: "fly20",      label: "Fly 20",          unit: "sec", lowerIsBetter: true,  weight: 0.03, decimals: 2, category: "Speed",     placeholder: "2.04" },
   { key: "vertical",   label: "Vertical Jump",   unit: "in",  lowerIsBetter: false, weight: 0.2,  decimals: 1, category: "Explosion", placeholder: "32.0" },
   { key: "broadJump",  label: "Broad Jump",      unit: "in",  lowerIsBetter: false, weight: 0.15, decimals: 1, category: "Explosion", placeholder: "102"  },
   { key: "shuttle",    label: "5-10-5 Shuttle",  unit: "sec", lowerIsBetter: true,  weight: 0.15, decimals: 2, category: "Agility",   placeholder: "4.18" },
