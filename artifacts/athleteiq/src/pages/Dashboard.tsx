@@ -456,11 +456,6 @@ export default function Dashboard() {
                         {athlete.state}
                       </span>
                     )}
-                    {athlete?.age && (
-                      <span className="text-[10px] font-mono text-muted-foreground">
-                        Age {athlete.age}
-                      </span>
-                    )}
                   </div>
                 </>
               )}
