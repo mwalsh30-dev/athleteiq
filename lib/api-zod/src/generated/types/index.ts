@@ -18,6 +18,7 @@ export * from './dashboardSummary';
 export * from './deleteResult';
 export * from './errorResponse';
 export * from './healthStatus';
+export * from './nextTierInfo';
 export * from './rankingEntry';
 export * from './rankingEntryVerificationTier';
 export * from './session';

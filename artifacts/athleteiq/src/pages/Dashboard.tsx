@@ -23,14 +23,14 @@ const TIER_CONFIG: Record<string, {
     desc: "Top 5% of high school athletes nationwide. Multiple D1 offers expected.",
     min: 90,
   },
-  "D1 Caliber": {
+  "D1 Prospect": {
     color: "text-primary",
     bg: "bg-primary/10",
     border: "border-primary/25",
     desc: "Division I prospect with strong all-around combine performance.",
     min: 80,
   },
-  "Varsity Impact": {
+  Varsity: {
     color: "text-sky-400",
     bg: "bg-sky-500/10",
     border: "border-sky-500/25",
@@ -43,6 +43,13 @@ const TIER_CONFIG: Record<string, {
     border: "border-amber-500/25",
     desc: "Solid foundation with room to grow. Consistent training unlocks higher tiers.",
     min: 60,
+  },
+  Beginner: {
+    color: "text-violet-400",
+    bg: "bg-violet-500/10",
+    border: "border-violet-500/25",
+    desc: "Building the athletic foundation. Early consistent training unlocks rapid gains.",
+    min: 50,
   },
   Developing: {
     color: "text-muted-foreground",
@@ -97,11 +104,12 @@ const CATEGORY_CONFIG = [
 type CategoryKey = "speed" | "explosion" | "agility" | "strength";
 
 // ── Tier thresholds ruler ──────────────────────────────────────────────
+// Scores now range 50–100; ticks sit at their absolute score value (= bar %)
 
 const THRESHOLD_TICKS = [
-  { pct: 60, label: "Dev",     color: "text-amber-400/60" },
-  { pct: 70, label: "Varsity", color: "text-sky-400/60"   },
-  { pct: 80, label: "D1",      color: "text-primary/60"   },
+  { pct: 60, label: "Dev",     color: "text-amber-400/60"  },
+  { pct: 70, label: "Varsity", color: "text-sky-400/60"    },
+  { pct: 80, label: "D1",      color: "text-primary/60"    },
   { pct: 90, label: "Elite",   color: "text-yellow-400/60" },
 ] as const;
 
@@ -111,12 +119,21 @@ function ScoreBreakdown({
   score,
   tier,
   categoryScores,
+  nextTier,
 }: {
   score: number;
   tier: string | null | undefined;
   categoryScores: Record<CategoryKey, number | null> | null | undefined;
+  nextTier?: { label: string; threshold: number; pointsNeeded: number } | null;
 }) {
   const tierCfg = tier ? (TIER_CONFIG[tier] ?? TIER_CONFIG.Developing) : null;
+
+  // Progress within the current 10-point tier band (0–100%)
+  const tierProgressPct = nextTier
+    ? Math.max(5, Math.round(((10 - nextTier.pointsNeeded) / 10) * 100))
+    : null;
+
+  const nextTierCfg = nextTier ? (TIER_CONFIG[nextTier.label] ?? null) : null;
 
   return (
     <div
@@ -163,7 +180,9 @@ function ScoreBreakdown({
       <div className="px-5 pt-4 pb-2 space-y-4">
         {CATEGORY_CONFIG.map((cat) => {
           const catScore = categoryScores?.[cat.key] ?? null;
-          const pct = catScore ?? 0;
+          // Map 50–100 → 0–100% so the bar fills proportionally within the
+          // achievable range rather than always appearing half-full.
+          const barPct = catScore != null ? Math.max(0, Math.min(100, ((catScore - 50) / 50) * 100)) : 0;
 
           return (
             <div key={cat.key}>
@@ -191,7 +210,7 @@ function ScoreBreakdown({
                 {catScore != null && (
                   <div
                     className={cn("absolute top-0 left-0 h-full rounded-full transition-all duration-1000 ease-out", cat.bar)}
-                    style={{ width: `${pct}%` }}
+                    style={{ width: `${barPct}%` }}
                   />
                 )}
               </div>
@@ -201,25 +220,62 @@ function ScoreBreakdown({
       </div>
 
       {/* Threshold ruler */}
-      <div className="relative mx-5 mt-3 mb-4 h-7">
+      <div className="relative mx-5 mt-3 mb-1 h-7">
         {/* Base line */}
         <div className="absolute inset-x-0 top-0 h-px bg-border/40" />
-        {THRESHOLD_TICKS.map(({ pct, label, color }) => (
-          <div
-            key={pct}
-            className="absolute flex flex-col items-center"
-            style={{ left: `${pct}%`, transform: "translateX(-50%)" }}
-          >
-            <div className="w-px h-2 bg-border/60 mb-0.5" />
-            <span className={cn("text-[7px] font-mono font-bold uppercase leading-none", color)}>
-              {label}
+        {THRESHOLD_TICKS.map(({ pct, label, color }) => {
+          // Map score threshold 60–90 into the bar's 0–100% space (50→0%, 100→100%)
+          const barPos = ((pct - 50) / 50) * 100;
+          return (
+            <div
+              key={pct}
+              className="absolute flex flex-col items-center"
+              style={{ left: `${barPos}%`, transform: "translateX(-50%)" }}
+            >
+              <div className="w-px h-2 bg-border/60 mb-0.5" />
+              <span className={cn("text-[7px] font-mono font-bold uppercase leading-none", color)}>
+                {label}
+              </span>
+              <span className="text-[6px] font-mono text-muted-foreground/30 leading-none mt-0.5">
+                {pct}+
+              </span>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Next-tier progress strip */}
+      {nextTier && tierProgressPct != null && (
+        <div className="mx-5 mb-4 mt-3 px-3.5 py-2.5 rounded-xl border border-border/50 bg-surface/40">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground/70">
+              Next tier
             </span>
-            <span className="text-[6px] font-mono text-muted-foreground/30 leading-none mt-0.5">
-              {pct}+
+            <span
+              className={cn(
+                "text-[9px] font-mono font-bold uppercase tracking-wider",
+                nextTierCfg?.color ?? "text-primary",
+              )}
+            >
+              {nextTier.label}
             </span>
           </div>
-        ))}
-      </div>
+          <div className="h-1.5 rounded-full bg-border/40 overflow-hidden">
+            <div
+              className="h-full rounded-full transition-all duration-1000 ease-out bg-primary"
+              style={{
+                width: `${tierProgressPct}%`,
+                background: nextTierCfg?.color
+                  ? undefined
+                  : "hsl(75 100% 50%)",
+              }}
+            />
+          </div>
+          <p className="text-[9px] font-mono text-muted-foreground/40 mt-1.5 text-right">
+            {nextTier.pointsNeeded} pt{nextTier.pointsNeeded !== 1 ? "s" : ""} away · {nextTier.threshold} threshold
+          </p>
+        </div>
+      )}
     </div>
   );
 }
@@ -284,7 +340,7 @@ function ScoreRing({
         </span>
         {tier && tierColor && (
           <span className={cn("text-[7px] font-mono font-bold uppercase tracking-wider mt-0.5", tierColor)}>
-            {tier === "D1 Caliber" ? "D1 Cal." : tier === "Varsity Impact" ? "Varsity" : tier}
+            {tier === "D1 Prospect" ? "D1 Pros." : tier}
           </span>
         )}
       </div>
@@ -480,7 +536,32 @@ export default function Dashboard() {
           categoryScores={
             dashboard.categoryScores as Record<CategoryKey, number | null> | null | undefined
           }
+          nextTier={dashboard.nextTier}
         />
+      )}
+
+      {/* ── Commentary ── */}
+      {!isLoading && dashboard?.commentary && dashboard.commentary.length > 0 && (
+        <div className="rounded-2xl bg-card border border-border overflow-hidden card-glow animate-fade-up delay-100">
+          <div className="px-5 pt-4 pb-1 border-b border-border/60">
+            <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">
+              AthleteIQ · Analysis
+            </p>
+          </div>
+          <ul className="px-5 py-3 space-y-2.5">
+            {dashboard.commentary.map((line, i) => (
+              <li key={i} className="flex items-start gap-2.5">
+                <span
+                  className="mt-1 w-1.5 h-1.5 rounded-full flex-shrink-0 bg-primary"
+                  style={{ boxShadow: "0 0 6px hsl(75 100% 50% / 0.5)" }}
+                />
+                <p className="text-[11px] font-mono text-muted-foreground leading-relaxed">
+                  {line}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
 
       {/* ── Stat pills ── */}

@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { CategoryScores } from './categoryScores';
+import type { NextTierInfo } from './nextTierInfo';
 import type { SessionMetrics } from './sessionMetrics';
 
 export interface DashboardSummary {
@@ -14,7 +15,11 @@ export interface DashboardSummary {
   athleteIQ: number | null;
   /** @nullable */
   tier?: string | null;
+  /** @nullable */
+  positionGroup?: string | null;
   categoryScores?: CategoryScores | null;
+  nextTier?: NextTierInfo | null;
+  commentary?: string[] | null;
   latestMetrics: SessionMetrics;
   /** @nullable */
   bestForty?: number | null;

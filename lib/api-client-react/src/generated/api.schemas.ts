@@ -143,13 +143,23 @@ export interface CategoryScores {
   strength?: number | null;
 }
 
+export interface NextTierInfo {
+  label: string;
+  threshold: number;
+  pointsNeeded: number;
+}
+
 export interface DashboardSummary {
   sessionCount: number;
   /** @nullable */
   athleteIQ: number | null;
   /** @nullable */
   tier?: string | null;
+  /** @nullable */
+  positionGroup?: string | null;
   categoryScores?: CategoryScores | null;
+  nextTier?: NextTierInfo | null;
+  commentary?: string[] | null;
   latestMetrics: SessionMetrics;
   /** @nullable */
   bestForty?: number | null;
