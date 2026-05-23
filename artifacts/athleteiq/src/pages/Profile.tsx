@@ -34,21 +34,29 @@ export default function Profile() {
 
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchema),
-    defaultValues: { name: "", school: "", position: "", gradClass: "", age: "" },
+    defaultValues: { name: "", school: "", position: "", gradClass: "", state: "", age: "" },
   });
 
+  // Destructure reset so the effect dependency is the stable method reference,
+  // not the whole `form` object (which changes every render in some RHF versions).
+  const { reset } = form;
+
   useEffect(() => {
-    if (athlete) {
-      form.reset({
-        name: athlete.name ?? "",
-        school: athlete.school ?? "",
-        position: athlete.position ?? "",
-        gradClass: athlete.gradClass ?? "",
-        state: athlete.state ?? "",
-        age: athlete.age != null ? String(athlete.age) : "",
-      });
-    }
-  }, [athlete, form]);
+    if (!athlete) return;
+
+    const values: ProfileFormValues = {
+      name: athlete.name ?? "",
+      school: athlete.school ?? "",
+      position: athlete.position ?? "",
+      gradClass: athlete.gradClass ?? "",
+      state: athlete.state ?? "",
+      age: athlete.age != null ? String(athlete.age) : "",
+    };
+
+    console.log("[Profile] fetched athlete:", athlete);
+    reset(values);
+    console.log("[Profile] form state after hydration:", values);
+  }, [athlete, reset]);
 
   function onSubmit(values: ProfileFormValues) {
     updateAthlete.mutate(
