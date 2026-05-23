@@ -170,7 +170,19 @@ function ChartTooltip({
   keys: string[];
 }) {
   if (!active || !payload?.length) return null;
-  const entries = payload.filter((p) => keys.includes(p.dataKey));
+
+  // Deduplicate by dataKey — glow series and real series share the same key,
+  // causing Recharts to include each metric twice in the payload. Keep the
+  // last occurrence, which is the real (styled) series with the correct color.
+  const seenKeys = new Set<string>();
+  const entries: TooltipEntry[] = [];
+  for (let i = payload.length - 1; i >= 0; i--) {
+    const p = payload[i];
+    if (keys.includes(p.dataKey) && !seenKeys.has(p.dataKey)) {
+      seenKeys.add(p.dataKey);
+      entries.unshift(p);
+    }
+  }
   if (!entries.length) return null;
 
   const sessionIdx = payload[0]?.payload?._i;
@@ -339,8 +351,20 @@ export default function TrendChart({
     prSets[key] = computePRIndices(sessions, key, meta?.lowerIsBetter ?? null);
   }
 
+  // Deduplicate sessions prop by index before building chart data.
+  // If the caller accidentally passes duplicate sessions, warn and drop them.
+  const dedupedSessions = sessions.filter((s, i, arr) => {
+    const first = arr.findIndex((x) => x === s);
+    if (first !== i) {
+      console.warn(`[TrendChart] Duplicate session detected at index ${i} (first seen at ${first}) — skipping.`);
+      return false;
+    }
+    return true;
+  });
+
   // Build chart data with PR flags and previous-value deltas
-  const data = sessions
+  const seenDataIndices = new Set<number>();
+  const data = dedupedSessions
     .map((s, i) => {
       const point: Record<string, unknown> = { date: fmtDate(s.date), _i: i };
       for (const key of keys) {
@@ -350,7 +374,7 @@ export default function TrendChart({
         if (val != null) {
           let prev: number | null = null;
           for (let j = i - 1; j >= 0; j--) {
-            const v = getVal(sessions[j], key);
+            const v = getVal(dedupedSessions[j], key);
             if (v != null) { prev = v; break; }
           }
           point[`${key}_prev`] = prev;
@@ -358,7 +382,16 @@ export default function TrendChart({
       }
       return point;
     })
-    .filter((p) => keys.some((k) => p[k] != null));
+    .filter((p) => {
+      if (!keys.some((k) => p[k] != null)) return false;
+      const idx = p._i as number;
+      if (seenDataIndices.has(idx)) {
+        console.warn(`[TrendChart] Duplicate data point index ${idx} — skipping.`);
+        return false;
+      }
+      seenDataIndices.add(idx);
+      return true;
+    });
 
   if (data.length < 1) return null;
 
