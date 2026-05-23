@@ -123,9 +123,6 @@ export default function Profile() {
                   Class of {athlete.gradClass}
                 </span>
               )}
-              {athlete?.age && (
-                <span className="text-[10px] font-mono text-muted-foreground">Age {athlete.age}</span>
-              )}
             </div>
           </div>
         </div>
