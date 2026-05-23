@@ -1,0 +1,99 @@
+Completely rework the AthleteIQ scoring engine to feel more realistic, athlete-friendly, and development-focused instead of overly harsh.
+
+GOALS:
+- Make scores feel motivational while still credible
+- Avoid elite athletes scoring too low
+- Weight speed and explosiveness more heavily for football athletes
+- Scale scores by age, grad class, and position
+- Separate "developmental" from "elite" more naturally
+- Make the score progression smoother
+
+NEW ATHLETEIQ SCALE:
+50-59 = Beginner
+60-69 = Developmental
+70-79 = Varsity
+80-89 = D1 Prospect
+90-100 = Elite
+
+SCORING LOGIC:
+- Use percentile-based scoring instead of strict raw thresholds
+- Compare athletes against realistic HS football benchmarks
+- Adjust by:
+  - grad class
+  - age
+  - position group
+  - body weight where relevant
+
+POSITION GROUPS:
+- Skill (RB/WR/DB)
+- Big Skill (TE/LB)
+- Linemen (OL/DL)
+- QB
+- Specialist
+
+METRIC WEIGHTS:
+
+SKILL POSITIONS:
+- 40 yd = 25%
+- 10 yd split = 20%
+- Vertical = 15%
+- Shuttle = 15%
+- Broad jump = 10%
+- L-drill = 5%
+- Strength metrics combined = 10%
+
+LINEMEN:
+- Strength metrics = 35%
+- 10 yd split = 20%
+- 40 yd = 15%
+- Shuttle = 10%
+- Vertical = 10%
+- Broad = 10%
+
+NEW UX REQUIREMENTS:
+- Show category breakdown scores:
+  - Speed
+  - Explosion
+  - Agility
+  - Strength
+
+- Show percentile labels:
+  - Average
+  - Above Average
+  - Varsity
+  - D1
+  - Elite
+
+- Add intelligent commentary:
+Examples:
+- "Excellent acceleration for your class."
+- "Strength profile is ahead of most RBs in the 2029 class."
+- "Top-end speed has strong upside."
+
+- Make score changes gradual instead of huge swings from small improvements
+
+VISUAL IMPROVEMENTS:
+- Add animated score progression
+- Add colored tier badges
+- Add progress bars for each athletic category
+- Add “nearest next tier” progress indicator
+
+IMPORTANT:
+Current scoring is too punitive for younger athletes.
+
+Examples:
+- A 2029 RB with:
+  - 4.59 laser 40
+  - 1.69 split
+  - 30"+ vertical
+  - strong lifts
+should NOT score in the 60s.
+
+That profile should land roughly:
+- high 70s to low 80s depending on complete data.
+
+Also:
+- create centralized benchmark configuration files
+- make all scoring editable without changing frontend components
+- use clean reusable utility functions
+- keep calculations transparent and debuggable
