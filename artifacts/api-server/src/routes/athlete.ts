@@ -1,9 +1,20 @@
 import { Router } from "express";
-import { eq, ne, or, and, ilike, isNull, inArray } from "drizzle-orm";
+import { eq, or, and, isNull, inArray } from "drizzle-orm";
 import { db, athletesTable, sessionsTable, uploadsTable, followsTable, type Follow } from "@workspace/db";
 import { GetAthleteResponse, UpdateAthleteBody, UpdateAthleteResponse } from "@workspace/api-zod";
 import { computeVerificationTier } from "../lib/verification";
 import { syncAthleteProfileToSupabase } from "../lib/syncAthleteProfile";
+import { supabaseAdmin } from "../lib/supabaseAdmin";
+import { getOrImportAthleteFromSupabase } from "../lib/importAthleteFromSupabase";
+import type { VerificationTier } from "../lib/verification";
+
+const VALID_TIERS = new Set<string>([
+  "self_reported", "photo_verified", "performance_pending",
+  "verified_athlete", "elite_verified",
+]);
+function toTier(raw: string | null | undefined): VerificationTier {
+  return (raw && VALID_TIERS.has(raw) ? raw : "self_reported") as VerificationTier;
+}
 
 const router = Router();
 
@@ -186,7 +197,7 @@ router.put("/athlete/username", async (req, res) => {
   return res.json({ success: true, username });
 });
 
-// GET /athletes/search?q=... — search athletes by name, username, or school
+// GET /athletes/search?q=... — search Supabase athlete_profiles
 router.get("/athletes/search", async (req, res) => {
   const raw = req.query.q;
   const q = typeof raw === "string" ? raw.trim() : "";
@@ -194,31 +205,60 @@ router.get("/athletes/search", async (req, res) => {
     return res.status(400).json({ error: "Query parameter 'q' is required." });
   }
 
-  const me = await getOrCreateAthlete(req.userId);
-  const pattern = `%${q}%`;
+  req.log.info({ q }, "search: querying Supabase athlete_profiles");
 
-  const results = await db
-    .select()
-    .from(athletesTable)
-    .where(
-      and(
-        ne(athletesTable.id, me.id),
-        or(
-          eq(athletesTable.profileVisibility, "public"),
-          isNull(athletesTable.profileVisibility),
-        ),
-        or(
-          ilike(athletesTable.name, pattern),
-          ilike(athletesTable.username, pattern),
-          ilike(athletesTable.school, pattern),
-        ),
-      ),
+  // ── 1. Query Supabase (primary discovery source) ────────────────────────
+  const { data: sbResults, error: sbErr } = await supabaseAdmin
+    .from("athlete_profiles")
+    .select("user_id, name, school, position, grad_class, username, verification_status, avatar_url")
+    .or(
+      `name.ilike.%${q}%,username.ilike.%${q}%,school.ilike.%${q}%,position.ilike.%${q}%`,
     )
+    .neq("user_id", req.userId)
     .limit(25);
 
-  const athleteIds = results.map((r) => r.id);
+  if (sbErr) {
+    req.log.error({ code: sbErr.code, msg: sbErr.message }, "search: Supabase error");
+    return res.status(500).json({ error: "Search failed" });
+  }
 
-  // Batch-fetch follow relationships and uploads
+  req.log.info({ count: sbResults?.length ?? 0 }, "search: Supabase returned results");
+
+  if (!sbResults || sbResults.length === 0) return res.json([]);
+
+  // ── 2. Get my local athlete ID (for follow lookup) ──────────────────────
+  const me = await getOrCreateAthlete(req.userId);
+
+  // ── 3. Bridge: ensure each Supabase result has a local athlete row ───────
+  const localAthletes: { id: number; userId: string; username: string | null; profilePhotoUrl: string | null }[] = [];
+
+  for (const p of sbResults) {
+    if (!p.user_id) continue;
+    try {
+      const local = await getOrImportAthleteFromSupabase({
+        user_id: p.user_id,
+        name: p.name,
+        school: p.school,
+        position: p.position,
+        grad_class: p.grad_class,
+        state: null,
+        username: (p as Record<string, unknown>)["username"] as string | null ?? null,
+        avatar_url: (p as Record<string, unknown>)["avatar_url"] as string | null ?? null,
+      });
+      localAthletes.push({
+        id: local.id,
+        userId: p.user_id,
+        username: local.username,
+        profilePhotoUrl: local.profilePhotoUrl ?? null,
+      });
+    } catch (err) {
+      req.log.warn({ userId: p.user_id, err }, "search: failed to import user");
+    }
+  }
+
+  const athleteIds = localAthletes.map((a) => a.id);
+
+  // ── 4. Batch-fetch follow relationships and uploads ──────────────────────
   const [follows, allUploads] = await Promise.all([
     athleteIds.length > 0
       ? db
@@ -226,14 +266,24 @@ router.get("/athletes/search", async (req, res) => {
           .from(followsTable)
           .where(
             or(
-              and(eq(followsTable.requesterId, me.id), inArray(followsTable.addresseeId, athleteIds)),
-              and(eq(followsTable.addresseeId, me.id), inArray(followsTable.requesterId, athleteIds)),
+              and(
+                eq(followsTable.requesterId, me.id),
+                inArray(followsTable.addresseeId, athleteIds),
+              ),
+              and(
+                eq(followsTable.addresseeId, me.id),
+                inArray(followsTable.requesterId, athleteIds),
+              ),
             ),
           )
       : Promise.resolve([] as Follow[]),
     athleteIds.length > 0
       ? db
-          .select({ athleteId: uploadsTable.athleteId, type: uploadsTable.type, status: uploadsTable.status })
+          .select({
+            athleteId: uploadsTable.athleteId,
+            type: uploadsTable.type,
+            status: uploadsTable.status,
+          })
           .from(uploadsTable)
           .where(inArray(uploadsTable.athleteId, athleteIds))
       : Promise.resolve([] as { athleteId: number; type: string; status: string }[]),
@@ -245,36 +295,50 @@ router.get("/athletes/search", async (req, res) => {
     uploadsMap[u.athleteId].push({ type: u.type, status: u.status });
   }
 
-  const data = results.map((athlete) => {
-    const follow = follows.find(
-      (f) =>
-        (f.requesterId === me.id && f.addresseeId === athlete.id) ||
-        (f.addresseeId === me.id && f.requesterId === athlete.id),
-    );
-    let followStatus: "none" | "pending_sent" | "pending_received" | "friends" = "none";
-    if (follow) {
-      if (follow.status === "accepted") {
-        followStatus = "friends";
-      } else if (follow.requesterId === me.id) {
-        followStatus = "pending_sent";
-      } else {
-        followStatus = "pending_received";
+  // ── 5. Build response ────────────────────────────────────────────────────
+  const data = sbResults
+    .map((p) => {
+      if (!p.user_id) return null;
+      const local = localAthletes.find((a) => a.userId === p.user_id);
+      if (!local) return null;
+
+      const follow = follows.find(
+        (f) =>
+          (f.requesterId === me.id && f.addresseeId === local.id) ||
+          (f.addresseeId === me.id && f.requesterId === local.id),
+      );
+
+      let followStatus: "none" | "pending_sent" | "pending_received" | "friends" = "none";
+      if (follow) {
+        if (follow.status === "accepted") {
+          followStatus = "friends";
+        } else if (follow.requesterId === me.id) {
+          followStatus = "pending_sent";
+        } else {
+          followStatus = "pending_received";
+        }
       }
-    }
 
-    return {
-      athleteId: athlete.id,
-      name: athlete.name,
-      username: athlete.username ?? null,
-      school: athlete.school ?? null,
-      position: athlete.position ?? null,
-      gradClass: athlete.gradClass ?? null,
-      profilePhotoUrl: athlete.profilePhotoUrl ?? null,
-      verificationTier: computeVerificationTier(uploadsMap[athlete.id] ?? []),
-      followStatus,
-    };
-  });
+      const sbUsername = (p as Record<string, unknown>)["username"] as string | null ?? null;
+      const verificationTier = uploadsMap[local.id]
+        ? computeVerificationTier(uploadsMap[local.id])
+        : toTier(p.verification_status);
 
+      return {
+        athleteId: local.id,
+        name: p.name ?? "Athlete",
+        username: sbUsername ?? local.username ?? null,
+        school: p.school ?? null,
+        position: p.position ?? null,
+        gradClass: p.grad_class ?? null,
+        profilePhotoUrl: local.profilePhotoUrl ?? null,
+        verificationTier,
+        followStatus,
+      };
+    })
+    .filter((r): r is NonNullable<typeof r> => r !== null);
+
+  req.log.info({ results: data.length }, "search: returning results");
   return res.json(data);
 });
 
