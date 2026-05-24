@@ -2,7 +2,6 @@ import { useState, useDeferredValue } from "react";
 import { Link } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  useGetFollowFriends,
   useGetFollowIncoming,
   useGetFollowFollowing,
   useGetFollowFollowers,
@@ -11,7 +10,6 @@ import {
   useSendFollowRequest,
   useSearchAthletes,
   getSearchAthletesQueryKey,
-  getGetFollowFriendsQueryKey,
   getGetFollowIncomingQueryKey,
   getGetFollowFollowingQueryKey,
   getGetFollowFollowersQueryKey,
@@ -22,7 +20,7 @@ import VerifiedBadge, { type VerificationTier } from "@/components/VerifiedBadge
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 
-type Tab = "friends" | "requests" | "following" | "followers" | "search";
+type Tab = "following" | "followers" | "requests" | "search";
 
 // ── Avatar ──────────────────────────────────────────────────────────────
 
@@ -145,13 +143,13 @@ function EntryCard({
             </button>
           </>
         )}
-        {tab === "friends" && (
+        {tab === "following" && entry.status === "friends" && (
           <button
             onClick={() => onRemove(entry.athleteId)}
             disabled={removing}
             className="text-[10px] font-mono font-bold uppercase px-2.5 py-1.5 rounded-lg bg-surface border border-border text-muted-foreground hover:text-red-400 hover:border-red-500/40 hover:bg-red-500/10 transition-colors disabled:opacity-50"
           >
-            Unfriend
+            Unfollow
           </button>
         )}
         {tab === "following" && entry.status === "pending_sent" && (
@@ -271,7 +269,7 @@ function SearchCard({
         {followStatus === "friends" && (
           <span className="flex items-center gap-1 text-[10px] font-mono text-primary/80 font-bold uppercase">
             <UserCheck size={11} />
-            Friends
+            Connected
           </span>
         )}
       </div>
@@ -378,21 +376,9 @@ function SearchTab({
 
 function EmptyState({ tab }: { tab: Tab }) {
   const config = {
-    friends: {
-      Icon: Users,
-      title: "No friends yet",
-      desc: "Search for athletes above, or find them on the Rankings page.",
-      link: true,
-    },
-    requests: {
-      Icon: UserPlus,
-      title: "No pending requests",
-      desc: "When someone sends you a friend request, it will appear here.",
-      link: false,
-    },
     following: {
       Icon: UserCheck,
-      title: "Not following anyone",
+      title: "Not following anyone yet",
       desc: "Browse the Rankings or use Search to discover other athletes.",
       link: true,
     },
@@ -400,6 +386,12 @@ function EmptyState({ tab }: { tab: Tab }) {
       Icon: Users,
       title: "No followers yet",
       desc: "As you connect with teammates, they'll appear here.",
+      link: false,
+    },
+    requests: {
+      Icon: UserPlus,
+      title: "No pending requests",
+      desc: "When someone sends you a follow request, it will appear here.",
       link: false,
     },
     search: { Icon: Search, title: "", desc: "", link: false },
@@ -431,16 +423,14 @@ function EmptyState({ tab }: { tab: Tab }) {
 // ── Main page ─────────────────────────────────────────────────────────
 
 export default function Friends() {
-  const [activeTab, setActiveTab] = useState<Tab>("friends");
+  const [activeTab, setActiveTab] = useState<Tab>("following");
   const queryClient = useQueryClient();
 
-  const { data: friends = [], isLoading: loadingFriends } = useGetFollowFriends();
   const { data: incoming = [], isLoading: loadingIncoming } = useGetFollowIncoming();
   const { data: following = [], isLoading: loadingFollowing } = useGetFollowFollowing();
   const { data: followers = [], isLoading: loadingFollowers } = useGetFollowFollowers();
 
   const invalidateAll = () => {
-    queryClient.invalidateQueries({ queryKey: getGetFollowFriendsQueryKey() });
     queryClient.invalidateQueries({ queryKey: getGetFollowIncomingQueryKey() });
     queryClient.invalidateQueries({ queryKey: getGetFollowFollowingQueryKey() });
     queryClient.invalidateQueries({ queryKey: getGetFollowFollowersQueryKey() });
@@ -461,10 +451,9 @@ export default function Friends() {
   type TabConfig = { id: Tab; label: string; data: FollowEntry[]; loading: boolean };
 
   const TABS: TabConfig[] = [
-    { id: "friends", label: "Friends", data: friends, loading: loadingFriends },
-    { id: "requests", label: "Requests", data: incoming, loading: loadingIncoming },
     { id: "following", label: "Following", data: following, loading: loadingFollowing },
     { id: "followers", label: "Followers", data: followers, loading: loadingFollowers },
+    { id: "requests", label: "Requests", data: incoming, loading: loadingIncoming },
   ];
 
   const active = TABS.find((t) => t.id === activeTab);
@@ -481,7 +470,7 @@ export default function Friends() {
             Social
           </p>
           <h1 className="font-display font-bold text-xl text-foreground leading-tight tracking-wide">
-            Friends
+            Connections
           </h1>
         </div>
         {incoming.length > 0 && (

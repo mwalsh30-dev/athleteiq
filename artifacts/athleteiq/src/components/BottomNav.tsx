@@ -1,11 +1,10 @@
 import { useLocation } from "wouter";
-import { LayoutDashboard, ClipboardList, Trophy, FileText, User, Users } from "lucide-react";
+import { LayoutDashboard, ClipboardList, Trophy, FileText, User } from "lucide-react";
 
 const NAV_ITEMS = [
   { path: "/", label: "Home", icon: LayoutDashboard },
   { path: "/log", label: "Log", icon: ClipboardList },
   { path: "/rankings", label: "Rankings", icon: Trophy },
-  { path: "/friends", label: "Friends", icon: Users },
   { path: "/report", label: "Report", icon: FileText },
   { path: "/profile", label: "Profile", icon: User },
 ];
@@ -29,7 +28,6 @@ export default function BottomNav() {
               onClick={() => setLocation(path)}
               className="relative flex flex-col items-center justify-center gap-1 flex-1 transition-all duration-200 group"
             >
-              {/* Active indicator bar */}
               <span
                 className={`absolute top-0 left-1/2 -translate-x-1/2 h-0.5 rounded-full bg-primary transition-all duration-300 ${
                   active ? "w-8 opacity-100" : "w-0 opacity-0"

@@ -1,0 +1,103 @@
+AthleteIQ currently appears to be using local state/localStorage for portions of profile and session management instead of fully persisting data to Supabase.
+
+I need you to refactor the app architecture so AthleteIQ becomes a true cloud-backed multi-user platform.
+
+CORE REQUIREMENTS:
+
+1. FULL SUPABASE INTEGRATION
+
+* Ensure all user/profile/session data persists in Supabase
+* Remove any mock/local-only profile persistence
+* Remove reliance on localStorage except for temporary UI caching if absolutely necessary
+* All critical data must come from and save to Supabase tables
+
+2. AUTHENTICATION
+
+* Verify Supabase Auth is fully connected
+* Persist sessions correctly across refreshes/devices
+* Restore authenticated sessions automatically on app load
+* Ensure users remain logged in after refresh
+* Use Supabase auth state listeners properly
+
+3. PROFILE SYSTEM
+    Create or verify a profiles table with:
+
+* id (UUID tied to auth.users.id)
+* username (unique)
+* display_name
+* bio
+* profile_image
+* position
+* grad_class
+* height
+* weight
+* verified_level
+* public_profile
+* created_at
+* updated_at
+
+When a user edits their profile:
+
+* Save directly to Supabase
+* Fetch latest profile data from Supabase on load
+* Persist across devices/sessions
+
+4. SOCIAL FOUNDATION
+    Create or verify a follows table:
+
+* follower_id
+* following_id
+* created_at
+
+Use Instagram-style following architecture:
+
+* no “friends”
+* use followers/following instead
+
+5. REMOVE FRIENDS TAB
+    Refactor bottom navigation to:
+
+* Home
+* Log
+* Rankings
+* Report
+* Profile
+
+Move all social/account functionality under Profile.
+
+Inside Profile:
+
+* Following count
+* Followers count
+* Requests (optional)
+* Public profile controls
+* Share profile
+* View connections
+
+6. RANKINGS AS DISCOVERY
+    Use Rankings as the primary athlete discovery surface.
+    Users should:
+
+* discover athletes in rankings
+* open profiles
+* follow athletes
+* compare performance metrics
+
+7. DATABASE-DRIVEN UI
+    All profile pages must fetch live data from Supabase.
+    No hardcoded/mock athlete data.
+8. STORAGE
+    Use Supabase Storage for profile images.
+9. REQUIRED DELIVERABLES
+
+* Show all Supabase tables used
+* Show all CRUD operations connected
+* Show auth/session flow
+* Identify any remaining local-only state
+* Refactor all profile save/load logic to true database persistence
+
+10. IMPORTANT
+    Do NOT just visually update state in React.
+    All profile changes must actually write to Supabase and persist permanently.
+
+The app should behave like a real cloud-backed social/performance platform similar to Instagram architecture, not a frontend prototype.

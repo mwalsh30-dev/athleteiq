@@ -2,11 +2,15 @@ import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { useLocation } from "wouter";
 import {
   useGetAthlete,
   useUpdateAthlete,
   getGetAthleteQueryKey,
   customFetch,
+  useGetFollowFollowing,
+  useGetFollowFollowers,
+  useGetFollowIncoming,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { POSITIONS, GRAD_CLASSES, US_STATES } from "@/lib/metrics";
@@ -32,7 +36,7 @@ import { useToast } from "@/hooks/use-toast";
 import VerifiedBadge, { VerificationTier } from "@/components/VerifiedBadge";
 import UploadsSection from "@/components/UploadsSection";
 import PhotoCropModal from "@/components/PhotoCropModal";
-import { UserCircle, Save, Camera, Share2, Globe, Lock, ExternalLink } from "lucide-react";
+import { UserCircle, Save, Camera, Share2, Globe, Lock, ExternalLink, Users, ChevronRight, Search, UserCheck } from "lucide-react";
 
 const profileSchema = z.object({
   name: z.string().min(1, "Name is required"),
@@ -258,8 +262,12 @@ function PublicProfileCard({
 export default function Profile() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const [, navigate] = useLocation();
   const { data: athlete, isLoading } = useGetAthlete();
   const updateAthlete = useUpdateAthlete();
+  const { data: following = [] } = useGetFollowFollowing();
+  const { data: followers = [] } = useGetFollowFollowers();
+  const { data: incoming = [] } = useGetFollowIncoming();
 
   // ── Avatar upload state ──────────────────────────────────────────────
   const avatarInputRef = useRef<HTMLInputElement>(null);
@@ -530,6 +538,81 @@ export default function Profile() {
 
         {/* Public Profile / Share card */}
         <PublicProfileCard athlete={athlete} />
+
+        {/* Connections */}
+        <div className="rounded-2xl bg-card border border-border overflow-hidden card-glow animate-fade-up delay-25">
+          <div className="px-5 py-4 border-b border-border flex items-center gap-3">
+            <Users size={15} className="text-primary flex-shrink-0" />
+            <div className="flex-1 min-w-0">
+              <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">Social</p>
+              <h2 className="font-display font-bold text-lg text-foreground tracking-wide leading-tight">
+                Connections
+              </h2>
+            </div>
+            {incoming.length > 0 && (
+              <button
+                onClick={() => navigate("/friends")}
+                className="flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase px-2.5 py-1.5 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
+              >
+                {incoming.length} Request{incoming.length !== 1 ? "s" : ""}
+              </button>
+            )}
+          </div>
+
+          <div className="p-5 space-y-4">
+            {/* Stats row */}
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                onClick={() => navigate("/friends")}
+                className="flex flex-col items-center gap-1 p-4 rounded-xl bg-surface border border-border hover:border-primary/30 hover:bg-primary/5 transition-all"
+              >
+                <span className="font-display font-bold text-2xl text-foreground tracking-wide">
+                  {following.length}
+                </span>
+                <span className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground flex items-center gap-1">
+                  <UserCheck size={11} />
+                  Following
+                </span>
+              </button>
+              <button
+                onClick={() => navigate("/friends")}
+                className="flex flex-col items-center gap-1 p-4 rounded-xl bg-surface border border-border hover:border-primary/30 hover:bg-primary/5 transition-all"
+              >
+                <span className="font-display font-bold text-2xl text-foreground tracking-wide">
+                  {followers.length}
+                </span>
+                <span className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground flex items-center gap-1">
+                  <Users size={11} />
+                  Followers
+                </span>
+              </button>
+            </div>
+
+            {/* CTAs */}
+            <div className="space-y-2">
+              <button
+                onClick={() => navigate("/friends")}
+                className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
+              >
+                <span className="flex items-center gap-2 text-sm font-semibold">
+                  <Search size={15} />
+                  Find Athletes
+                </span>
+                <ChevronRight size={16} />
+              </button>
+              <button
+                onClick={() => navigate("/friends")}
+                className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-surface border border-border text-foreground hover:border-primary/30 hover:bg-primary/5 transition-all"
+              >
+                <span className="flex items-center gap-2 text-sm font-semibold">
+                  <Users size={15} />
+                  View All Connections
+                </span>
+                <ChevronRight size={16} />
+              </button>
+            </div>
+          </div>
+        </div>
 
         {/* Verification Status */}
         {athlete && (

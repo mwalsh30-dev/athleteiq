@@ -122,9 +122,9 @@ export default function Rankings() {
               ? (row.athleteIQ != null ? String(row.athleteIQ) : "—")
               : formatValue(metricKey, (row as unknown as Record<string, number | null>)[metricKey]);
 
-            // username is available on "me" rows via the athlete data
+            // All athletes with a public username have a clickable profile
             const username = (row as unknown as Record<string, unknown>).username as string | undefined;
-            const isClickable = isMe && !!username;
+            const isClickable = !!username;
 
             return (
               <div
@@ -200,7 +200,7 @@ export default function Rankings() {
       )}
 
       <p className="text-[9px] font-mono text-muted-foreground/50 text-center pb-2">
-        Demo rankings use placeholder data · Verified results marked with shield
+        Tap any athlete to view their full profile · Verified results marked with shield
       </p>
     </div>
   );
