@@ -1,0 +1,143 @@
+Build a social/community system for AthleteIQ centered around athlete performance, rankings, and public profiles.
+
+GOAL:
+Turn AthleteIQ into a competitive athlete network while keeping the experience clean, performance-focused, and recruiting-oriented.
+
+CORE FEATURES:
+
+1. Public vs Private Profiles
+   Add profile privacy settings:
+
+- Public
+- Friends Only
+- Private
+
+Public profiles should allow:
+
+- athlete stats
+- rankings
+- verified badges
+- trend charts
+- PR history
+- profile photo
+- school/position/grad class visibility
+
+Private profiles:
+
+- only visible to approved friends/followers
+
+2. Friend / Follow System
+   Create:
+
+- follow athlete
+- friend requests
+- remove friend
+- followers/following lists
+
+Allow athletes to:
+
+- compare stats
+- track friends’ improvements
+- view teammates
+
+3. Athlete Feed
+   Create a clean activity feed.
+
+Examples:
+
+- Nate Walsh hit a new 40 PR: 4.59
+- Jake Smith improved vertical +2.5"
+- Mason Lee earned Verified Athlete status
+
+Feed should show:
+
+- PRs
+- new verified uploads
+- ranking changes
+- athlete milestones
+
+IMPORTANT:
+Keep the feed clean and sports-focused.
+Do NOT make this feel like generic social media.
+
+4. Team / School Rankings
+   Use the schools database to allow:
+
+- school leaderboards
+- teammate rankings
+- fastest player at school
+- highest AthleteIQ at school
+
+Examples:
+Top RBs at Wyoming Seminary
+Fastest 2029 athletes at Crestwood
+
+5. Public Athlete Pages
+   Create public athlete URLs:
+
+- /athlete/:username
+
+Display:
+
+- profile
+- verified status
+- rankings
+- trend charts
+- personal records
+- recent activity
+
+6. Profile Sharing
+   Add:
+
+- share athlete profile
+- share PR graphics
+- share rankings
+- social-ready recruiting cards
+
+7. Privacy Controls
+   Athletes can control visibility of:
+
+- full profile
+- specific metrics
+- school visibility
+- rankings visibility
+- activity feed
+
+8. Notifications
+   Add notifications for:
+
+- friend requests
+- new followers
+- ranking movement
+- verified badge approvals
+- PR achievements
+
+9. Database Architecture
+   Create Supabase tables for:
+
+- friendships
+- follows
+- activity_feed
+- privacy_settings
+- notifications
+
+10. UI Requirements
+    Maintain current AthleteIQ style:
+
+- dark neon sports aesthetic
+- premium recruiting feel
+- mobile-first responsive design
+
+Do NOT make this look like TikTok or Instagram.
+
+Design inspiration:
+
+- Hudl
+- Strava
+- 247Sports
+- Nike Training Club
+
+IMPORTANT:
+The app should feel like:
+"a verified athlete performance network"
+NOT a generic social media app.
