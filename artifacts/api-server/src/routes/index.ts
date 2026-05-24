@@ -8,6 +8,7 @@ import rankingsRouter from "./rankings";
 import dashboardRouter from "./dashboard";
 import uploadsRouter from "./uploads";
 import adminRouter from "./admin";
+import followsRouter from "./follows";
 
 const router: IRouter = Router();
 
@@ -24,5 +25,6 @@ router.use(rankingsRouter);
 router.use(dashboardRouter);
 router.use(uploadsRouter);
 router.use(adminRouter);
+router.use(followsRouter);
 
 export default router;

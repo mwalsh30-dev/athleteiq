@@ -251,7 +251,76 @@ export interface PublicProfile {
   sessionCount: number;
   /** @nullable */
   latestSessionDate?: string | null;
+  athleteId?: number;
+  friendCount?: number;
   personalBests?: PublicProfilePersonalBests;
+}
+
+export type FollowStatusStatus = typeof FollowStatusStatus[keyof typeof FollowStatusStatus];
+
+
+export const FollowStatusStatus = {
+  none: 'none',
+  pending_sent: 'pending_sent',
+  pending_received: 'pending_received',
+  friends: 'friends',
+} as const;
+
+export interface FollowStatus {
+  status: FollowStatusStatus;
+  /** @nullable */
+  followId?: number | null;
+}
+
+export type FollowEntryVerificationTier = typeof FollowEntryVerificationTier[keyof typeof FollowEntryVerificationTier];
+
+
+export const FollowEntryVerificationTier = {
+  self_reported: 'self_reported',
+  photo_verified: 'photo_verified',
+  performance_pending: 'performance_pending',
+  verified_athlete: 'verified_athlete',
+  elite_verified: 'elite_verified',
+} as const;
+
+export type FollowEntryStatus = typeof FollowEntryStatus[keyof typeof FollowEntryStatus];
+
+
+export const FollowEntryStatus = {
+  pending_sent: 'pending_sent',
+  pending_received: 'pending_received',
+  friends: 'friends',
+} as const;
+
+export interface FollowEntry {
+  athleteId: number;
+  name: string;
+  /** @nullable */
+  username?: string | null;
+  /** @nullable */
+  school?: string | null;
+  /** @nullable */
+  position?: string | null;
+  /** @nullable */
+  gradClass?: string | null;
+  /** @nullable */
+  profilePhotoUrl?: string | null;
+  verificationTier: FollowEntryVerificationTier;
+  status: FollowEntryStatus;
+}
+
+export type CompareResultMyBests = {[key: string]: number};
+
+export type CompareResultTheirBests = {[key: string]: number};
+
+export interface CompareResult {
+  myBests: CompareResultMyBests;
+  theirBests: CompareResultTheirBests;
+  theirName: string;
+  /** @nullable */
+  myAthleteIQ?: number | null;
+  /** @nullable */
+  theirAthleteIQ?: number | null;
 }
 
 export interface ErrorResponse {

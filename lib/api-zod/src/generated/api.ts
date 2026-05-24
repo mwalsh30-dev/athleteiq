@@ -293,7 +293,145 @@ export const GetPublicProfileResponse = zod.object({
   "tier": zod.string().nullish(),
   "sessionCount": zod.number(),
   "latestSessionDate": zod.string().nullish(),
+  "athleteId": zod.number().optional(),
+  "friendCount": zod.number().optional(),
   "personalBests": zod.record(zod.string(), zod.number()).optional()
+})
+
+
+/**
+ * @summary List mutual friends (accepted connections)
+ */
+export const GetFollowFriendsResponseItem = zod.object({
+  "athleteId": zod.number(),
+  "name": zod.string(),
+  "username": zod.string().nullish(),
+  "school": zod.string().nullish(),
+  "position": zod.string().nullish(),
+  "gradClass": zod.string().nullish(),
+  "profilePhotoUrl": zod.string().nullish(),
+  "verificationTier": zod.enum(['self_reported', 'photo_verified', 'performance_pending', 'verified_athlete', 'elite_verified']),
+  "status": zod.enum(['pending_sent', 'pending_received', 'friends'])
+})
+export const GetFollowFriendsResponse = zod.array(GetFollowFriendsResponseItem)
+
+
+/**
+ * @summary List incoming pending friend requests
+ */
+export const GetFollowIncomingResponseItem = zod.object({
+  "athleteId": zod.number(),
+  "name": zod.string(),
+  "username": zod.string().nullish(),
+  "school": zod.string().nullish(),
+  "position": zod.string().nullish(),
+  "gradClass": zod.string().nullish(),
+  "profilePhotoUrl": zod.string().nullish(),
+  "verificationTier": zod.enum(['self_reported', 'photo_verified', 'performance_pending', 'verified_athlete', 'elite_verified']),
+  "status": zod.enum(['pending_sent', 'pending_received', 'friends'])
+})
+export const GetFollowIncomingResponse = zod.array(GetFollowIncomingResponseItem)
+
+
+/**
+ * @summary List athletes I follow (sent requests to)
+ */
+export const GetFollowFollowingResponseItem = zod.object({
+  "athleteId": zod.number(),
+  "name": zod.string(),
+  "username": zod.string().nullish(),
+  "school": zod.string().nullish(),
+  "position": zod.string().nullish(),
+  "gradClass": zod.string().nullish(),
+  "profilePhotoUrl": zod.string().nullish(),
+  "verificationTier": zod.enum(['self_reported', 'photo_verified', 'performance_pending', 'verified_athlete', 'elite_verified']),
+  "status": zod.enum(['pending_sent', 'pending_received', 'friends'])
+})
+export const GetFollowFollowingResponse = zod.array(GetFollowFollowingResponseItem)
+
+
+/**
+ * @summary List my followers (accepted)
+ */
+export const GetFollowFollowersResponseItem = zod.object({
+  "athleteId": zod.number(),
+  "name": zod.string(),
+  "username": zod.string().nullish(),
+  "school": zod.string().nullish(),
+  "position": zod.string().nullish(),
+  "gradClass": zod.string().nullish(),
+  "profilePhotoUrl": zod.string().nullish(),
+  "verificationTier": zod.enum(['self_reported', 'photo_verified', 'performance_pending', 'verified_athlete', 'elite_verified']),
+  "status": zod.enum(['pending_sent', 'pending_received', 'friends'])
+})
+export const GetFollowFollowersResponse = zod.array(GetFollowFollowersResponseItem)
+
+
+/**
+ * @summary Get follow/friend status with a specific athlete
+ */
+export const GetFollowStatusParams = zod.object({
+  "athleteId": zod.coerce.number()
+})
+
+export const GetFollowStatusResponse = zod.object({
+  "status": zod.enum(['none', 'pending_sent', 'pending_received', 'friends']),
+  "followId": zod.number().nullish()
+})
+
+
+/**
+ * @summary Compare personal bests with a friend
+ */
+export const GetFollowCompareParams = zod.object({
+  "athleteId": zod.coerce.number()
+})
+
+export const GetFollowCompareResponse = zod.object({
+  "myBests": zod.record(zod.string(), zod.number()),
+  "theirBests": zod.record(zod.string(), zod.number()),
+  "theirName": zod.string(),
+  "myAthleteIQ": zod.number().nullish(),
+  "theirAthleteIQ": zod.number().nullish()
+})
+
+
+/**
+ * @summary Send a friend request (or auto-accept if they already sent one)
+ */
+export const SendFollowRequestParams = zod.object({
+  "athleteId": zod.coerce.number()
+})
+
+export const SendFollowRequestResponse = zod.object({
+  "status": zod.enum(['none', 'pending_sent', 'pending_received', 'friends']),
+  "followId": zod.number().nullish()
+})
+
+
+/**
+ * @summary Remove friend, cancel sent request, or decline incoming request
+ */
+export const RemoveFollowParams = zod.object({
+  "athleteId": zod.coerce.number()
+})
+
+export const RemoveFollowResponse = zod.object({
+  "status": zod.enum(['none', 'pending_sent', 'pending_received', 'friends']),
+  "followId": zod.number().nullish()
+})
+
+
+/**
+ * @summary Accept an incoming friend request
+ */
+export const AcceptFollowRequestParams = zod.object({
+  "athleteId": zod.coerce.number()
+})
+
+export const AcceptFollowRequestResponse = zod.object({
+  "status": zod.enum(['none', 'pending_sent', 'pending_received', 'friends']),
+  "followId": zod.number().nullish()
 })
 
 

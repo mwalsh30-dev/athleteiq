@@ -23,11 +23,14 @@ import type {
   Athlete,
   AthleteInput,
   AthleteUpload,
+  CompareResult,
   CreateUploadInput,
   CreateUploadResponse,
   DashboardSummary,
   DeleteResult,
   ErrorResponse,
+  FollowEntry,
+  FollowStatus,
   HealthStatus,
   PublicProfile,
   RankingEntry,
@@ -945,6 +948,678 @@ export function useGetPublicProfile<TData = Awaited<ReturnType<typeof getPublicP
 
 
 
+
+export const getGetFollowFriendsUrl = () => {
+
+
+
+
+  return `/api/follows/friends`
+}
+
+/**
+ * @summary List mutual friends (accepted connections)
+ */
+export const getFollowFriends = async ( options?: RequestInit): Promise<FollowEntry[]> => {
+
+  return customFetch<FollowEntry[]>(getGetFollowFriendsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetFollowFriendsQueryKey = () => {
+    return [
+    `/api/follows/friends`
+    ] as const;
+    }
+
+
+export const getGetFollowFriendsQueryOptions = <TData = Awaited<ReturnType<typeof getFollowFriends>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getFollowFriends>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetFollowFriendsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getFollowFriends>>> = ({ signal }) => getFollowFriends({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getFollowFriends>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetFollowFriendsQueryResult = NonNullable<Awaited<ReturnType<typeof getFollowFriends>>>
+export type GetFollowFriendsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List mutual friends (accepted connections)
+ */
+
+export function useGetFollowFriends<TData = Awaited<ReturnType<typeof getFollowFriends>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getFollowFriends>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetFollowFriendsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetFollowIncomingUrl = () => {
+
+
+
+
+  return `/api/follows/incoming`
+}
+
+/**
+ * @summary List incoming pending friend requests
+ */
+export const getFollowIncoming = async ( options?: RequestInit): Promise<FollowEntry[]> => {
+
+  return customFetch<FollowEntry[]>(getGetFollowIncomingUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetFollowIncomingQueryKey = () => {
+    return [
+    `/api/follows/incoming`
+    ] as const;
+    }
+
+
+export const getGetFollowIncomingQueryOptions = <TData = Awaited<ReturnType<typeof getFollowIncoming>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getFollowIncoming>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetFollowIncomingQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getFollowIncoming>>> = ({ signal }) => getFollowIncoming({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getFollowIncoming>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetFollowIncomingQueryResult = NonNullable<Awaited<ReturnType<typeof getFollowIncoming>>>
+export type GetFollowIncomingQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List incoming pending friend requests
+ */
+
+export function useGetFollowIncoming<TData = Awaited<ReturnType<typeof getFollowIncoming>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getFollowIncoming>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetFollowIncomingQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetFollowFollowingUrl = () => {
+
+
+
+
+  return `/api/follows/following`
+}
+
+/**
+ * @summary List athletes I follow (sent requests to)
+ */
+export const getFollowFollowing = async ( options?: RequestInit): Promise<FollowEntry[]> => {
+
+  return customFetch<FollowEntry[]>(getGetFollowFollowingUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetFollowFollowingQueryKey = () => {
+    return [
+    `/api/follows/following`
+    ] as const;
+    }
+
+
+export const getGetFollowFollowingQueryOptions = <TData = Awaited<ReturnType<typeof getFollowFollowing>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getFollowFollowing>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetFollowFollowingQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getFollowFollowing>>> = ({ signal }) => getFollowFollowing({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getFollowFollowing>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetFollowFollowingQueryResult = NonNullable<Awaited<ReturnType<typeof getFollowFollowing>>>
+export type GetFollowFollowingQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List athletes I follow (sent requests to)
+ */
+
+export function useGetFollowFollowing<TData = Awaited<ReturnType<typeof getFollowFollowing>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getFollowFollowing>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetFollowFollowingQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetFollowFollowersUrl = () => {
+
+
+
+
+  return `/api/follows/followers`
+}
+
+/**
+ * @summary List my followers (accepted)
+ */
+export const getFollowFollowers = async ( options?: RequestInit): Promise<FollowEntry[]> => {
+
+  return customFetch<FollowEntry[]>(getGetFollowFollowersUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetFollowFollowersQueryKey = () => {
+    return [
+    `/api/follows/followers`
+    ] as const;
+    }
+
+
+export const getGetFollowFollowersQueryOptions = <TData = Awaited<ReturnType<typeof getFollowFollowers>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getFollowFollowers>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetFollowFollowersQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getFollowFollowers>>> = ({ signal }) => getFollowFollowers({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getFollowFollowers>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetFollowFollowersQueryResult = NonNullable<Awaited<ReturnType<typeof getFollowFollowers>>>
+export type GetFollowFollowersQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List my followers (accepted)
+ */
+
+export function useGetFollowFollowers<TData = Awaited<ReturnType<typeof getFollowFollowers>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getFollowFollowers>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetFollowFollowersQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetFollowStatusUrl = (athleteId: number,) => {
+
+
+
+
+  return `/api/follows/status/${athleteId}`
+}
+
+/**
+ * @summary Get follow/friend status with a specific athlete
+ */
+export const getFollowStatus = async (athleteId: number, options?: RequestInit): Promise<FollowStatus> => {
+
+  return customFetch<FollowStatus>(getGetFollowStatusUrl(athleteId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetFollowStatusQueryKey = (athleteId: number,) => {
+    return [
+    `/api/follows/status/${athleteId}`
+    ] as const;
+    }
+
+
+export const getGetFollowStatusQueryOptions = <TData = Awaited<ReturnType<typeof getFollowStatus>>, TError = ErrorType<unknown>>(athleteId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getFollowStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetFollowStatusQueryKey(athleteId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getFollowStatus>>> = ({ signal }) => getFollowStatus(athleteId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(athleteId), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getFollowStatus>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetFollowStatusQueryResult = NonNullable<Awaited<ReturnType<typeof getFollowStatus>>>
+export type GetFollowStatusQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get follow/friend status with a specific athlete
+ */
+
+export function useGetFollowStatus<TData = Awaited<ReturnType<typeof getFollowStatus>>, TError = ErrorType<unknown>>(
+ athleteId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getFollowStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetFollowStatusQueryOptions(athleteId,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetFollowCompareUrl = (athleteId: number,) => {
+
+
+
+
+  return `/api/follows/compare/${athleteId}`
+}
+
+/**
+ * @summary Compare personal bests with a friend
+ */
+export const getFollowCompare = async (athleteId: number, options?: RequestInit): Promise<CompareResult> => {
+
+  return customFetch<CompareResult>(getGetFollowCompareUrl(athleteId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetFollowCompareQueryKey = (athleteId: number,) => {
+    return [
+    `/api/follows/compare/${athleteId}`
+    ] as const;
+    }
+
+
+export const getGetFollowCompareQueryOptions = <TData = Awaited<ReturnType<typeof getFollowCompare>>, TError = ErrorType<ErrorResponse>>(athleteId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getFollowCompare>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetFollowCompareQueryKey(athleteId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getFollowCompare>>> = ({ signal }) => getFollowCompare(athleteId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(athleteId), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getFollowCompare>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetFollowCompareQueryResult = NonNullable<Awaited<ReturnType<typeof getFollowCompare>>>
+export type GetFollowCompareQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Compare personal bests with a friend
+ */
+
+export function useGetFollowCompare<TData = Awaited<ReturnType<typeof getFollowCompare>>, TError = ErrorType<ErrorResponse>>(
+ athleteId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getFollowCompare>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetFollowCompareQueryOptions(athleteId,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getSendFollowRequestUrl = (athleteId: number,) => {
+
+
+
+
+  return `/api/follows/${athleteId}`
+}
+
+/**
+ * @summary Send a friend request (or auto-accept if they already sent one)
+ */
+export const sendFollowRequest = async (athleteId: number, options?: RequestInit): Promise<FollowStatus> => {
+
+  return customFetch<FollowStatus>(getSendFollowRequestUrl(athleteId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getSendFollowRequestMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendFollowRequest>>, TError,{athleteId: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof sendFollowRequest>>, TError,{athleteId: number}, TContext> => {
+
+const mutationKey = ['sendFollowRequest'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof sendFollowRequest>>, {athleteId: number}> = (props) => {
+          const {athleteId} = props ?? {};
+
+          return  sendFollowRequest(athleteId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SendFollowRequestMutationResult = NonNullable<Awaited<ReturnType<typeof sendFollowRequest>>>
+
+    export type SendFollowRequestMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Send a friend request (or auto-accept if they already sent one)
+ */
+export const useSendFollowRequest = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendFollowRequest>>, TError,{athleteId: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof sendFollowRequest>>,
+        TError,
+        {athleteId: number},
+        TContext
+      > => {
+      return useMutation(getSendFollowRequestMutationOptions(options));
+    }
+
+export const getRemoveFollowUrl = (athleteId: number,) => {
+
+
+
+
+  return `/api/follows/${athleteId}`
+}
+
+/**
+ * @summary Remove friend, cancel sent request, or decline incoming request
+ */
+export const removeFollow = async (athleteId: number, options?: RequestInit): Promise<FollowStatus> => {
+
+  return customFetch<FollowStatus>(getRemoveFollowUrl(athleteId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getRemoveFollowMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeFollow>>, TError,{athleteId: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof removeFollow>>, TError,{athleteId: number}, TContext> => {
+
+const mutationKey = ['removeFollow'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof removeFollow>>, {athleteId: number}> = (props) => {
+          const {athleteId} = props ?? {};
+
+          return  removeFollow(athleteId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RemoveFollowMutationResult = NonNullable<Awaited<ReturnType<typeof removeFollow>>>
+
+    export type RemoveFollowMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Remove friend, cancel sent request, or decline incoming request
+ */
+export const useRemoveFollow = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeFollow>>, TError,{athleteId: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof removeFollow>>,
+        TError,
+        {athleteId: number},
+        TContext
+      > => {
+      return useMutation(getRemoveFollowMutationOptions(options));
+    }
+
+export const getAcceptFollowRequestUrl = (athleteId: number,) => {
+
+
+
+
+  return `/api/follows/${athleteId}/accept`
+}
+
+/**
+ * @summary Accept an incoming friend request
+ */
+export const acceptFollowRequest = async (athleteId: number, options?: RequestInit): Promise<FollowStatus> => {
+
+  return customFetch<FollowStatus>(getAcceptFollowRequestUrl(athleteId),
+  {
+    ...options,
+    method: 'PUT'
+
+
+  }
+);}
+
+
+
+
+export const getAcceptFollowRequestMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof acceptFollowRequest>>, TError,{athleteId: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof acceptFollowRequest>>, TError,{athleteId: number}, TContext> => {
+
+const mutationKey = ['acceptFollowRequest'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof acceptFollowRequest>>, {athleteId: number}> = (props) => {
+          const {athleteId} = props ?? {};
+
+          return  acceptFollowRequest(athleteId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AcceptFollowRequestMutationResult = NonNullable<Awaited<ReturnType<typeof acceptFollowRequest>>>
+
+    export type AcceptFollowRequestMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Accept an incoming friend request
+ */
+export const useAcceptFollowRequest = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof acceptFollowRequest>>, TError,{athleteId: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof acceptFollowRequest>>,
+        TError,
+        {athleteId: number},
+        TContext
+      > => {
+      return useMutation(getAcceptFollowRequestMutationOptions(options));
+    }
 
 export const getDeleteUploadUrl = (id: number,) => {
 

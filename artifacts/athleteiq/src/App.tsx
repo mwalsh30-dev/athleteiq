@@ -14,6 +14,7 @@ import AuthPage from "@/pages/AuthPage";
 import ProfileSetup from "@/pages/ProfileSetup";
 import AdminDashboard from "@/pages/AdminDashboard";
 import EmailVerified from "@/pages/EmailVerified";
+import Friends from "@/pages/Friends";
 import NotFound from "@/pages/not-found";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { useGetAthlete } from "@workspace/api-client-react";
@@ -95,6 +96,7 @@ function AppLayout({ signOut }: { signOut: () => Promise<void> }) {
             <Route path="/rankings" component={Rankings} />
             <Route path="/report" component={Report} />
             <Route path="/profile" component={Profile} />
+            <Route path="/friends" component={Friends} />
             <Route path="/athlete/:username" component={PublicProfile} />
             <Route component={NotFound} />
           </Switch>

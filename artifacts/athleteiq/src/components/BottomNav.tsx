@@ -1,10 +1,11 @@
 import { useLocation } from "wouter";
-import { LayoutDashboard, ClipboardList, Trophy, FileText, User } from "lucide-react";
+import { LayoutDashboard, ClipboardList, Trophy, FileText, User, Users } from "lucide-react";
 
 const NAV_ITEMS = [
-  { path: "/", label: "Dashboard", icon: LayoutDashboard },
+  { path: "/", label: "Home", icon: LayoutDashboard },
   { path: "/log", label: "Log", icon: ClipboardList },
   { path: "/rankings", label: "Rankings", icon: Trophy },
+  { path: "/friends", label: "Friends", icon: Users },
   { path: "/report", label: "Report", icon: FileText },
   { path: "/profile", label: "Profile", icon: User },
 ];

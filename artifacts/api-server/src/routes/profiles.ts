@@ -6,8 +6,8 @@
  */
 
 import { Router } from "express";
-import { eq, desc } from "drizzle-orm";
-import { db, athletesTable, sessionsTable, uploadsTable } from "@workspace/db";
+import { eq, desc, and, or } from "drizzle-orm";
+import { db, athletesTable, sessionsTable, uploadsTable, followsTable } from "@workspace/db";
 import { computeVerificationTier } from "../lib/verification";
 import { computeAthleteIQ, getTierLabel } from "../lib/scoring";
 
@@ -80,7 +80,22 @@ router.get("/athletes/:username", async (req, res) => {
   // Latest session date
   const latestSession = sessions[0];
 
+  // Friend count — accepted connections on either side
+  const friendRows = await db
+    .select({ id: followsTable.id })
+    .from(followsTable)
+    .where(
+      and(
+        or(
+          eq(followsTable.requesterId, athlete.id),
+          eq(followsTable.addresseeId, athlete.id),
+        ),
+        eq(followsTable.status, "accepted"),
+      ),
+    );
+
   return res.json({
+    athleteId: athlete.id,
     username: athlete.username,
     name: athlete.name,
     school: athlete.school ?? null,
@@ -96,6 +111,7 @@ router.get("/athletes/:username", async (req, res) => {
     sessionCount: sessions.length,
     latestSessionDate: latestSession?.sessionDate ?? null,
     personalBests: bests,
+    friendCount: friendRows.length,
   });
 });
 

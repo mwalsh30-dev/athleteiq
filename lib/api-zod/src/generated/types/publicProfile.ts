@@ -32,5 +32,7 @@ export interface PublicProfile {
   sessionCount: number;
   /** @nullable */
   latestSessionDate?: string | null;
+  athleteId?: number;
+  friendCount?: number;
   personalBests?: PublicProfilePersonalBests;
 }

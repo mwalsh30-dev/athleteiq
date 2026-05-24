@@ -20,6 +20,8 @@ tags:
     description: Dashboard summary operations
   - name: uploads
     description: Athlete upload operations
+  - name: follows
+    description: Friend and follow operations
 paths:
   /healthz:
     get:
@@ -241,6 +243,177 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
           description: Athlete not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /follows/friends:
+    get:
+      operationId: getFollowFriends
+      tags: [follows]
+      summary: List mutual friends (accepted connections)
+      responses:
+        "200":
+          description: List of friends
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FollowEntry"
+
+  /follows/incoming:
+    get:
+      operationId: getFollowIncoming
+      tags: [follows]
+      summary: List incoming pending friend requests
+      responses:
+        "200":
+          description: Pending requests sent to me
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FollowEntry"
+
+  /follows/following:
+    get:
+      operationId: getFollowFollowing
+      tags: [follows]
+      summary: List athletes I follow (sent requests to)
+      responses:
+        "200":
+          description: Athletes I follow
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FollowEntry"
+
+  /follows/followers:
+    get:
+      operationId: getFollowFollowers
+      tags: [follows]
+      summary: List my followers (accepted)
+      responses:
+        "200":
+          description: My followers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FollowEntry"
+
+  /follows/status/{athleteId}:
+    get:
+      operationId: getFollowStatus
+      tags: [follows]
+      summary: Get follow/friend status with a specific athlete
+      parameters:
+        - name: athleteId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Follow status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FollowStatus"
+
+  /follows/compare/{athleteId}:
+    get:
+      operationId: getFollowCompare
+      tags: [follows]
+      summary: Compare personal bests with a friend
+      parameters:
+        - name: athleteId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Side-by-side personal best comparison
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CompareResult"
+        "403":
+          description: Not friends with this athlete
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /follows/{athleteId}:
+    post:
+      operationId: sendFollowRequest
+      tags: [follows]
+      summary: Send a friend request (or auto-accept if they already sent one)
+      parameters:
+        - name: athleteId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Already friends or request existed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FollowStatus"
+        "201":
+          description: New request created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FollowStatus"
+    delete:
+      operationId: removeFollow
+      tags: [follows]
+      summary: Remove friend, cancel sent request, or decline incoming request
+      parameters:
+        - name: athleteId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Connection removed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FollowStatus"
+
+  /follows/{athleteId}/accept:
+    put:
+      operationId: acceptFollowRequest
+      tags: [follows]
+      summary: Accept an incoming friend request
+      parameters:
+        - name: athleteId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Now friends
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FollowStatus"
+        "404":
+          description: Request not found
           content:
             application/json:
               schema:
@@ -555,10 +728,68 @@ components:
           type: integer
         latestSessionDate:
           type: ["string", "null"]
+        athleteId:
+          type: integer
+        friendCount:
+          type: integer
         personalBests:
           type: object
           additionalProperties:
             type: number
+
+    FollowStatus:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [none, pending_sent, pending_received, friends]
+        followId:
+          type: ["integer", "null"]
+
+    FollowEntry:
+      type: object
+      required: [athleteId, name, status, verificationTier]
+      properties:
+        athleteId:
+          type: integer
+        name:
+          type: string
+        username:
+          type: ["string", "null"]
+        school:
+          type: ["string", "null"]
+        position:
+          type: ["string", "null"]
+        gradClass:
+          type: ["string", "null"]
+        profilePhotoUrl:
+          type: ["string", "null"]
+        verificationTier:
+          type: string
+          enum: [self_reported, photo_verified, performance_pending, verified_athlete, elite_verified]
+        status:
+          type: string
+          enum: [pending_sent, pending_received, friends]
+
+    CompareResult:
+      type: object
+      required: [myBests, theirBests, theirName]
+      properties:
+        myBests:
+          type: object
+          additionalProperties:
+            type: number
+        theirBests:
+          type: object
+          additionalProperties:
+            type: number
+        theirName:
+          type: string
+        myAthleteIQ:
+          type: ["integer", "null"]
+        theirAthleteIQ:
+          type: ["integer", "null"]
 
     ErrorResponse:
       type: object
