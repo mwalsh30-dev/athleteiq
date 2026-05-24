@@ -103,14 +103,13 @@ const CATEGORY_CONFIG = [
 
 type CategoryKey = "speed" | "explosion" | "agility" | "strength";
 
-// ── Tier thresholds ruler ──────────────────────────────────────────────
-// Scores now range 50–100; ticks sit at their absolute score value (= bar %)
-
-const THRESHOLD_TICKS = [
-  { pct: 60, label: "Dev",     color: "text-amber-400/60"  },
-  { pct: 70, label: "Varsity", color: "text-sky-400/60"    },
-  { pct: 80, label: "D1",      color: "text-primary/60"    },
-  { pct: 90, label: "Elite",   color: "text-yellow-400/60" },
+// ── Tier ladder (ascending) used by the legend pills ──────────────────
+const TIER_LADDER = [
+  { label: "Beginner"      },
+  { label: "Developmental" },
+  { label: "Varsity"       },
+  { label: "D1 Prospect"   },
+  { label: "Elite"         },
 ] as const;
 
 // ── Score breakdown card ───────────────────────────────────────────────
@@ -219,29 +218,33 @@ function ScoreBreakdown({
         })}
       </div>
 
-      {/* Threshold ruler */}
-      <div className="relative mx-5 mt-3 mb-1 h-7">
-        {/* Base line */}
-        <div className="absolute inset-x-0 top-0 h-px bg-border/40" />
-        {THRESHOLD_TICKS.map(({ pct, label, color }) => {
-          // Map score threshold 60–90 into the bar's 0–100% space (50→0%, 100→100%)
-          const barPos = ((pct - 50) / 50) * 100;
-          return (
-            <div
-              key={pct}
-              className="absolute flex flex-col items-center"
-              style={{ left: `${barPos}%`, transform: "translateX(-50%)" }}
-            >
-              <div className="w-px h-2 bg-border/60 mb-0.5" />
-              <span className={cn("text-[7px] font-mono font-bold uppercase leading-none", color)}>
-                {label}
+      {/* ── Tier legend pills ── */}
+      <div className="px-5 pt-4 pb-5 border-t border-border/40 mt-2">
+        <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground/40 mb-3">
+          Tier Progression
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {TIER_LADDER.map(({ label: t }) => {
+            const cfg = TIER_CONFIG[t] ?? TIER_CONFIG.Developing;
+            const isActive = tier === t;
+            return (
+              <span
+                key={t}
+                className={cn(
+                  "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-mono font-bold uppercase tracking-wider border transition-all duration-200",
+                  isActive
+                    ? cn(cfg.bg, cfg.border, cfg.color)
+                    : "bg-surface/20 border-border/25 text-muted-foreground/25",
+                )}
+              >
+                {isActive && (
+                  <span className="w-1.5 h-1.5 rounded-full bg-current flex-shrink-0" />
+                )}
+                {t}
               </span>
-              <span className="text-[6px] font-mono text-muted-foreground/30 leading-none mt-0.5">
-                {pct}+
-              </span>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
       </div>
 
       {/* Next-tier progress strip */}
