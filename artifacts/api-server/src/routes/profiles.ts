@@ -14,8 +14,11 @@ import { computeAthleteIQ, getTierLabel } from "../lib/scoring";
 const router = Router();
 
 // GET /api/athletes/:username
-router.get("/athletes/:username", async (req, res) => {
+router.get("/athletes/:username", async (req, res, next) => {
   const { username } = req.params;
+
+  // "search" is a reserved path handled by the authenticated search route
+  if (username === "search") return next();
 
   if (!username || username.length < 2) {
     return res.status(400).json({ error: "Invalid username" });
