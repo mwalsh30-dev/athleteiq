@@ -22,6 +22,7 @@ import type {
 import type {
   Athlete,
   AthleteInput,
+  AthleteSearchResult,
   AthleteUpload,
   CompareResult,
   CreateUploadInput,
@@ -34,6 +35,7 @@ import type {
   HealthStatus,
   PublicProfile,
   RankingEntry,
+  SearchAthletesParams,
   Session,
   SessionInput
 } from './api.schemas';
@@ -116,6 +118,90 @@ export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, 
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getHealthCheckQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getSearchAthletesUrl = (params: SearchAthletesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/athletes/search?${stringifiedParams}` : `/api/athletes/search`
+}
+
+/**
+ * @summary Search athletes by name, username, or school
+ */
+export const searchAthletes = async (params: SearchAthletesParams, options?: RequestInit): Promise<AthleteSearchResult[]> => {
+
+  return customFetch<AthleteSearchResult[]>(getSearchAthletesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getSearchAthletesQueryKey = (params?: SearchAthletesParams,) => {
+    return [
+    `/api/athletes/search`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getSearchAthletesQueryOptions = <TData = Awaited<ReturnType<typeof searchAthletes>>, TError = ErrorType<ErrorResponse>>(params: SearchAthletesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof searchAthletes>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSearchAthletesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof searchAthletes>>> = ({ signal }) => searchAthletes(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof searchAthletes>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type SearchAthletesQueryResult = NonNullable<Awaited<ReturnType<typeof searchAthletes>>>
+export type SearchAthletesQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Search athletes by name, username, or school
+ */
+
+export function useSearchAthletes<TData = Awaited<ReturnType<typeof searchAthletes>>, TError = ErrorType<ErrorResponse>>(
+ params: SearchAthletesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof searchAthletes>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getSearchAthletesQueryOptions(params,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

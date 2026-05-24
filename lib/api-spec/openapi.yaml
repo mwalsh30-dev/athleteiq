@@ -37,6 +37,34 @@ paths:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
 
+  /athletes/search:
+    get:
+      operationId: searchAthletes
+      tags: [athlete]
+      summary: Search athletes by name, username, or school
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        "200":
+          description: Matching athletes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AthleteSearchResult"
+        "400":
+          description: Missing query
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /athlete:
     get:
       operationId: getAthlete
@@ -790,6 +818,31 @@ components:
           type: ["integer", "null"]
         theirAthleteIQ:
           type: ["integer", "null"]
+
+    AthleteSearchResult:
+      type: object
+      required: [athleteId, name, verificationTier, followStatus]
+      properties:
+        athleteId:
+          type: integer
+        name:
+          type: string
+        username:
+          type: ["string", "null"]
+        school:
+          type: ["string", "null"]
+        position:
+          type: ["string", "null"]
+        gradClass:
+          type: ["string", "null"]
+        profilePhotoUrl:
+          type: ["string", "null"]
+        verificationTier:
+          type: string
+          enum: [self_reported, photo_verified, performance_pending, verified_athlete, elite_verified]
+        followStatus:
+          type: string
+          enum: [none, pending_sent, pending_received, friends]
 
     ErrorResponse:
       type: object

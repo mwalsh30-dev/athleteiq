@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useDeferredValue } from "react";
 import { Link } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -8,18 +8,21 @@ import {
   useGetFollowFollowers,
   useAcceptFollowRequest,
   useRemoveFollow,
+  useSendFollowRequest,
+  useSearchAthletes,
+  getSearchAthletesQueryKey,
   getGetFollowFriendsQueryKey,
   getGetFollowIncomingQueryKey,
   getGetFollowFollowingQueryKey,
   getGetFollowFollowersQueryKey,
 } from "@workspace/api-client-react";
-import type { FollowEntry } from "@workspace/api-client-react";
-import { Users, UserPlus, UserCheck, CheckCircle2, X, Clock } from "lucide-react";
+import type { FollowEntry, AthleteSearchResult } from "@workspace/api-client-react";
+import { Users, UserPlus, UserCheck, CheckCircle2, X, Clock, Search } from "lucide-react";
 import VerifiedBadge, { type VerificationTier } from "@/components/VerifiedBadge";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 
-type Tab = "friends" | "requests" | "following" | "followers";
+type Tab = "friends" | "requests" | "following" | "followers" | "search";
 
 // ── Avatar ──────────────────────────────────────────────────────────────
 
@@ -60,7 +63,7 @@ function Avatar({ name, photoUrl }: { name: string; photoUrl?: string | null }) 
   );
 }
 
-// ── Entry card ───────────────────────────────────────────────────────────
+// ── Friend entry card ─────────────────────────────────────────────────
 
 function EntryCard({
   entry,
@@ -122,7 +125,6 @@ function EntryCard({
         </div>
       </div>
 
-      {/* Actions */}
       <div className="flex items-center gap-1.5 flex-shrink-0">
         {tab === "requests" && (
           <>
@@ -171,14 +173,215 @@ function EntryCard({
   );
 }
 
-// ── Empty state ──────────────────────────────────────────────────────────
+// ── Search result card ────────────────────────────────────────────────
+
+function SearchCard({
+  result,
+  onSend,
+  onAccept,
+  onRemove,
+  busy,
+}: {
+  result: AthleteSearchResult;
+  onSend: (id: number) => void;
+  onAccept: (id: number) => void;
+  onRemove: (id: number) => void;
+  busy: boolean;
+}) {
+  const { athleteId, name, username, school, position, verificationTier, followStatus } = result;
+
+  return (
+    <div className="flex items-center gap-3 px-4 py-3 hover:bg-surface/30 transition-colors">
+      {username ? (
+        <Link href={`/athlete/${username}`} className="flex-shrink-0">
+          <Avatar name={name} photoUrl={result.profilePhotoUrl} />
+        </Link>
+      ) : (
+        <Avatar name={name} photoUrl={result.profilePhotoUrl} />
+      )}
+
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-1.5 min-w-0">
+          {username ? (
+            <Link
+              href={`/athlete/${username}`}
+              className="font-semibold text-foreground text-sm hover:text-primary transition-colors truncate"
+            >
+              {name}
+            </Link>
+          ) : (
+            <span className="font-semibold text-foreground text-sm truncate">{name}</span>
+          )}
+          <VerifiedBadge tier={verificationTier as VerificationTier} size="sm" />
+        </div>
+        {username && (
+          <p className="text-[10px] font-mono text-muted-foreground leading-none mb-0.5">
+            @{username}
+          </p>
+        )}
+        <div className="flex flex-wrap items-center gap-1 mt-0.5">
+          {school && (
+            <span className="text-[10px] font-mono text-muted-foreground/70 truncate max-w-[130px]">
+              {school}
+            </span>
+          )}
+          {position && (
+            <span className="text-[9px] font-mono font-bold uppercase px-1.5 py-0.5 bg-surface border border-border rounded text-muted-foreground">
+              {position}
+            </span>
+          )}
+        </div>
+      </div>
+
+      <div className="flex-shrink-0">
+        {followStatus === "none" && (
+          <button
+            onClick={() => onSend(athleteId)}
+            disabled={busy}
+            className="flex items-center gap-1 text-[10px] font-mono font-bold uppercase px-2.5 py-1.5 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50"
+          >
+            <UserPlus size={11} />
+            Add
+          </button>
+        )}
+        {followStatus === "pending_sent" && (
+          <div className="flex items-center gap-1.5">
+            <span className="flex items-center gap-1 text-[10px] font-mono text-muted-foreground/70">
+              <Clock size={11} /> Sent
+            </span>
+            <button
+              onClick={() => onRemove(athleteId)}
+              disabled={busy}
+              className="p-1.5 rounded-lg bg-surface border border-border text-muted-foreground hover:text-red-400 hover:border-red-500/40 hover:bg-red-500/10 transition-colors disabled:opacity-50"
+            >
+              <X size={12} />
+            </button>
+          </div>
+        )}
+        {followStatus === "pending_received" && (
+          <button
+            onClick={() => onAccept(athleteId)}
+            disabled={busy}
+            className="flex items-center gap-1 text-[10px] font-mono font-bold uppercase px-2.5 py-1.5 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50"
+          >
+            <CheckCircle2 size={11} />
+            Accept
+          </button>
+        )}
+        {followStatus === "friends" && (
+          <span className="flex items-center gap-1 text-[10px] font-mono text-primary/80 font-bold uppercase">
+            <UserCheck size={11} />
+            Friends
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ── Search tab ────────────────────────────────────────────────────────
+
+function SearchTab({
+  onSend,
+  onAccept,
+  onRemove,
+  sendBusy,
+  acceptBusy,
+  removeBusy,
+}: {
+  onSend: (id: number) => void;
+  onAccept: (id: number) => void;
+  onRemove: (id: number) => void;
+  sendBusy: boolean;
+  acceptBusy: boolean;
+  removeBusy: boolean;
+}) {
+  const [input, setInput] = useState("");
+  const query = useDeferredValue(input.trim());
+  const enabled = query.length >= 2;
+
+  const { data: results = [], isFetching } = useSearchAthletes(
+    { q: query },
+    { query: { queryKey: getSearchAthletesQueryKey({ q: query }), enabled, staleTime: 15_000 } },
+  );
+
+  return (
+    <div className="flex flex-col gap-3">
+      {/* Search input */}
+      <div className="relative">
+        <Search
+          size={15}
+          className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
+        />
+        <input
+          type="search"
+          placeholder="Name, @username, or school…"
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          autoComplete="off"
+          className="w-full bg-surface border border-border rounded-xl pl-9 pr-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/60 transition-colors"
+        />
+        {isFetching && (
+          <div className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+        )}
+      </div>
+
+      {/* Results */}
+      <div className="rounded-2xl bg-card border border-border overflow-hidden card-glow">
+        {!enabled ? (
+          <div className="flex flex-col items-center gap-2 py-12 px-6 text-center">
+            <div className="w-12 h-12 rounded-full bg-surface border border-border flex items-center justify-center">
+              <Search size={20} className="text-muted-foreground" />
+            </div>
+            <p className="font-semibold text-foreground text-sm">Find athletes</p>
+            <p className="text-xs text-muted-foreground leading-snug">
+              Search by name, @username, or school to discover teammates and competitors.
+            </p>
+          </div>
+        ) : results.length === 0 && !isFetching ? (
+          <div className="flex flex-col items-center gap-2 py-12 px-6 text-center">
+            <p className="font-semibold text-foreground text-sm">No athletes found</p>
+            <p className="text-xs text-muted-foreground">Try a different name or school name.</p>
+          </div>
+        ) : isFetching && results.length === 0 ? (
+          <div className="divide-y divide-border/60">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="flex items-center gap-3 px-4 py-3">
+                <Skeleton className="w-12 h-12 rounded-full flex-shrink-0" />
+                <div className="flex-1 space-y-2">
+                  <Skeleton className="h-3 w-32" />
+                  <Skeleton className="h-2 w-48" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="divide-y divide-border/60">
+            {results.map((r) => (
+              <SearchCard
+                key={r.athleteId}
+                result={r}
+                onSend={onSend}
+                onAccept={onAccept}
+                onRemove={onRemove}
+                busy={sendBusy || acceptBusy || removeBusy}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ── Empty state ───────────────────────────────────────────────────────
 
 function EmptyState({ tab }: { tab: Tab }) {
   const config = {
     friends: {
       Icon: Users,
       title: "No friends yet",
-      desc: "Find athletes on the Rankings page and send a friend request.",
+      desc: "Search for athletes above, or find them on the Rankings page.",
       link: true,
     },
     requests: {
@@ -190,7 +393,7 @@ function EmptyState({ tab }: { tab: Tab }) {
     following: {
       Icon: UserCheck,
       title: "Not following anyone",
-      desc: "Browse the Rankings to discover and follow other athletes.",
+      desc: "Browse the Rankings or use Search to discover other athletes.",
       link: true,
     },
     followers: {
@@ -199,6 +402,7 @@ function EmptyState({ tab }: { tab: Tab }) {
       desc: "As you connect with teammates, they'll appear here.",
       link: false,
     },
+    search: { Icon: Search, title: "", desc: "", link: false },
   } as const;
 
   const { Icon, title, desc, link } = config[tab];
@@ -224,7 +428,7 @@ function EmptyState({ tab }: { tab: Tab }) {
   );
 }
 
-// ── Main page ────────────────────────────────────────────────────────────
+// ── Main page ─────────────────────────────────────────────────────────
 
 export default function Friends() {
   const [activeTab, setActiveTab] = useState<Tab>("friends");
@@ -240,12 +444,16 @@ export default function Friends() {
     queryClient.invalidateQueries({ queryKey: getGetFollowIncomingQueryKey() });
     queryClient.invalidateQueries({ queryKey: getGetFollowFollowingQueryKey() });
     queryClient.invalidateQueries({ queryKey: getGetFollowFollowersQueryKey() });
+    // Also invalidate search so follow-status buttons refresh
+    queryClient.invalidateQueries({ queryKey: ["searchAthletes"] });
   };
 
+  const { mutate: send, isPending: sending } = useSendFollowRequest({
+    mutation: { onSuccess: invalidateAll },
+  });
   const { mutate: accept, isPending: accepting } = useAcceptFollowRequest({
     mutation: { onSuccess: invalidateAll },
   });
-
   const { mutate: remove, isPending: removing } = useRemoveFollow({
     mutation: { onSuccess: invalidateAll },
   });
@@ -259,7 +467,7 @@ export default function Friends() {
     { id: "followers", label: "Followers", data: followers, loading: loadingFollowers },
   ];
 
-  const active = TABS.find((t) => t.id === activeTab)!;
+  const active = TABS.find((t) => t.id === activeTab);
 
   return (
     <div className="px-4 py-5 space-y-4 animate-fade-up">
@@ -283,68 +491,95 @@ export default function Friends() {
         )}
       </div>
 
-      {/* Tab bar */}
-      <div className="flex bg-surface rounded-xl border border-border p-1 gap-1">
-        {TABS.map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className={cn(
-              "relative flex-1 text-[9px] font-mono font-bold uppercase tracking-wider py-2 rounded-lg transition-all duration-200",
-              activeTab === tab.id
-                ? "bg-primary text-primary-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {tab.label}
-            {tab.id === "requests" && incoming.length > 0 && (
-              <span
-                className={cn(
-                  "absolute -top-1 -right-1 w-4 h-4 rounded-full text-[8px] font-bold flex items-center justify-center",
-                  activeTab === "requests"
-                    ? "bg-background text-primary"
-                    : "bg-primary text-primary-foreground",
-                )}
-              >
-                {incoming.length}
-              </span>
-            )}
-          </button>
-        ))}
+      {/* Tab bar — 5 tabs in two rows to avoid overflow */}
+      <div className="flex flex-col gap-1">
+        {/* Top row: Search prominently first */}
+        <button
+          onClick={() => setActiveTab("search")}
+          className={cn(
+            "w-full flex items-center justify-center gap-2 text-[10px] font-mono font-bold uppercase tracking-wider py-2.5 rounded-xl transition-all duration-200 border",
+            activeTab === "search"
+              ? "bg-primary text-primary-foreground border-primary shadow-sm shadow-primary/20"
+              : "bg-surface border-border text-muted-foreground hover:text-foreground hover:border-primary/30",
+          )}
+        >
+          <Search size={12} />
+          Find Athletes
+        </button>
+        {/* Bottom row: the four list tabs */}
+        <div className="flex bg-surface rounded-xl border border-border p-1 gap-1">
+          {TABS.map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={cn(
+                "relative flex-1 text-[9px] font-mono font-bold uppercase tracking-wider py-2 rounded-lg transition-all duration-200",
+                activeTab === tab.id
+                  ? "bg-primary text-primary-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {tab.label}
+              {tab.id === "requests" && incoming.length > 0 && (
+                <span
+                  className={cn(
+                    "absolute -top-1 -right-1 w-4 h-4 rounded-full text-[8px] font-bold flex items-center justify-center",
+                    activeTab === "requests"
+                      ? "bg-background text-primary"
+                      : "bg-primary text-primary-foreground",
+                  )}
+                >
+                  {incoming.length}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
       </div>
 
-      {/* List */}
-      <div className="rounded-2xl bg-card border border-border overflow-hidden card-glow">
-        {active.loading ? (
-          <div className="divide-y divide-border/60">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="flex items-center gap-3 px-4 py-3">
-                <Skeleton className="w-12 h-12 rounded-full flex-shrink-0" />
-                <div className="flex-1 space-y-2">
-                  <Skeleton className="h-3 w-32" />
-                  <Skeleton className="h-2 w-48" />
+      {/* Content */}
+      {activeTab === "search" ? (
+        <SearchTab
+          onSend={(id) => send({ athleteId: id })}
+          onAccept={(id) => accept({ athleteId: id })}
+          onRemove={(id) => remove({ athleteId: id })}
+          sendBusy={sending}
+          acceptBusy={accepting}
+          removeBusy={removing}
+        />
+      ) : active ? (
+        <div className="rounded-2xl bg-card border border-border overflow-hidden card-glow">
+          {active.loading ? (
+            <div className="divide-y divide-border/60">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="flex items-center gap-3 px-4 py-3">
+                  <Skeleton className="w-12 h-12 rounded-full flex-shrink-0" />
+                  <div className="flex-1 space-y-2">
+                    <Skeleton className="h-3 w-32" />
+                    <Skeleton className="h-2 w-48" />
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
-        ) : active.data.length === 0 ? (
-          <EmptyState tab={activeTab} />
-        ) : (
-          <div className="divide-y divide-border/60">
-            {active.data.map((entry) => (
-              <EntryCard
-                key={entry.athleteId}
-                entry={entry}
-                tab={activeTab}
-                onAccept={(id) => accept({ athleteId: id })}
-                onRemove={(id) => remove({ athleteId: id })}
-                accepting={accepting}
-                removing={removing}
-              />
-            ))}
-          </div>
-        )}
-      </div>
+              ))}
+            </div>
+          ) : active.data.length === 0 ? (
+            <EmptyState tab={activeTab} />
+          ) : (
+            <div className="divide-y divide-border/60">
+              {active.data.map((entry) => (
+                <EntryCard
+                  key={entry.athleteId}
+                  entry={entry}
+                  tab={activeTab}
+                  onAccept={(id) => accept({ athleteId: id })}
+                  onRemove={(id) => remove({ athleteId: id })}
+                  accepting={accepting}
+                  removing={removing}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      ) : null}
     </div>
   );
 }

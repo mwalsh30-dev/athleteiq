@@ -18,6 +18,30 @@ export const HealthCheckResponse = zod.object({
 
 
 /**
+ * @summary Search athletes by name, username, or school
+ */
+
+
+
+export const SearchAthletesQueryParams = zod.object({
+  "q": zod.coerce.string().min(1)
+})
+
+export const SearchAthletesResponseItem = zod.object({
+  "athleteId": zod.number(),
+  "name": zod.string(),
+  "username": zod.string().nullish(),
+  "school": zod.string().nullish(),
+  "position": zod.string().nullish(),
+  "gradClass": zod.string().nullish(),
+  "profilePhotoUrl": zod.string().nullish(),
+  "verificationTier": zod.enum(['self_reported', 'photo_verified', 'performance_pending', 'verified_athlete', 'elite_verified']),
+  "followStatus": zod.enum(['none', 'pending_sent', 'pending_received', 'friends'])
+})
+export const SearchAthletesResponse = zod.array(SearchAthletesResponseItem)
+
+
+/**
  * Returns the athlete profile (creates default if not exists)
  * @summary Get athlete profile
  */

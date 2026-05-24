@@ -1,6 +1,6 @@
 import { Router } from "express";
-import { eq } from "drizzle-orm";
-import { db, athletesTable, sessionsTable, uploadsTable } from "@workspace/db";
+import { eq, ne, or, and, ilike, isNull, inArray } from "drizzle-orm";
+import { db, athletesTable, sessionsTable, uploadsTable, followsTable, type Follow } from "@workspace/db";
 import { GetAthleteResponse, UpdateAthleteBody, UpdateAthleteResponse } from "@workspace/api-zod";
 import { computeVerificationTier } from "../lib/verification";
 
@@ -152,6 +152,98 @@ router.put("/athlete/username", async (req, res) => {
     .where(eq(athletesTable.id, athlete.id));
 
   return res.json({ success: true, username });
+});
+
+// GET /athletes/search?q=... — search athletes by name, username, or school
+router.get("/athletes/search", async (req, res) => {
+  const raw = req.query.q;
+  const q = typeof raw === "string" ? raw.trim() : "";
+  if (!q) {
+    return res.status(400).json({ error: "Query parameter 'q' is required." });
+  }
+
+  const me = await getOrCreateAthlete(req.userId);
+  const pattern = `%${q}%`;
+
+  const results = await db
+    .select()
+    .from(athletesTable)
+    .where(
+      and(
+        ne(athletesTable.id, me.id),
+        or(
+          eq(athletesTable.profileVisibility, "public"),
+          isNull(athletesTable.profileVisibility),
+        ),
+        or(
+          ilike(athletesTable.name, pattern),
+          ilike(athletesTable.username, pattern),
+          ilike(athletesTable.school, pattern),
+        ),
+      ),
+    )
+    .limit(25);
+
+  const athleteIds = results.map((r) => r.id);
+
+  // Batch-fetch follow relationships and uploads
+  const [follows, allUploads] = await Promise.all([
+    athleteIds.length > 0
+      ? db
+          .select()
+          .from(followsTable)
+          .where(
+            or(
+              and(eq(followsTable.requesterId, me.id), inArray(followsTable.addresseeId, athleteIds)),
+              and(eq(followsTable.addresseeId, me.id), inArray(followsTable.requesterId, athleteIds)),
+            ),
+          )
+      : Promise.resolve([] as Follow[]),
+    athleteIds.length > 0
+      ? db
+          .select({ athleteId: uploadsTable.athleteId, type: uploadsTable.type, status: uploadsTable.status })
+          .from(uploadsTable)
+          .where(inArray(uploadsTable.athleteId, athleteIds))
+      : Promise.resolve([] as { athleteId: number; type: string; status: string }[]),
+  ]);
+
+  const uploadsMap: Record<number, { type: string; status: string }[]> = {};
+  for (const u of allUploads) {
+    if (!uploadsMap[u.athleteId]) uploadsMap[u.athleteId] = [];
+    uploadsMap[u.athleteId].push({ type: u.type, status: u.status });
+  }
+
+  const data = results.map((athlete) => {
+    const follow = follows.find(
+      (f) =>
+        (f.requesterId === me.id && f.addresseeId === athlete.id) ||
+        (f.addresseeId === me.id && f.requesterId === athlete.id),
+    );
+    let followStatus: "none" | "pending_sent" | "pending_received" | "friends" = "none";
+    if (follow) {
+      if (follow.status === "accepted") {
+        followStatus = "friends";
+      } else if (follow.requesterId === me.id) {
+        followStatus = "pending_sent";
+      } else {
+        followStatus = "pending_received";
+      }
+    }
+
+    return {
+      athleteId: athlete.id,
+      name: athlete.name,
+      username: athlete.username ?? null,
+      school: athlete.school ?? null,
+      position: athlete.position ?? null,
+      gradClass: athlete.gradClass ?? null,
+      profilePhotoUrl: athlete.profilePhotoUrl ?? null,
+      verificationTier: computeVerificationTier(uploadsMap[athlete.id] ?? []),
+      followStatus,
+    };
+  });
+
+  return res.json(data);
 });
 
 // PUT /athlete/visibility — set profile visibility (public | private)

@@ -9,6 +9,9 @@
 export * from './athlete';
 export * from './athleteInput';
 export * from './athleteProfileVisibility';
+export * from './athleteSearchResult';
+export * from './athleteSearchResultFollowStatus';
+export * from './athleteSearchResultVerificationTier';
 export * from './athleteUpload';
 export * from './athleteVerificationTier';
 export * from './categoryScores';
@@ -33,6 +36,7 @@ export * from './publicProfilePersonalBests';
 export * from './publicProfileVerificationTier';
 export * from './rankingEntry';
 export * from './rankingEntryVerificationTier';
+export * from './searchAthletesParams';
 export * from './session';
 export * from './sessionInput';
 export * from './sessionMetrics';

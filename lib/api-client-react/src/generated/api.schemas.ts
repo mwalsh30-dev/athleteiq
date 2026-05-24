@@ -323,7 +323,52 @@ export interface CompareResult {
   theirAthleteIQ?: number | null;
 }
 
+export type AthleteSearchResultVerificationTier = typeof AthleteSearchResultVerificationTier[keyof typeof AthleteSearchResultVerificationTier];
+
+
+export const AthleteSearchResultVerificationTier = {
+  self_reported: 'self_reported',
+  photo_verified: 'photo_verified',
+  performance_pending: 'performance_pending',
+  verified_athlete: 'verified_athlete',
+  elite_verified: 'elite_verified',
+} as const;
+
+export type AthleteSearchResultFollowStatus = typeof AthleteSearchResultFollowStatus[keyof typeof AthleteSearchResultFollowStatus];
+
+
+export const AthleteSearchResultFollowStatus = {
+  none: 'none',
+  pending_sent: 'pending_sent',
+  pending_received: 'pending_received',
+  friends: 'friends',
+} as const;
+
+export interface AthleteSearchResult {
+  athleteId: number;
+  name: string;
+  /** @nullable */
+  username?: string | null;
+  /** @nullable */
+  school?: string | null;
+  /** @nullable */
+  position?: string | null;
+  /** @nullable */
+  gradClass?: string | null;
+  /** @nullable */
+  profilePhotoUrl?: string | null;
+  verificationTier: AthleteSearchResultVerificationTier;
+  followStatus: AthleteSearchResultFollowStatus;
+}
+
 export interface ErrorResponse {
   error: string;
 }
+
+export type SearchAthletesParams = {
+/**
+ * @minLength 1
+ */
+q: string;
+};
 
