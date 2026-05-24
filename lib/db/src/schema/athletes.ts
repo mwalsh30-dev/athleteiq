@@ -13,6 +13,8 @@ export const athletesTable = pgTable("athletes", {
   age: integer("age"),
   verified: boolean("verified").notNull().default(false),
   profilePhotoUrl: text("profile_photo_url"),
+  username: text("username").unique(),
+  profileVisibility: text("profile_visibility").notNull().default("public"),
 });
 
 export const insertAthleteSchema = createInsertSchema(athletesTable).omit({ id: true });

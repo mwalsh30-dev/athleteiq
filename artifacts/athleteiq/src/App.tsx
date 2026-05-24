@@ -9,6 +9,7 @@ import LogSession from "@/pages/LogSession";
 import Rankings from "@/pages/Rankings";
 import Report from "@/pages/Report";
 import Profile from "@/pages/Profile";
+import PublicProfile from "@/pages/PublicProfile";
 import AuthPage from "@/pages/AuthPage";
 import ProfileSetup from "@/pages/ProfileSetup";
 import AdminDashboard from "@/pages/AdminDashboard";
@@ -94,6 +95,7 @@ function AppLayout({ signOut }: { signOut: () => Promise<void> }) {
             <Route path="/rankings" component={Rankings} />
             <Route path="/report" component={Report} />
             <Route path="/profile" component={Profile} />
+            <Route path="/athlete/:username" component={PublicProfile} />
             <Route component={NotFound} />
           </Switch>
         </div>

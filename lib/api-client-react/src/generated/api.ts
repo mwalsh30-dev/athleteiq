@@ -29,6 +29,7 @@ import type {
   DeleteResult,
   ErrorResponse,
   HealthStatus,
+  PublicProfile,
   RankingEntry,
   Session,
   SessionInput
@@ -866,6 +867,84 @@ export const useCreateUpload = <TError = ErrorType<unknown>,
       > => {
       return useMutation(getCreateUploadMutationOptions(options));
     }
+
+export const getGetPublicProfileUrl = (username: string,) => {
+
+
+
+
+  return `/api/athletes/${username}`
+}
+
+/**
+ * Returns a public athlete profile. No auth required. Returns 404 if not found, 403 if private.
+ * @summary Get public athlete profile by username
+ */
+export const getPublicProfile = async (username: string, options?: RequestInit): Promise<PublicProfile> => {
+
+  return customFetch<PublicProfile>(getGetPublicProfileUrl(username),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPublicProfileQueryKey = (username: string,) => {
+    return [
+    `/api/athletes/${username}`
+    ] as const;
+    }
+
+
+export const getGetPublicProfileQueryOptions = <TData = Awaited<ReturnType<typeof getPublicProfile>>, TError = ErrorType<ErrorResponse>>(username: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPublicProfile>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPublicProfileQueryKey(username);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPublicProfile>>> = ({ signal }) => getPublicProfile(username, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(username), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPublicProfile>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetPublicProfileQueryResult = NonNullable<Awaited<ReturnType<typeof getPublicProfile>>>
+export type GetPublicProfileQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Get public athlete profile by username
+ */
+
+export function useGetPublicProfile<TData = Awaited<ReturnType<typeof getPublicProfile>>, TError = ErrorType<ErrorResponse>>(
+ username: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPublicProfile>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetPublicProfileQueryOptions(username,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
 
 export const getDeleteUploadUrl = (id: number,) => {
 

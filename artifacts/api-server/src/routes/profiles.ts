@@ -1,0 +1,102 @@
+/**
+ * Public athlete profile routes — no auth required.
+ * GET /api/athletes/:username — returns a public profile with personal bests,
+ *   IQ score, session count, and verification tier.
+ * These routes are mounted BEFORE requireAuth in routes/index.ts.
+ */
+
+import { Router } from "express";
+import { eq, desc } from "drizzle-orm";
+import { db, athletesTable, sessionsTable, uploadsTable } from "@workspace/db";
+import { computeVerificationTier } from "../lib/verification";
+import { computeAthleteIQ, getTierLabel } from "../lib/scoring";
+
+const router = Router();
+
+// GET /api/athletes/:username
+router.get("/athletes/:username", async (req, res) => {
+  const { username } = req.params;
+
+  if (!username || username.length < 2) {
+    return res.status(400).json({ error: "Invalid username" });
+  }
+
+  const rows = await db
+    .select()
+    .from(athletesTable)
+    .where(eq(athletesTable.username, username.toLowerCase()))
+    .limit(1);
+
+  if (rows.length === 0) {
+    return res.status(404).json({ error: "Athlete not found" });
+  }
+
+  const athlete = rows[0];
+
+  // Respect privacy setting
+  if (athlete.profileVisibility === "private") {
+    return res.status(403).json({ error: "This profile is private" });
+  }
+
+  // Fetch sessions and uploads in parallel
+  const [sessions, uploads] = await Promise.all([
+    db
+      .select()
+      .from(sessionsTable)
+      .where(eq(sessionsTable.userId, athlete.userId ?? ""))
+      .orderBy(desc(sessionsTable.id)),
+    db
+      .select({ type: uploadsTable.type, status: uploadsTable.status })
+      .from(uploadsTable)
+      .where(eq(uploadsTable.athleteId, athlete.id)),
+  ]);
+
+  const verificationTier = computeVerificationTier(uploads);
+
+  // Compute personal bests across all sessions
+  const SCORED_KEYS = [
+    "forty", "tenYdSplit", "fly10", "fly20",
+    "vertical", "broadJump", "shuttle", "lDrill",
+    "benchPress", "powerClean", "squat", "deadlift",
+    "weight", "height",
+  ] as const;
+  const LOWER_IS_BETTER = new Set(["forty", "tenYdSplit", "fly10", "fly20", "shuttle", "lDrill"]);
+
+  const bests: Record<string, number> = {};
+  for (const key of SCORED_KEYS) {
+    const vals = sessions
+      .map((s) => {
+        const v = (s.metrics as Record<string, number | null> | null)?.[key];
+        return v != null ? Number(v) : null;
+      })
+      .filter((v): v is number => v != null && !isNaN(v));
+    if (vals.length === 0) continue;
+    bests[key] = LOWER_IS_BETTER.has(key) ? Math.min(...vals) : Math.max(...vals);
+  }
+
+  const athleteIQ = computeAthleteIQ(bests, athlete.position);
+  const tier = getTierLabel(athleteIQ);
+
+  // Latest session date
+  const latestSession = sessions[0];
+
+  return res.json({
+    username: athlete.username,
+    name: athlete.name,
+    school: athlete.school ?? null,
+    position: athlete.position ?? null,
+    gradClass: athlete.gradClass ?? null,
+    state: athlete.state ?? null,
+    age: athlete.age ?? null,
+    profilePhotoUrl: athlete.profilePhotoUrl ?? null,
+    verified: athlete.verified,
+    verificationTier,
+    athleteIQ,
+    tier,
+    sessionCount: sessions.length,
+    latestSessionDate: latestSession?.sessionDate ?? null,
+    personalBests: bests,
+  });
+});
+
+export default router;

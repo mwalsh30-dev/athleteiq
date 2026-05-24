@@ -72,6 +72,8 @@ router.get("/athlete", async (req, res) => {
     verified: athlete.verified,
     profilePhotoUrl: athlete.profilePhotoUrl ?? null,
     verificationTier,
+    username: athlete.username ?? null,
+    profileVisibility: athlete.profileVisibility ?? "public",
   });
   if (!parsed.success) {
     return res.status(500).json({ error: "Internal server error" });
@@ -119,6 +121,54 @@ router.put("/athlete", async (req, res) => {
     return res.status(500).json({ error: "Internal server error" });
   }
   return res.json(parsed.data);
+});
+
+// PUT /athlete/username — set or update the athlete's unique username
+router.put("/athlete/username", async (req, res) => {
+  const raw: unknown = req.body?.username;
+  if (typeof raw !== "string") {
+    return res.status(400).json({ error: "username is required." });
+  }
+  const username = raw.trim().toLowerCase();
+  if (!username || username.length < 3 || username.length > 24 || !/^[a-z0-9_]+$/.test(username)) {
+    return res.status(400).json({ error: "Invalid username. Use 3–24 lowercase letters, numbers, or underscores." });
+  }
+
+  const athlete = await getOrCreateAthlete(req.userId);
+
+  const existing = await db
+    .select({ id: athletesTable.id })
+    .from(athletesTable)
+    .where(eq(athletesTable.username, username))
+    .limit(1);
+
+  if (existing.length > 0 && existing[0].id !== athlete.id) {
+    return res.status(409).json({ error: "That username is already taken." });
+  }
+
+  await db
+    .update(athletesTable)
+    .set({ username })
+    .where(eq(athletesTable.id, athlete.id));
+
+  return res.json({ success: true, username });
+});
+
+// PUT /athlete/visibility — set profile visibility (public | private)
+router.put("/athlete/visibility", async (req, res) => {
+  const vis: unknown = req.body?.profileVisibility;
+  if (vis !== "public" && vis !== "private") {
+    return res.status(400).json({ error: "Invalid visibility value. Use 'public' or 'private'." });
+  }
+
+  const athlete = await getOrCreateAthlete(req.userId);
+
+  await db
+    .update(athletesTable)
+    .set({ profileVisibility: vis })
+    .where(eq(athletesTable.id, athlete.id));
+
+  return res.json({ success: true, profileVisibility: vis });
 });
 
 export default router;

@@ -4,6 +4,7 @@ import { METRICS, POSITIONS, GRAD_CLASSES, formatValue } from "@/lib/metrics";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import VerifiedBadge, { VerificationTier } from "@/components/VerifiedBadge";
+import { useLocation } from "wouter";
 
 const RANK_METRICS = [
   { key: "athleteIQ", label: "AthleteIQ" },
@@ -22,6 +23,7 @@ export default function Rankings() {
   const [position, setPosition] = useState("ALL");
   const [gradClass, setGradClass] = useState("ALL");
   const [stateFilter, setStateFilter] = useState("ALL");
+  const [, navigate] = useLocation();
 
   const metric = METRICS.find((m) => m.key === metricKey);
 
@@ -120,17 +122,22 @@ export default function Rankings() {
               ? (row.athleteIQ != null ? String(row.athleteIQ) : "—")
               : formatValue(metricKey, (row as unknown as Record<string, number | null>)[metricKey]);
 
+            // username is available on "me" rows via the athlete data
+            const username = (row as unknown as Record<string, unknown>).username as string | undefined;
+            const isClickable = isMe && !!username;
+
             return (
               <div
                 key={`${row.name}-${idx}`}
                 data-testid={`rank-row-${idx}`}
+                onClick={isClickable ? () => navigate(`/athlete/${username}`) : undefined}
                 className={`rounded-xl border p-4 flex items-center gap-3 transition-all duration-200 animate-fade-up card-glow ${
                   isMe
                     ? "bg-primary/8 border-primary/30 card-glow-primary"
                     : rankStyle
                       ? `${rankStyle.bg}`
                       : "bg-card border-border"
-                }`}
+                } ${isClickable ? "cursor-pointer hover:border-primary/50 active:scale-[0.99]" : ""}`}
                 style={{ animationDelay: `${idx * 35}ms` }}
               >
                 {/* Rank */}

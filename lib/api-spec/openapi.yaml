@@ -214,6 +214,38 @@ paths:
               schema:
                 $ref: "#/components/schemas/CreateUploadResponse"
 
+  /athletes/{username}:
+    get:
+      operationId: getPublicProfile
+      tags: [athlete]
+      summary: Get public athlete profile by username
+      description: Returns a public athlete profile. No auth required. Returns 404 if not found, 403 if private.
+      parameters:
+        - name: username
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Public athlete profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicProfile"
+        "403":
+          description: Profile is private
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Athlete not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /uploads/{id}:
     delete:
       operationId: deleteUpload
@@ -274,6 +306,11 @@ components:
         verificationTier:
           type: string
           enum: [self_reported, photo_verified, performance_pending, verified_athlete, elite_verified]
+        username:
+          type: ["string", "null"]
+        profileVisibility:
+          type: string
+          enum: [public, private]
 
     AthleteInput:
       type: object
@@ -484,6 +521,44 @@ components:
       properties:
         success:
           type: boolean
+
+    PublicProfile:
+      type: object
+      required: [username, name, verified, verificationTier, sessionCount]
+      properties:
+        username:
+          type: string
+        name:
+          type: string
+        school:
+          type: ["string", "null"]
+        position:
+          type: ["string", "null"]
+        gradClass:
+          type: ["string", "null"]
+        state:
+          type: ["string", "null"]
+        age:
+          type: ["integer", "null"]
+        profilePhotoUrl:
+          type: ["string", "null"]
+        verified:
+          type: boolean
+        verificationTier:
+          type: string
+          enum: [self_reported, photo_verified, performance_pending, verified_athlete, elite_verified]
+        athleteIQ:
+          type: ["integer", "null"]
+        tier:
+          type: ["string", "null"]
+        sessionCount:
+          type: integer
+        latestSessionDate:
+          type: ["string", "null"]
+        personalBests:
+          type: object
+          additionalProperties:
+            type: number
 
     ErrorResponse:
       type: object

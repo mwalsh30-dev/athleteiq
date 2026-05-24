@@ -31,7 +31,9 @@ export const GetAthleteResponse = zod.object({
   "age": zod.number().nullable(),
   "verified": zod.boolean(),
   "profilePhotoUrl": zod.string().nullish(),
-  "verificationTier": zod.enum(['self_reported', 'photo_verified', 'performance_pending', 'verified_athlete', 'elite_verified'])
+  "verificationTier": zod.enum(['self_reported', 'photo_verified', 'performance_pending', 'verified_athlete', 'elite_verified']),
+  "username": zod.string().nullish(),
+  "profileVisibility": zod.enum(['public', 'private']).optional()
 })
 
 
@@ -60,7 +62,9 @@ export const UpdateAthleteResponse = zod.object({
   "age": zod.number().nullable(),
   "verified": zod.boolean(),
   "profilePhotoUrl": zod.string().nullish(),
-  "verificationTier": zod.enum(['self_reported', 'photo_verified', 'performance_pending', 'verified_athlete', 'elite_verified'])
+  "verificationTier": zod.enum(['self_reported', 'photo_verified', 'performance_pending', 'verified_athlete', 'elite_verified']),
+  "username": zod.string().nullish(),
+  "profileVisibility": zod.enum(['public', 'private']).optional()
 })
 
 
@@ -263,6 +267,33 @@ export const CreateUploadBody = zod.object({
   "type": zod.enum(['profile_photo', 'speed_screenshot', 'camp_result']),
   "fileName": zod.string(),
   "contentType": zod.string()
+})
+
+
+/**
+ * Returns a public athlete profile. No auth required. Returns 404 if not found, 403 if private.
+ * @summary Get public athlete profile by username
+ */
+export const GetPublicProfileParams = zod.object({
+  "username": zod.coerce.string()
+})
+
+export const GetPublicProfileResponse = zod.object({
+  "username": zod.string(),
+  "name": zod.string(),
+  "school": zod.string().nullish(),
+  "position": zod.string().nullish(),
+  "gradClass": zod.string().nullish(),
+  "state": zod.string().nullish(),
+  "age": zod.number().nullish(),
+  "profilePhotoUrl": zod.string().nullish(),
+  "verified": zod.boolean(),
+  "verificationTier": zod.enum(['self_reported', 'photo_verified', 'performance_pending', 'verified_athlete', 'elite_verified']),
+  "athleteIQ": zod.number().nullish(),
+  "tier": zod.string().nullish(),
+  "sessionCount": zod.number(),
+  "latestSessionDate": zod.string().nullish(),
+  "personalBests": zod.record(zod.string(), zod.number()).optional()
 })
 
 

@@ -98,6 +98,7 @@ router.get("/rankings", async (req, res) => {
           verified:         athlete.verified,
           verificationTier: computeVerificationTier(uploads),
           isMe:             true,
+          username:         athlete.username ?? null,
           athleteIQ:        computeAthleteIQ(metrics, athlete.position),
           forty:            metrics.forty,
           vertical:         metrics.vertical,

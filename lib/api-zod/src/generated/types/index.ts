@@ -8,6 +8,7 @@
 
 export * from './athlete';
 export * from './athleteInput';
+export * from './athleteProfileVisibility';
 export * from './athleteUpload';
 export * from './athleteVerificationTier';
 export * from './categoryScores';
@@ -19,6 +20,9 @@ export * from './deleteResult';
 export * from './errorResponse';
 export * from './healthStatus';
 export * from './nextTierInfo';
+export * from './publicProfile';
+export * from './publicProfilePersonalBests';
+export * from './publicProfileVerificationTier';
 export * from './rankingEntry';
 export * from './rankingEntryVerificationTier';
 export * from './session';

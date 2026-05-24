@@ -20,6 +20,14 @@ export const AthleteVerificationTier = {
   elite_verified: 'elite_verified',
 } as const;
 
+export type AthleteProfileVisibility = typeof AthleteProfileVisibility[keyof typeof AthleteProfileVisibility];
+
+
+export const AthleteProfileVisibility = {
+  public: 'public',
+  private: 'private',
+} as const;
+
 export interface Athlete {
   id: number;
   name: string;
@@ -37,6 +45,9 @@ export interface Athlete {
   /** @nullable */
   profilePhotoUrl?: string | null;
   verificationTier: AthleteVerificationTier;
+  /** @nullable */
+  username?: string | null;
+  profileVisibility?: AthleteProfileVisibility;
 }
 
 export interface AthleteInput {
@@ -201,6 +212,46 @@ export interface CreateUploadResponse {
 
 export interface DeleteResult {
   success: boolean;
+}
+
+export type PublicProfileVerificationTier = typeof PublicProfileVerificationTier[keyof typeof PublicProfileVerificationTier];
+
+
+export const PublicProfileVerificationTier = {
+  self_reported: 'self_reported',
+  photo_verified: 'photo_verified',
+  performance_pending: 'performance_pending',
+  verified_athlete: 'verified_athlete',
+  elite_verified: 'elite_verified',
+} as const;
+
+export type PublicProfilePersonalBests = {[key: string]: number};
+
+export interface PublicProfile {
+  username: string;
+  name: string;
+  /** @nullable */
+  school?: string | null;
+  /** @nullable */
+  position?: string | null;
+  /** @nullable */
+  gradClass?: string | null;
+  /** @nullable */
+  state?: string | null;
+  /** @nullable */
+  age?: number | null;
+  /** @nullable */
+  profilePhotoUrl?: string | null;
+  verified: boolean;
+  verificationTier: PublicProfileVerificationTier;
+  /** @nullable */
+  athleteIQ?: number | null;
+  /** @nullable */
+  tier?: string | null;
+  sessionCount: number;
+  /** @nullable */
+  latestSessionDate?: string | null;
+  personalBests?: PublicProfilePersonalBests;
 }
 
 export interface ErrorResponse {

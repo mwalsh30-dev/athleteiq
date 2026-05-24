@@ -32,7 +32,7 @@ import { useToast } from "@/hooks/use-toast";
 import VerifiedBadge, { VerificationTier } from "@/components/VerifiedBadge";
 import UploadsSection from "@/components/UploadsSection";
 import PhotoCropModal from "@/components/PhotoCropModal";
-import { UserCircle, Save, Camera } from "lucide-react";
+import { UserCircle, Save, Camera, Share2, Globe, Lock, ExternalLink } from "lucide-react";
 
 const profileSchema = z.object({
   name: z.string().min(1, "Name is required"),
@@ -44,6 +44,216 @@ const profileSchema = z.object({
 });
 
 type ProfileFormValues = z.infer<typeof profileSchema>;
+
+// ── Public Profile Card ────────────────────────────────────────────────
+
+function PublicProfileCard({
+  athlete,
+}: {
+  athlete: { username?: string | null; profileVisibility?: string | null } | undefined;
+}) {
+  const [copied, setCopied] = useState(false);
+  const [savingUsername, setSavingUsername] = useState(false);
+  const [savingVisibility, setSavingVisibility] = useState(false);
+  const [usernameInput, setUsernameInput] = useState(athlete?.username ?? "");
+  const [usernameError, setUsernameError] = useState("");
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  const username = athlete?.username;
+  const isPublic = (athlete?.profileVisibility ?? "public") === "public";
+
+  const profileUrl = username
+    ? `${window.location.origin}${import.meta.env.BASE_URL}athlete/${username}`
+    : null;
+
+  // Sync input when athlete data loads
+  useEffect(() => {
+    setUsernameInput(athlete?.username ?? "");
+  }, [athlete?.username]);
+
+  async function handleSaveUsername() {
+    const raw = usernameInput.trim().toLowerCase().replace(/[^a-z0-9_]/g, "");
+    if (!raw || raw.length < 3) {
+      setUsernameError("Username must be at least 3 characters (letters, numbers, _)");
+      return;
+    }
+    if (raw.length > 24) {
+      setUsernameError("Username must be 24 characters or less");
+      return;
+    }
+    setUsernameError("");
+    setSavingUsername(true);
+    try {
+      await customFetch("/api/athlete/username", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: raw }),
+      });
+      queryClient.setQueryData(
+        getGetAthleteQueryKey(),
+        (prev: Record<string, unknown> | undefined) =>
+          prev ? { ...prev, username: raw } : prev,
+      );
+      void queryClient.invalidateQueries({ queryKey: getGetAthleteQueryKey() });
+      toast({ title: "Username saved", description: `Your profile is now at @${raw}` });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "That username is already taken.";
+      setUsernameError(msg.includes("taken") || msg.includes("409") ? "That username is already taken." : "Failed to save username.");
+    } finally {
+      setSavingUsername(false);
+    }
+  }
+
+  async function handleToggleVisibility() {
+    const next = isPublic ? "private" : "public";
+    setSavingVisibility(true);
+    try {
+      await customFetch("/api/athlete/visibility", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ profileVisibility: next }),
+      });
+      queryClient.setQueryData(
+        getGetAthleteQueryKey(),
+        (prev: Record<string, unknown> | undefined) =>
+          prev ? { ...prev, profileVisibility: next } : prev,
+      );
+      void queryClient.invalidateQueries({ queryKey: getGetAthleteQueryKey() });
+      toast({
+        title: next === "public" ? "Profile is now public" : "Profile set to private",
+        description: next === "public" ? "Anyone with your link can view your stats." : "Only you can see your profile.",
+      });
+    } finally {
+      setSavingVisibility(false);
+    }
+  }
+
+  function handleShare() {
+    if (!profileUrl) return;
+    if (navigator.share) {
+      navigator.share({ title: "My AthleteIQ Profile", url: profileUrl }).catch(() => {});
+    } else {
+      navigator.clipboard.writeText(profileUrl).then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      });
+    }
+  }
+
+  return (
+    <div className="rounded-2xl bg-card border border-border overflow-hidden card-glow animate-fade-up">
+      <div className="px-5 py-4 border-b border-border flex items-center gap-3">
+        <Globe size={15} className="text-primary flex-shrink-0" />
+        <div>
+          <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">Sharing</p>
+          <h2 className="font-display font-bold text-lg text-foreground tracking-wide leading-tight">
+            Public Profile
+          </h2>
+        </div>
+        {/* Visibility toggle */}
+        <button
+          onClick={handleToggleVisibility}
+          disabled={savingVisibility}
+          className={`ml-auto flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider px-2.5 py-1.5 rounded-lg border transition-all ${
+            isPublic
+              ? "bg-primary/10 border-primary/25 text-primary hover:bg-primary/15"
+              : "bg-surface border-border text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          {savingVisibility ? (
+            <div className="w-3 h-3 border border-current border-t-transparent rounded-full animate-spin" />
+          ) : isPublic ? (
+            <Globe size={11} />
+          ) : (
+            <Lock size={11} />
+          )}
+          {isPublic ? "Public" : "Private"}
+        </button>
+      </div>
+
+      <div className="p-5 space-y-4">
+        {/* Username input */}
+        <div>
+          <label className="block text-[9px] font-mono uppercase tracking-widest text-muted-foreground mb-1.5">
+            Username
+          </label>
+          <div className="flex gap-2">
+            <div className="flex-1 flex items-center rounded-xl border border-border bg-background overflow-hidden focus-within:ring-2 focus-within:ring-primary/30">
+              <span className="pl-3 text-muted-foreground/60 text-sm font-mono select-none">@</span>
+              <input
+                type="text"
+                value={usernameInput}
+                onChange={(e) => {
+                  setUsernameInput(e.target.value);
+                  setUsernameError("");
+                }}
+                onKeyDown={(e) => e.key === "Enter" && handleSaveUsername()}
+                placeholder="your_username"
+                maxLength={24}
+                className="flex-1 px-2 py-2.5 text-sm bg-transparent text-foreground placeholder:text-muted-foreground/40 outline-none font-mono"
+              />
+            </div>
+            <button
+              onClick={handleSaveUsername}
+              disabled={savingUsername || !usernameInput.trim()}
+              className="px-3 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 disabled:opacity-40 transition-colors flex-shrink-0"
+            >
+              {savingUsername ? (
+                <div className="w-4 h-4 border-2 border-primary-foreground/40 border-t-primary-foreground rounded-full animate-spin" />
+              ) : (
+                "Save"
+              )}
+            </button>
+          </div>
+          {usernameError && (
+            <p className="text-xs text-destructive mt-1.5">{usernameError}</p>
+          )}
+          <p className="text-[10px] text-muted-foreground/50 mt-1.5 font-mono">
+            Letters, numbers, underscores only · 3–24 characters
+          </p>
+        </div>
+
+        {/* Share link */}
+        {username && isPublic ? (
+          <div className="rounded-xl bg-surface border border-border/50 p-3 space-y-2">
+            <p className="text-[10px] font-mono text-muted-foreground/60 break-all">{profileUrl}</p>
+            <div className="flex gap-2">
+              <button
+                onClick={handleShare}
+                className="flex-1 flex items-center justify-center gap-2 py-2 rounded-lg bg-primary/10 border border-primary/25 text-primary text-xs font-semibold hover:bg-primary/15 transition-colors"
+              >
+                <Share2 size={13} />
+                {copied ? "Copied!" : "Share Profile"}
+              </button>
+              <a
+                href={`${import.meta.env.BASE_URL}athlete/${username}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-border bg-surface text-muted-foreground hover:text-foreground hover:border-primary/30 transition-all"
+              >
+                <ExternalLink size={13} />
+              </a>
+            </div>
+          </div>
+        ) : username && !isPublic ? (
+          <div className="rounded-xl bg-surface border border-border/50 p-3 text-center">
+            <Lock size={14} className="text-muted-foreground/50 mx-auto mb-1" />
+            <p className="text-xs text-muted-foreground/60">
+              Your profile is private. Toggle to Public to share it.
+            </p>
+          </div>
+        ) : (
+          <div className="rounded-xl bg-surface border border-border/50 p-3 text-center">
+            <p className="text-xs text-muted-foreground/60">
+              Set a username above to get your shareable profile link.
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
 
 export default function Profile() {
   const queryClient = useQueryClient();
@@ -317,6 +527,9 @@ export default function Profile() {
             </div>
           </div>
         </div>
+
+        {/* Public Profile / Share card */}
+        <PublicProfileCard athlete={athlete} />
 
         {/* Verification Status */}
         {athlete && (
