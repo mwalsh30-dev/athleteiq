@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, useMemo, useCallback } from "react";
+import { useEffect, useState, useCallback } from "react";
+import Cropper, { type Area } from "react-easy-crop";
 
-const CANVAS_SIZE = 320; // internal canvas resolution (px)
-const OUTPUT_SIZE = 480; // exported image resolution (px)
+const OUTPUT_SIZE = 480;
+const MAX_SOURCE_WIDTH = 1200;
 
 interface Props {
   file: File;
@@ -9,191 +10,222 @@ interface Props {
   onCancel: () => void;
 }
 
-export default function PhotoCropModal({ file, onConfirm, onCancel }: Props) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const imgRef = useRef<HTMLImageElement | null>(null);
-  const dragState = useRef<{
-    active: boolean;
-    startX: number;
-    startY: number;
-    baseX: number;
-    baseY: number;
-  } | null>(null);
-  const pinchState = useRef<{ dist: number; scale: number } | null>(null);
+// ── Helpers ────────────────────────────────────────────────────────────
 
-  const [scale, setScale] = useState(1);
-  const [offset, setOffset] = useState({ x: 0, y: 0 });
-  const [imgLoaded, setImgLoaded] = useState(false);
+function loadImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.addEventListener("load", () => resolve(img));
+    img.addEventListener("error", reject);
+    img.src = src;
+  });
+}
+
+/**
+ * Downscale the source file to MAX_SOURCE_WIDTH before passing it to the
+ * cropper. Reduces memory pressure and speeds up the canvas export step.
+ * Returns a data URL so there are no object-URL lifetime concerns.
+ */
+async function compressSource(file: File): Promise<string> {
+  const url = URL.createObjectURL(file);
+  const img = await loadImage(url);
+  URL.revokeObjectURL(url);
+
+  const scale = Math.min(1, MAX_SOURCE_WIDTH / img.naturalWidth);
+  const w = Math.round(img.naturalWidth * scale);
+  const h = Math.round(img.naturalHeight * scale);
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  canvas.getContext("2d")!.drawImage(img, 0, 0, w, h);
+  return canvas.toDataURL("image/jpeg", 0.9);
+}
+
+/**
+ * Extract the circular crop region from imageSrc using the pixel coordinates
+ * returned by react-easy-crop's onCropComplete callback, then export at
+ * OUTPUT_SIZE × OUTPUT_SIZE, JPEG 0.88.
+ */
+async function getCroppedBlob(imageSrc: string, pixels: Area): Promise<Blob> {
+  const img = await loadImage(imageSrc);
+  const canvas = document.createElement("canvas");
+  canvas.width = OUTPUT_SIZE;
+  canvas.height = OUTPUT_SIZE;
+  const ctx = canvas.getContext("2d")!;
+  ctx.drawImage(
+    img,
+    pixels.x,
+    pixels.y,
+    pixels.width,
+    pixels.height,
+    0,
+    0,
+    OUTPUT_SIZE,
+    OUTPUT_SIZE,
+  );
+  return new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob(
+      (b) => (b ? resolve(b) : reject(new Error("Canvas export failed"))),
+      "image/jpeg",
+      0.88,
+    );
+  });
+}
+
+// ── Component ──────────────────────────────────────────────────────────
+
+export default function PhotoCropModal({ file, onConfirm, onCancel }: Props) {
+  const [imageSrc, setImageSrc] = useState<string | null>(null);
+  const [crop, setCrop] = useState({ x: 0, y: 0 });
+  const [zoom, setZoom] = useState(1);
+  const [croppedPixels, setCroppedPixels] = useState<Area | null>(null);
   const [saving, setSaving] = useState(false);
 
-  // Create an object URL for the file
-  const imgSrc = useMemo(() => URL.createObjectURL(file), [file]);
-  useEffect(() => () => URL.revokeObjectURL(imgSrc), [imgSrc]);
-
-  // Load image into memory
+  // ── Lock body scroll + disable Safari pinch-zoom while open ──────────
   useEffect(() => {
-    setImgLoaded(false);
-    const img = new Image();
-    img.onload = () => {
-      imgRef.current = img;
-      // Auto-scale so the image fills the crop circle
-      const fitScale =
-        Math.max(CANVAS_SIZE / img.naturalWidth, CANVAS_SIZE / img.naturalHeight) * 1.05;
-      setScale(fitScale);
-      setOffset({ x: 0, y: 0 });
-      setImgLoaded(true);
+    const prev = {
+      overflow: document.body.style.overflow,
+      touchAction: document.body.style.touchAction,
+      position: document.body.style.position,
     };
-    img.src = imgSrc;
-  }, [imgSrc]);
-
-  // Redraw canvas whenever scale/offset/imgLoaded changes
-  const draw = useCallback(() => {
-    const canvas = canvasRef.current;
-    const img = imgRef.current;
-    if (!canvas || !img || !imgLoaded) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    ctx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
-    const w = img.naturalWidth * scale;
-    const h = img.naturalHeight * scale;
-    const x = CANVAS_SIZE / 2 - w / 2 + offset.x;
-    const y = CANVAS_SIZE / 2 - h / 2 + offset.y;
-    ctx.drawImage(img, x, y, w, h);
-  }, [scale, offset, imgLoaded]);
-
-  useEffect(() => { draw(); }, [draw]);
-
-  // ── Mouse handlers ────────────────────────────────────────────────
-  function onMouseDown(e: React.MouseEvent) {
-    dragState.current = {
-      active: true,
-      startX: e.clientX,
-      startY: e.clientY,
-      baseX: offset.x,
-      baseY: offset.y,
+    // overflow:hidden stops scroll; position:fixed prevents iOS rubber-band
+    // scroll from leaking through the overlay.
+    document.body.style.overflow = "hidden";
+    document.body.style.touchAction = "none";
+    document.body.style.position = "fixed";
+    document.body.style.width = "100%";
+    return () => {
+      document.body.style.overflow = prev.overflow;
+      document.body.style.touchAction = prev.touchAction;
+      document.body.style.position = prev.position;
+      document.body.style.width = "";
     };
-  }
-  function onMouseMove(e: React.MouseEvent) {
-    if (!dragState.current?.active) return;
-    setOffset({
-      x: dragState.current.baseX + e.clientX - dragState.current.startX,
-      y: dragState.current.baseY + e.clientY - dragState.current.startY,
+  }, []);
+
+  // ── Compress source on mount ─────────────────────────────────────────
+  useEffect(() => {
+    let cancelled = false;
+    compressSource(file).then((src) => {
+      if (!cancelled) setImageSrc(src);
     });
-  }
-  function onMouseUp() {
-    if (dragState.current) dragState.current.active = false;
-  }
-  function onWheel(e: React.WheelEvent) {
-    e.preventDefault();
-    setScale((s) => Math.max(0.1, Math.min(10, s * (e.deltaY > 0 ? 0.92 : 1.08))));
-  }
+    return () => { cancelled = true; };
+  }, [file]);
 
-  // ── Touch handlers ────────────────────────────────────────────────
-  function onTouchStart(e: React.TouchEvent) {
-    e.preventDefault();
-    if (e.touches.length === 1) {
-      dragState.current = {
-        active: true,
-        startX: e.touches[0].clientX,
-        startY: e.touches[0].clientY,
-        baseX: offset.x,
-        baseY: offset.y,
-      };
-    } else if (e.touches.length === 2) {
-      const dx = e.touches[0].clientX - e.touches[1].clientX;
-      const dy = e.touches[0].clientY - e.touches[1].clientY;
-      pinchState.current = { dist: Math.hypot(dx, dy), scale };
-    }
-  }
-  function onTouchMove(e: React.TouchEvent) {
-    e.preventDefault();
-    if (e.touches.length === 1 && dragState.current?.active) {
-      setOffset({
-        x: dragState.current.baseX + e.touches[0].clientX - dragState.current.startX,
-        y: dragState.current.baseY + e.touches[0].clientY - dragState.current.startY,
-      });
-    } else if (e.touches.length === 2 && pinchState.current) {
-      const dx = e.touches[0].clientX - e.touches[1].clientX;
-      const dy = e.touches[0].clientY - e.touches[1].clientY;
-      const newDist = Math.hypot(dx, dy);
-      setScale(
-        Math.max(0.1, Math.min(10, pinchState.current.scale * (newDist / pinchState.current.dist))),
-      );
-    }
-  }
-  function onTouchEnd() {
-    if (dragState.current) dragState.current.active = false;
-  }
+  const onCropComplete = useCallback((_area: Area, pixels: Area) => {
+    setCroppedPixels(pixels);
+  }, []);
 
-  // ── Save ──────────────────────────────────────────────────────────
-  function handleSave() {
-    const canvas = canvasRef.current;
-    if (!canvas || !imgLoaded) return;
+  async function handleSave() {
+    if (!imageSrc || !croppedPixels) return;
     setSaving(true);
-
-    // Render at higher resolution for export
-    const out = document.createElement("canvas");
-    out.width = OUTPUT_SIZE;
-    out.height = OUTPUT_SIZE;
-    const ctx = out.getContext("2d");
-    if (!ctx) return;
-    ctx.drawImage(canvas, 0, 0, CANVAS_SIZE, CANVAS_SIZE, 0, 0, OUTPUT_SIZE, OUTPUT_SIZE);
-
-    out.toBlob(
-      (blob) => {
-        setSaving(false);
-        if (blob) onConfirm(blob);
-      },
-      "image/jpeg",
-      0.93,
-    );
+    try {
+      const blob = await getCroppedBlob(imageSrc, croppedPixels);
+      onConfirm(blob);
+    } catch {
+      setSaving(false);
+    }
   }
 
   return (
+    /*
+     * The outer overlay sets touch-action:none so Safari never interprets a
+     * two-finger gesture inside this element as a page zoom.
+     * react-easy-crop also attaches its own non-passive touchstart/touchmove
+     * listeners, which is what actually fires preventDefault() correctly.
+     */
     <div
-      className="fixed inset-0 z-[100] bg-black/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-4"
-      onClick={(e) => { if (e.target === e.currentTarget) onCancel(); }}
+      className="fixed inset-0 z-[100] bg-black/90 backdrop-blur-sm flex items-end sm:items-center justify-center"
+      style={{ touchAction: "none" }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onCancel();
+      }}
     >
-      <div className="bg-card border border-border rounded-2xl w-full max-w-sm overflow-hidden shadow-2xl animate-scale-in">
+      <div className="bg-card border border-border rounded-t-2xl sm:rounded-2xl w-full max-w-sm overflow-hidden shadow-2xl animate-scale-in">
+
         {/* Header */}
-        <div className="px-5 py-4 border-b border-border">
-          <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">Profile Photo</p>
-          <h2 className="font-display font-bold text-xl text-foreground tracking-wide mt-0.5">Crop Photo</h2>
+        <div className="px-5 py-4 border-b border-border flex items-center justify-between">
+          <div>
+            <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">
+              Profile Photo
+            </p>
+            <h2 className="font-display font-bold text-xl text-foreground tracking-wide mt-0.5">
+              Crop Photo
+            </h2>
+          </div>
+          <button
+            onClick={onCancel}
+            className="w-8 h-8 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface transition-colors text-lg leading-none"
+          >
+            ×
+          </button>
         </div>
 
-        <div className="px-5 pt-4 pb-5 flex flex-col items-center gap-5">
-          <p className="text-xs text-muted-foreground text-center">
-            Drag to reposition · Pinch or scroll to zoom
+        <div className="px-5 pt-4 pb-5 flex flex-col items-center gap-4">
+          <p className="text-xs text-muted-foreground/70 text-center">
+            Drag to reposition · Pinch or use slider to zoom
           </p>
 
-          {/* Crop circle */}
+          {/* ── Crop area ────────────────────────────────────────── */}
+          {/*
+           * touch-action:none on this container is the second line of defence
+           * in addition to the overlay. react-easy-crop also sets it internally.
+           */}
           <div
-            className="relative overflow-hidden rounded-full bg-black ring-4 ring-primary/30 cursor-grab active:cursor-grabbing select-none flex-shrink-0"
-            style={{ width: CANVAS_SIZE, height: CANVAS_SIZE, maxWidth: "min(100%, 300px)", aspectRatio: "1" }}
-            onMouseDown={onMouseDown}
-            onMouseMove={onMouseMove}
-            onMouseUp={onMouseUp}
-            onMouseLeave={onMouseUp}
-            onWheel={onWheel}
-            onTouchStart={onTouchStart}
-            onTouchMove={onTouchMove}
-            onTouchEnd={onTouchEnd}
+            className="relative w-full rounded-xl overflow-hidden bg-black ring-2 ring-primary/30 flex-shrink-0"
+            style={{ height: 280, touchAction: "none" }}
           >
-            <canvas
-              ref={canvasRef}
-              width={CANVAS_SIZE}
-              height={CANVAS_SIZE}
-              style={{ display: "block", width: "100%", height: "100%" }}
-            />
-            {/* Grid overlay to show drag area */}
-            {!imgLoaded && (
-              <div className="absolute inset-0 flex items-center justify-center">
-                <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+            {imageSrc ? (
+              <Cropper
+                image={imageSrc}
+                crop={crop}
+                zoom={zoom}
+                minZoom={1}
+                maxZoom={4}
+                aspect={1}
+                cropShape="round"
+                showGrid={false}
+                onCropChange={setCrop}
+                onZoomChange={setZoom}
+                onCropComplete={onCropComplete}
+                style={{
+                  containerStyle: {
+                    background: "#000",
+                    touchAction: "none",
+                  },
+                  cropAreaStyle: {
+                    border: "2px solid hsl(75 100% 50% / 0.9)",
+                    boxShadow: "0 0 0 9999px rgba(0,0,0,0.65)",
+                  },
+                  mediaStyle: {
+                    touchAction: "none",
+                  },
+                }}
+              />
+            ) : (
+              <div className="flex items-center justify-center h-full">
+                <div className="w-7 h-7 border-2 border-primary border-t-transparent rounded-full animate-spin" />
               </div>
             )}
           </div>
 
-          {/* Buttons */}
+          {/* ── Zoom slider ──────────────────────────────────────── */}
+          <div className="w-full flex items-center gap-3 px-1">
+            <span className="text-sm text-muted-foreground/40 w-5 text-center select-none">−</span>
+            <input
+              type="range"
+              min={1}
+              max={4}
+              step={0.02}
+              value={zoom}
+              disabled={!imageSrc}
+              onChange={(e) => setZoom(Number(e.target.value))}
+              className="flex-1 h-1.5 rounded-full accent-primary cursor-pointer disabled:opacity-30"
+              style={{ touchAction: "none" }}
+            />
+            <span className="text-sm text-muted-foreground/40 w-5 text-center select-none">+</span>
+          </div>
+
+          {/* ── Action buttons ───────────────────────────────────── */}
           <div className="w-full grid grid-cols-2 gap-3">
             <button
               onClick={onCancel}
@@ -203,7 +235,7 @@ export default function PhotoCropModal({ file, onConfirm, onCancel }: Props) {
             </button>
             <button
               onClick={handleSave}
-              disabled={!imgLoaded || saving}
+              disabled={!imageSrc || saving}
               className="py-3 rounded-xl bg-primary text-primary-foreground text-sm font-bold hover:bg-primary/90 active:scale-[0.98] transition-all disabled:opacity-50 shadow-lg shadow-primary/20 flex items-center justify-center gap-2"
             >
               {saving && (
