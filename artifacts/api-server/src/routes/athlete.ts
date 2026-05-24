@@ -14,11 +14,12 @@ async function getOrCreateAthlete(userId: string) {
     .limit(1);
   if (existing.length > 0) return existing[0];
 
-  // Claim any unclaimed athlete row (empty user_id) created before auth was set up
+  // Claim any unclaimed athlete row (userId = '' OR userId IS NULL) — legacy rows
+  // created before auth was set up. Never adopt demo_seed_* rows.
   const unclaimed = await db
     .select()
     .from(athletesTable)
-    .where(eq(athletesTable.userId, ""))
+    .where(or(eq(athletesTable.userId, ""), isNull(athletesTable.userId)))
     .limit(1);
   if (unclaimed.length > 0) {
     const adopted = await db
@@ -26,11 +27,11 @@ async function getOrCreateAthlete(userId: string) {
       .set({ userId })
       .where(eq(athletesTable.id, unclaimed[0].id))
       .returning();
-    // Also adopt any sessions that were created without a user_id
+    // Adopt legacy empty-string sessions too
     await db
       .update(sessionsTable)
       .set({ userId })
-      .where(eq(sessionsTable.userId, ""));
+      .where(or(eq(sessionsTable.userId, ""), isNull(sessionsTable.userId)));
     return adopted[0];
   }
 

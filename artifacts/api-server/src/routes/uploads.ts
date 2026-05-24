@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { eq, and } from "drizzle-orm";
+import { eq, and, or, isNull } from "drizzle-orm";
 import { createClient } from "@supabase/supabase-js";
 import { db, athletesTable, uploadsTable } from "@workspace/db";
 
@@ -33,6 +33,21 @@ async function getOrCreateAthleteId(userId: string): Promise<number> {
     .where(eq(athletesTable.userId, userId))
     .limit(1);
   if (existing.length > 0) return existing[0].id;
+
+  // Adopt legacy unclaimed row (userId = '' OR NULL) before creating new
+  const unclaimed = await db
+    .select()
+    .from(athletesTable)
+    .where(or(eq(athletesTable.userId, ""), isNull(athletesTable.userId)))
+    .limit(1);
+  if (unclaimed.length > 0) {
+    await db
+      .update(athletesTable)
+      .set({ userId })
+      .where(eq(athletesTable.id, unclaimed[0].id));
+    return unclaimed[0].id;
+  }
+
   const created = await db
     .insert(athletesTable)
     .values({ userId, name: "Athlete", verified: false })
