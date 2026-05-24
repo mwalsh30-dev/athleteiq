@@ -283,6 +283,36 @@ function ScoreBreakdown({
   );
 }
 
+// ── Avatar image with error fallback ──────────────────────────────────
+//
+// A dedicated component so error state is self-contained. Using `key` on the
+// component in JSX (key={url}) forces a remount — and therefore a reset of
+// `err` — whenever the URL changes (e.g. after a new photo is uploaded).
+
+function AvatarCell({
+  url,
+  name,
+}: {
+  url?: string | null;
+  name?: string | null;
+}) {
+  const [err, setErr] = useState(false);
+  return url && !err ? (
+    <img
+      src={url}
+      alt={name ?? ""}
+      loading="lazy"
+      decoding="async"
+      className="w-full h-full object-cover"
+      onError={() => setErr(true)}
+    />
+  ) : (
+    <div className="w-full h-full bg-surface flex items-center justify-center">
+      <UserCircle size={28} className="text-muted-foreground" />
+    </div>
+  );
+}
+
 // ── IQ Score Ring ─────────────────────────────────────────────────────
 
 function ScoreRing({
@@ -489,17 +519,11 @@ export default function Dashboard() {
                 {/* Row A — avatar + name (flex row) */}
                 <div className="flex items-start gap-3">
                   <div className="w-14 h-14 rounded-full overflow-hidden flex-shrink-0 ring-2 ring-border">
-                    {athlete?.profilePhotoUrl ? (
-                      <img
-                        src={athlete.profilePhotoUrl}
-                        alt={athlete.name}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <div className="w-full h-full bg-surface flex items-center justify-center">
-                        <UserCircle size={28} className="text-muted-foreground" />
-                      </div>
-                    )}
+                    <AvatarCell
+                      key={athlete?.profilePhotoUrl}
+                      url={athlete?.profilePhotoUrl}
+                      name={athlete?.name}
+                    />
                   </div>
                   <div className="min-w-0 flex-1 pt-0.5">
                     <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground leading-none mb-1">

@@ -55,6 +55,8 @@ export default function Profile() {
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [avatarCropFile, setAvatarCropFile] = useState<File | null>(null);
+  // Reset on URL change so a newly uploaded photo always renders
+  const [avatarImgError, setAvatarImgError] = useState(false);
 
   // ── Profile form ─────────────────────────────────────────────────────
   const form = useForm<ProfileFormValues>({
@@ -63,6 +65,11 @@ export default function Profile() {
   });
 
   const { reset } = form;
+
+  // When profilePhotoUrl changes (new upload landed), clear any prior img error
+  useEffect(() => {
+    setAvatarImgError(false);
+  }, [athlete?.profilePhotoUrl]);
 
   useEffect(() => {
     if (!athlete) return;
@@ -99,13 +106,11 @@ export default function Profile() {
   async function handleAvatarCropConfirm(blob: Blob) {
     setAvatarCropFile(null);
     setAvatarUploading(true);
-    console.log("[Profile] Starting avatar upload, blob size:", blob.size);
 
     try {
       const croppedFile = new File([blob], "profile_photo.jpg", { type: "image/jpeg" });
 
       // 1. Get signed upload URL
-      console.log("[Profile] Requesting signed URL...");
       const { signedUrl, uploadId } = await customFetch<{
         signedUrl: string;
         publicUrl: string;
@@ -120,10 +125,8 @@ export default function Profile() {
           contentType: "image/jpeg",
         }),
       });
-      console.log("[Profile] Got signed URL, uploadId:", uploadId);
 
       // 2. PUT directly to Supabase Storage
-      console.log("[Profile] Uploading to storage...");
       const uploadRes = await fetch(signedUrl, {
         method: "PUT",
         headers: { "Content-Type": "image/jpeg" },
@@ -132,15 +135,36 @@ export default function Profile() {
       if (!uploadRes.ok) {
         throw new Error(`Storage upload failed: HTTP ${uploadRes.status}`);
       }
-      console.log("[Profile] Storage upload OK");
 
-      // 3. Promote to profile photo
-      await customFetch(`/api/uploads/${uploadId}/set-profile-photo`, {
-        method: "POST",
-      });
-      console.log("[Profile] Profile photo set");
+      // 3. Promote to profile photo — response includes the canonical CDN URL
+      const { profilePhotoUrl: newPhotoUrl } = await customFetch<{
+        success: boolean;
+        profilePhotoUrl: string;
+      }>(`/api/uploads/${uploadId}/set-profile-photo`, { method: "POST" });
 
-      await queryClient.invalidateQueries({ queryKey: getGetAthleteQueryKey() });
+      // 4. Pre-load the CDN image while the spinner is still visible.
+      //    This ensures the browser has the image cached before we clear
+      //    the spinner — so the transition is instant with no blank gap.
+      //    We cap the wait at 3 s to avoid blocking indefinitely on a slow CDN.
+      await Promise.race([
+        new Promise<void>((resolve) => {
+          const img = new Image();
+          img.onload = () => resolve();
+          img.onerror = () => resolve(); // don't block on CDN error
+          img.src = newPhotoUrl;
+        }),
+        new Promise<void>((resolve) => setTimeout(resolve, 3000)),
+      ]);
+
+      // 5. Update the React Query cache directly for an instant optimistic
+      //    render — no round-trip needed. invalidateQueries keeps it fresh.
+      queryClient.setQueryData(
+        getGetAthleteQueryKey(),
+        (prev: Record<string, unknown> | undefined) =>
+          prev ? { ...prev, profilePhotoUrl: newPhotoUrl } : prev,
+      );
+      void queryClient.invalidateQueries({ queryKey: getGetAthleteQueryKey() });
+
       toast({ title: "Photo updated", description: "Your profile photo has been updated." });
     } catch (err) {
       console.error("[Profile] Avatar upload error:", err);
@@ -222,11 +246,14 @@ export default function Profile() {
                 <div className="w-full h-full flex items-center justify-center bg-surface">
                   <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
                 </div>
-              ) : athlete?.profilePhotoUrl ? (
+              ) : athlete?.profilePhotoUrl && !avatarImgError ? (
                 <img
                   src={athlete.profilePhotoUrl}
-                  alt={athlete.name}
+                  alt={athlete.name ?? ""}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover"
+                  onError={() => setAvatarImgError(true)}
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center">

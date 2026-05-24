@@ -173,12 +173,30 @@ export default function UploadsSection() {
 
       // 3. If profile photo, set it as the athlete's avatar
       if (type === "profile_photo") {
-        console.log("[UploadsSection] Setting as profile photo...");
-        await customFetch(`/api/uploads/${uploadId}/set-profile-photo`, {
-          method: "POST",
-        });
-        await queryClient.invalidateQueries({ queryKey: getGetAthleteQueryKey() });
-        console.log("[UploadsSection] Profile photo set and athlete cache invalidated");
+        const { profilePhotoUrl: newPhotoUrl } = await customFetch<{
+          success: boolean;
+          profilePhotoUrl: string;
+        }>(`/api/uploads/${uploadId}/set-profile-photo`, { method: "POST" });
+
+        // Pre-load the CDN image before clearing the spinner so the browser
+        // has it cached — prevents the blank-gap on slow CDN propagation.
+        await Promise.race([
+          new Promise<void>((resolve) => {
+            const img = new Image();
+            img.onload = () => resolve();
+            img.onerror = () => resolve();
+            img.src = newPhotoUrl;
+          }),
+          new Promise<void>((resolve) => setTimeout(resolve, 3000)),
+        ]);
+
+        // Instant optimistic cache update — no re-fetch round-trip needed.
+        queryClient.setQueryData(
+          getGetAthleteQueryKey(),
+          (prev: Record<string, unknown> | undefined) =>
+            prev ? { ...prev, profilePhotoUrl: newPhotoUrl } : prev,
+        );
+        void queryClient.invalidateQueries({ queryKey: getGetAthleteQueryKey() });
       }
 
       await queryClient.invalidateQueries({ queryKey: getGetUploadsQueryKey() });

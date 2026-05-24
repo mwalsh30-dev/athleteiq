@@ -80,27 +80,24 @@ export default function PhotoCropModal({ file, onConfirm, onCancel }: Props) {
   const [zoom, setZoom] = useState(1);
   const [croppedPixels, setCroppedPixels] = useState<Area | null>(null);
   const [saving, setSaving] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // ── Lock body scroll + disable Safari pinch-zoom while open ──────────
   useEffect(() => {
-    // 1. Body scroll lock
-    const prev = {
-      overflow: document.body.style.overflow,
-      touchAction: document.body.style.touchAction,
-      position: document.body.style.position,
-      width: document.body.style.width,
-    };
+    // Capture scroll position BEFORE applying position:fixed.
+    // Without this, Safari instantly collapses scrollY to 0 when
+    // position:fixed is set, which snaps the page to the top and produces
+    // the black-flash / freeze users see on iPhone.
+    const scrollY = window.scrollY;
+
     document.body.style.overflow = "hidden";
     document.body.style.touchAction = "none";
     document.body.style.position = "fixed";
+    document.body.style.top = `-${scrollY}px`;
+    document.body.style.left = "0";
     document.body.style.width = "100%";
 
-    // 2. Patch the viewport meta to disable pinch-zoom only while the modal
-    //    is open, then restore the original content on cleanup.
-    //    This is the most reliable Safari fix — the CSS touch-action and
-    //    non-passive listeners inside react-easy-crop handle in-element
-    //    gesture isolation, but updating the viewport meta is the only way
-    //    to fully prevent Safari from zooming the page behind the overlay.
+    // Patch viewport meta to prevent pinch-zoom of the page behind the overlay.
     const viewportMeta = document.querySelector<HTMLMetaElement>(
       'meta[name="viewport"]',
     );
@@ -111,10 +108,14 @@ export default function PhotoCropModal({ file, onConfirm, onCancel }: Props) {
     }
 
     return () => {
-      document.body.style.overflow = prev.overflow;
-      document.body.style.touchAction = prev.touchAction;
-      document.body.style.position = prev.position;
-      document.body.style.width = prev.width;
+      document.body.style.overflow = "";
+      document.body.style.touchAction = "";
+      document.body.style.position = "";
+      document.body.style.top = "";
+      document.body.style.left = "";
+      document.body.style.width = "";
+      // Restore the scroll position that was active before the modal opened.
+      window.scrollTo(0, scrollY);
       if (viewportMeta && prevViewport !== null) {
         viewportMeta.content = prevViewport;
       }
@@ -124,10 +125,20 @@ export default function PhotoCropModal({ file, onConfirm, onCancel }: Props) {
   // ── Compress source on mount ─────────────────────────────────────────
   useEffect(() => {
     let cancelled = false;
-    compressSource(file).then((src) => {
-      if (!cancelled) setImageSrc(src);
-    });
-    return () => { cancelled = true; };
+    compressSource(file)
+      .then((src) => {
+        if (!cancelled) setImageSrc(src);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setLoadError(
+            "This photo format can't be loaded. Please choose a JPEG, PNG, or WebP image.",
+          );
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [file]);
 
   const onCropComplete = useCallback((_area: Area, pixels: Area) => {
@@ -193,7 +204,13 @@ export default function PhotoCropModal({ file, onConfirm, onCancel }: Props) {
             className="relative w-full rounded-xl overflow-hidden bg-black ring-2 ring-primary/30 flex-shrink-0"
             style={{ height: 280, touchAction: "none" }}
           >
-            {imageSrc ? (
+            {loadError ? (
+              <div className="flex flex-col items-center justify-center h-full gap-3 px-5">
+                <p className="text-sm text-destructive text-center leading-relaxed">
+                  {loadError}
+                </p>
+              </div>
+            ) : imageSrc ? (
               <Cropper
                 image={imageSrc}
                 crop={crop}
@@ -254,7 +271,7 @@ export default function PhotoCropModal({ file, onConfirm, onCancel }: Props) {
             </button>
             <button
               onClick={handleSave}
-              disabled={!imageSrc || saving}
+              disabled={!imageSrc || saving || !!loadError}
               className="py-3 rounded-xl bg-primary text-primary-foreground text-sm font-bold hover:bg-primary/90 active:scale-[0.98] transition-all disabled:opacity-50 shadow-lg shadow-primary/20 flex items-center justify-center gap-2"
             >
               {saving && (
