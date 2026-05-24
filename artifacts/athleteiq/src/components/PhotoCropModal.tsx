@@ -23,7 +23,6 @@ async function compressSource(file: File): Promise<string> {
   const url = URL.createObjectURL(file);
   const img = await loadImage(url);
   URL.revokeObjectURL(url);
-
   const scale = Math.min(1, MAX_SOURCE_WIDTH / img.naturalWidth);
   const w = Math.round(img.naturalWidth * scale);
   const h = Math.round(img.naturalHeight * scale);
@@ -40,17 +39,11 @@ async function getCroppedBlob(imageSrc: string, pixels: Area): Promise<Blob> {
   canvas.width = OUTPUT_SIZE;
   canvas.height = OUTPUT_SIZE;
   const ctx = canvas.getContext("2d")!;
-  ctx.drawImage(
-    img,
-    pixels.x,
-    pixels.y,
-    pixels.width,
-    pixels.height,
-    0,
-    0,
-    OUTPUT_SIZE,
-    OUTPUT_SIZE,
-  );
+  // Circular clip so the exported blob is already circular
+  ctx.beginPath();
+  ctx.arc(OUTPUT_SIZE / 2, OUTPUT_SIZE / 2, OUTPUT_SIZE / 2, 0, Math.PI * 2);
+  ctx.clip();
+  ctx.drawImage(img, pixels.x, pixels.y, pixels.width, pixels.height, 0, 0, OUTPUT_SIZE, OUTPUT_SIZE);
   return new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(
       (b) => (b ? resolve(b) : reject(new Error("Canvas export failed"))),
@@ -68,20 +61,12 @@ export default function PhotoCropModal({ file, onConfirm, onCancel }: Props) {
   const [saving, setSaving] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  // Lock background scroll without using position:fixed on body — that
-  // collapses scrollY on Safari and causes the black-flash.  Instead we
-  // overflow:hidden the body and restore on unmount.
+  // Lock background scroll without position:fixed (collapses scrollY on Safari).
   useEffect(() => {
     const scrollY = window.scrollY;
-
     document.body.style.overflow = "hidden";
-    // Do NOT set position:fixed — it collapses scrollY on iOS Safari.
-    // overflow:hidden alone is enough to stop background scroll while
-    // letting the modal container scroll internally.
 
-    const viewportMeta = document.querySelector<HTMLMetaElement>(
-      'meta[name="viewport"]',
-    );
+    const viewportMeta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
     const prevViewport = viewportMeta?.content ?? null;
     if (viewportMeta) {
       viewportMeta.content =
@@ -91,28 +76,16 @@ export default function PhotoCropModal({ file, onConfirm, onCancel }: Props) {
     return () => {
       document.body.style.overflow = "";
       window.scrollTo(0, scrollY);
-      if (viewportMeta && prevViewport !== null) {
-        viewportMeta.content = prevViewport;
-      }
+      if (viewportMeta && prevViewport !== null) viewportMeta.content = prevViewport;
     };
   }, []);
 
   useEffect(() => {
     let cancelled = false;
     compressSource(file)
-      .then((src) => {
-        if (!cancelled) setImageSrc(src);
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setLoadError(
-            "This photo format can't be loaded. Please choose a JPEG, PNG, or WebP image.",
-          );
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
+      .then((src) => { if (!cancelled) setImageSrc(src); })
+      .catch(() => { if (!cancelled) setLoadError("This photo format can't be loaded. Please choose a JPEG, PNG, or WebP image."); });
+    return () => { cancelled = true; };
   }, [file]);
 
   const onCropComplete = useCallback((_area: Area, pixels: Area) => {
@@ -132,81 +105,65 @@ export default function PhotoCropModal({ file, onConfirm, onCancel }: Props) {
 
   return (
     /*
-     * Outer overlay:
-     *   mobile  → items-start (top-aligned sheet, like Instagram crop UX)
-     *   desktop → sm:items-center (vertically centered dialog)
-     *
-     * paddingTop = safe-area-inset-top + 12px gap from status bar.
-     * env() is 0 on desktop so this amounts to 12px there — negligible.
+     * Outer overlay — top-aligned on mobile (items-start), centered on sm+.
+     * paddingTop = safe-area-inset-top + 6px breathing room from notch.
+     * env() resolves to 0 on desktop so the 6px is negligible there.
      */
     <div
-      className="fixed inset-0 z-[100] bg-black/90 backdrop-blur-sm flex items-start sm:items-center justify-center"
-      style={{ paddingTop: "calc(env(safe-area-inset-top) + 12px)" }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onCancel();
-      }}
+      className="fixed inset-0 z-[100] bg-black/95 backdrop-blur-md flex items-start sm:items-center justify-center"
+      style={{ paddingTop: "calc(env(safe-area-inset-top) + 6px)" }}
+      onClick={(e) => { if (e.target === e.currentTarget) onCancel(); }}
     >
       {/*
-       * Modal sheet — flex-col so header + scrollable body + sticky footer
-       * stack vertically inside a constrained height.
-       *
-       * maxHeight subtracts the top padding we just applied so the modal
-       * never overflows the viewport bottom.
+       * Modal card — flex-col: compact header · crop canvas · zoom slider · sticky footer.
+       * maxHeight = full dvh minus the top gap so the modal never clips below viewport.
        */}
       <div
-        className="bg-card border border-border rounded-2xl w-full max-w-sm shadow-2xl animate-scale-in flex flex-col"
-        style={{
-          maxHeight: "calc(100dvh - env(safe-area-inset-top) - 12px)",
-          WebkitOverflowScrolling: "touch",
-        }}
+        className="bg-card border border-border/50 rounded-2xl w-full max-w-sm shadow-2xl animate-scale-in flex flex-col"
+        style={{ maxHeight: "calc(100dvh - env(safe-area-inset-top) - 6px)" }}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* ── Header (flex-shrink-0) ──────────────────────────────── */}
-        <div className="flex-shrink-0 px-5 py-4 border-b border-border flex items-center justify-between">
+
+        {/* ── Compact header ──────────────────────────────────────── */}
+        <div className="flex-shrink-0 px-4 py-3 border-b border-border/50 flex items-center justify-between">
           <div>
-            <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">
-              Profile Photo
-            </p>
-            <h2 className="font-display font-bold text-xl text-foreground tracking-wide mt-0.5">
+            <h2 className="font-display font-bold text-base text-foreground tracking-wide leading-none">
               Crop Photo
             </h2>
+            <p className="text-[9px] font-mono uppercase tracking-widest text-primary/70 mt-0.5">
+              Profile Photo · Circular
+            </p>
           </div>
           <button
             onClick={onCancel}
-            className="w-8 h-8 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface transition-colors text-lg leading-none"
+            className="w-8 h-8 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface transition-colors text-xl leading-none"
           >
             ×
           </button>
         </div>
 
-        {/* ── Scrollable body ────────────────────────────────────── */}
-        <div className="flex-1 overflow-y-auto overscroll-contain px-5 pt-4 pb-2 flex flex-col items-center gap-4">
-          <p className="text-xs text-muted-foreground/70 text-center flex-shrink-0">
-            Drag to reposition · Pinch or use slider to zoom
-          </p>
+        {/* ── Body: crop canvas + hint + slider ───────────────────── */}
+        <div className="flex-1 overflow-y-auto overscroll-contain px-4 pt-4 pb-3 flex flex-col items-center gap-3">
 
-          {/* ── Crop canvas ──────────────────────────────────────── */}
           {/*
-           * touch-action:none is scoped ONLY to this container so the
-           * react-easy-crop gesture handlers fire correctly, while the
-           * rest of the modal sheet remains scrollable.
-           *
-           * Height: 240px on narrow mobile, 280px on wider/desktop.
-           * We use a CSS clamp via the style prop to avoid needing a
-           * custom Tailwind config entry.
+           * Crop canvas wrapper.
+           * — overflow:hidden contains the Cropper component (required).
+           * — box-shadow on the wrapper (not inside overflow:hidden) provides
+           *   the neon green glow ring visible AROUND the crop container.
+           * — Height: clamp to keep the circle comfortably large without
+           *   pushing buttons off screen even on iPhone SE (568px dvh).
            */}
           <div
-            className="relative w-full rounded-xl overflow-hidden bg-black ring-2 ring-primary/30 flex-shrink-0"
+            className="relative w-full rounded-2xl overflow-hidden bg-black flex-shrink-0"
             style={{
-              height: "clamp(160px, 40dvh, 270px)",
+              height: "clamp(220px, 48dvh, 320px)",
               touchAction: "none",
+              boxShadow: "0 0 0 1.5px hsl(75 100% 50% / 0.35), 0 0 28px hsl(75 100% 50% / 0.12)",
             }}
           >
             {loadError ? (
               <div className="flex flex-col items-center justify-center h-full gap-3 px-5">
-                <p className="text-sm text-destructive text-center leading-relaxed">
-                  {loadError}
-                </p>
+                <p className="text-sm text-destructive text-center leading-relaxed">{loadError}</p>
               </div>
             ) : imageSrc ? (
               <Cropper
@@ -227,8 +184,14 @@ export default function PhotoCropModal({ file, onConfirm, onCancel }: Props) {
                     touchAction: "none",
                   },
                   cropAreaStyle: {
-                    border: "2px solid hsl(75 100% 50% / 0.9)",
-                    boxShadow: "0 0 0 9999px rgba(0,0,0,0.65)",
+                    // Neon green circle border — the definitive "this is your avatar" ring
+                    border: "2.5px solid hsl(75 100% 50%)",
+                    // 9999px spread = dark overlay outside the circle.
+                    // Inner glow (inset) is NOT clipped by overflow:hidden — it stays inside.
+                    boxShadow:
+                      "0 0 0 9999px rgba(0,0,0,0.82), " +
+                      "inset 0 0 18px hsl(75 100% 50% / 0.10), " +
+                      "inset 0 0 4px hsl(75 100% 50% / 0.06)",
                   },
                   mediaStyle: {
                     touchAction: "none",
@@ -242,9 +205,16 @@ export default function PhotoCropModal({ file, onConfirm, onCancel }: Props) {
             )}
           </div>
 
-          {/* ── Zoom slider ──────────────────────────────────────── */}
+          {/* Hint */}
+          <p className="text-[10px] font-mono text-muted-foreground/50 text-center flex-shrink-0 leading-relaxed">
+            Drag to reposition · Pinch or slide to zoom
+            <br />
+            <span className="text-primary/50">Photo will appear as a circle</span>
+          </p>
+
+          {/* ── Zoom slider ────────────────────────────────────────── */}
           <div className="w-full flex items-center gap-3 px-1 flex-shrink-0">
-            <span className="text-sm text-muted-foreground/40 w-5 text-center select-none">−</span>
+            <span className="text-sm text-muted-foreground/35 w-5 text-center select-none">−</span>
             <input
               type="range"
               min={1}
@@ -256,18 +226,13 @@ export default function PhotoCropModal({ file, onConfirm, onCancel }: Props) {
               className="flex-1 h-1.5 rounded-full accent-primary cursor-pointer disabled:opacity-30"
               style={{ touchAction: "none" }}
             />
-            <span className="text-sm text-muted-foreground/40 w-5 text-center select-none">+</span>
+            <span className="text-sm text-muted-foreground/35 w-5 text-center select-none">+</span>
           </div>
         </div>
 
-        {/* ── Sticky footer — always visible above home bar ──────── */}
-        {/*
-         * padding-bottom uses env(safe-area-inset-bottom) so the buttons
-         * sit above the iPhone home indicator.  The extra 8px (0.5rem) is
-         * breathing room above that inset.
-         */}
+        {/* ── Sticky footer — always above home indicator ─────────── */}
         <div
-          className="flex-shrink-0 px-5 pt-3 border-t border-border/50 bg-card grid grid-cols-2 gap-3"
+          className="flex-shrink-0 px-4 pt-3 border-t border-border/50 bg-card grid grid-cols-2 gap-3"
           style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 0.75rem)" }}
         >
           <button
