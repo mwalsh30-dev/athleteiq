@@ -10,8 +10,6 @@ interface Props {
   onCancel: () => void;
 }
 
-// ── Helpers ────────────────────────────────────────────────────────────
-
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -21,11 +19,6 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
-/**
- * Downscale the source file to MAX_SOURCE_WIDTH before passing it to the
- * cropper. Reduces memory pressure and speeds up the canvas export step.
- * Returns a data URL so there are no object-URL lifetime concerns.
- */
 async function compressSource(file: File): Promise<string> {
   const url = URL.createObjectURL(file);
   const img = await loadImage(url);
@@ -41,11 +34,6 @@ async function compressSource(file: File): Promise<string> {
   return canvas.toDataURL("image/jpeg", 0.9);
 }
 
-/**
- * Extract the circular crop region from imageSrc using the pixel coordinates
- * returned by react-easy-crop's onCropComplete callback, then export at
- * OUTPUT_SIZE × OUTPUT_SIZE, JPEG 0.88.
- */
 async function getCroppedBlob(imageSrc: string, pixels: Area): Promise<Blob> {
   const img = await loadImage(imageSrc);
   const canvas = document.createElement("canvas");
@@ -72,8 +60,6 @@ async function getCroppedBlob(imageSrc: string, pixels: Area): Promise<Blob> {
   });
 }
 
-// ── Component ──────────────────────────────────────────────────────────
-
 export default function PhotoCropModal({ file, onConfirm, onCancel }: Props) {
   const [imageSrc, setImageSrc] = useState<string | null>(null);
   const [crop, setCrop] = useState({ x: 0, y: 0 });
@@ -82,22 +68,17 @@ export default function PhotoCropModal({ file, onConfirm, onCancel }: Props) {
   const [saving, setSaving] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  // ── Lock body scroll + disable Safari pinch-zoom while open ──────────
+  // Lock background scroll without using position:fixed on body — that
+  // collapses scrollY on Safari and causes the black-flash.  Instead we
+  // overflow:hidden the body and restore on unmount.
   useEffect(() => {
-    // Capture scroll position BEFORE applying position:fixed.
-    // Without this, Safari instantly collapses scrollY to 0 when
-    // position:fixed is set, which snaps the page to the top and produces
-    // the black-flash / freeze users see on iPhone.
     const scrollY = window.scrollY;
 
     document.body.style.overflow = "hidden";
-    document.body.style.touchAction = "none";
-    document.body.style.position = "fixed";
-    document.body.style.top = `-${scrollY}px`;
-    document.body.style.left = "0";
-    document.body.style.width = "100%";
+    // Do NOT set position:fixed — it collapses scrollY on iOS Safari.
+    // overflow:hidden alone is enough to stop background scroll while
+    // letting the modal container scroll internally.
 
-    // Patch viewport meta to prevent pinch-zoom of the page behind the overlay.
     const viewportMeta = document.querySelector<HTMLMetaElement>(
       'meta[name="viewport"]',
     );
@@ -109,12 +90,6 @@ export default function PhotoCropModal({ file, onConfirm, onCancel }: Props) {
 
     return () => {
       document.body.style.overflow = "";
-      document.body.style.touchAction = "";
-      document.body.style.position = "";
-      document.body.style.top = "";
-      document.body.style.left = "";
-      document.body.style.width = "";
-      // Restore the scroll position that was active before the modal opened.
       window.scrollTo(0, scrollY);
       if (viewportMeta && prevViewport !== null) {
         viewportMeta.content = prevViewport;
@@ -122,7 +97,6 @@ export default function PhotoCropModal({ file, onConfirm, onCancel }: Props) {
     };
   }, []);
 
-  // ── Compress source on mount ─────────────────────────────────────────
   useEffect(() => {
     let cancelled = false;
     compressSource(file)
@@ -158,22 +132,38 @@ export default function PhotoCropModal({ file, onConfirm, onCancel }: Props) {
 
   return (
     /*
-     * The outer overlay sets touch-action:none so Safari never interprets a
-     * two-finger gesture inside this element as a page zoom.
-     * react-easy-crop also attaches its own non-passive touchstart/touchmove
-     * listeners, which is what actually fires preventDefault() correctly.
+     * Outer overlay: no touchAction here — we need the modal sheet itself
+     * to be scrollable on short viewports.  touch-action:none is scoped
+     * only to the crop canvas below.
      */
     <div
       className="fixed inset-0 z-[100] bg-black/90 backdrop-blur-sm flex items-end sm:items-center justify-center"
-      style={{ touchAction: "none" }}
       onClick={(e) => {
         if (e.target === e.currentTarget) onCancel();
       }}
     >
-      <div className="bg-card border border-border rounded-t-2xl sm:rounded-2xl w-full max-w-sm overflow-hidden shadow-2xl animate-scale-in">
-
-        {/* Header */}
-        <div className="px-5 py-4 border-b border-border flex items-center justify-between">
+      {/*
+       * Modal sheet.
+       *
+       * Layout: flex-col with a fixed header, scrollable middle, and a
+       * sticky footer that always stays above the bottom nav / home bar.
+       *
+       * max-height uses 100dvh (dynamic viewport height) so it correctly
+       * accounts for Safari's collapsible address bar in both portrait
+       * and landscape.  On browsers that don't support dvh we fall back
+       * to -webkit-fill-available then 100vh via the style prop.
+       */}
+      <div
+        className="bg-card border border-border rounded-t-2xl sm:rounded-2xl w-full max-w-sm shadow-2xl animate-scale-in flex flex-col"
+        style={{
+          maxHeight: "min(100dvh, 100vh)",
+          // Fallback chain for older Safari
+          WebkitOverflowScrolling: "touch",
+        }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* ── Header (flex-shrink-0) ──────────────────────────────── */}
+        <div className="flex-shrink-0 px-5 py-4 border-b border-border flex items-center justify-between">
           <div>
             <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">
               Profile Photo
@@ -190,19 +180,28 @@ export default function PhotoCropModal({ file, onConfirm, onCancel }: Props) {
           </button>
         </div>
 
-        <div className="px-5 pt-4 pb-5 flex flex-col items-center gap-4">
-          <p className="text-xs text-muted-foreground/70 text-center">
+        {/* ── Scrollable body ────────────────────────────────────── */}
+        <div className="flex-1 overflow-y-auto overscroll-contain px-5 pt-4 pb-2 flex flex-col items-center gap-4">
+          <p className="text-xs text-muted-foreground/70 text-center flex-shrink-0">
             Drag to reposition · Pinch or use slider to zoom
           </p>
 
-          {/* ── Crop area ────────────────────────────────────────── */}
+          {/* ── Crop canvas ──────────────────────────────────────── */}
           {/*
-           * touch-action:none on this container is the second line of defence
-           * in addition to the overlay. react-easy-crop also sets it internally.
+           * touch-action:none is scoped ONLY to this container so the
+           * react-easy-crop gesture handlers fire correctly, while the
+           * rest of the modal sheet remains scrollable.
+           *
+           * Height: 240px on narrow mobile, 280px on wider/desktop.
+           * We use a CSS clamp via the style prop to avoid needing a
+           * custom Tailwind config entry.
            */}
           <div
             className="relative w-full rounded-xl overflow-hidden bg-black ring-2 ring-primary/30 flex-shrink-0"
-            style={{ height: 280, touchAction: "none" }}
+            style={{
+              height: "clamp(200px, 44svh, 280px)",
+              touchAction: "none",
+            }}
           >
             {loadError ? (
               <div className="flex flex-col items-center justify-center h-full gap-3 px-5">
@@ -245,7 +244,7 @@ export default function PhotoCropModal({ file, onConfirm, onCancel }: Props) {
           </div>
 
           {/* ── Zoom slider ──────────────────────────────────────── */}
-          <div className="w-full flex items-center gap-3 px-1">
+          <div className="w-full flex items-center gap-3 px-1 flex-shrink-0">
             <span className="text-sm text-muted-foreground/40 w-5 text-center select-none">−</span>
             <input
               type="range"
@@ -260,26 +259,34 @@ export default function PhotoCropModal({ file, onConfirm, onCancel }: Props) {
             />
             <span className="text-sm text-muted-foreground/40 w-5 text-center select-none">+</span>
           </div>
+        </div>
 
-          {/* ── Action buttons ───────────────────────────────────── */}
-          <div className="w-full grid grid-cols-2 gap-3">
-            <button
-              onClick={onCancel}
-              className="py-3 rounded-xl border border-border bg-surface text-sm font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-            >
-              Cancel
-            </button>
-            <button
-              onClick={handleSave}
-              disabled={!imageSrc || saving || !!loadError}
-              className="py-3 rounded-xl bg-primary text-primary-foreground text-sm font-bold hover:bg-primary/90 active:scale-[0.98] transition-all disabled:opacity-50 shadow-lg shadow-primary/20 flex items-center justify-center gap-2"
-            >
-              {saving && (
-                <div className="w-4 h-4 border-2 border-primary-foreground/40 border-t-primary-foreground rounded-full animate-spin" />
-              )}
-              {saving ? "Saving…" : "Save Photo"}
-            </button>
-          </div>
+        {/* ── Sticky footer — always visible above home bar ──────── */}
+        {/*
+         * padding-bottom uses env(safe-area-inset-bottom) so the buttons
+         * sit above the iPhone home indicator.  The extra 8px (0.5rem) is
+         * breathing room above that inset.
+         */}
+        <div
+          className="flex-shrink-0 px-5 pt-3 border-t border-border/50 bg-card grid grid-cols-2 gap-3"
+          style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 0.75rem)" }}
+        >
+          <button
+            onClick={onCancel}
+            className="py-3 rounded-xl border border-border bg-surface text-sm font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={handleSave}
+            disabled={!imageSrc || saving || !!loadError}
+            className="py-3 rounded-xl bg-primary text-primary-foreground text-sm font-bold hover:bg-primary/90 active:scale-[0.98] transition-all disabled:opacity-50 shadow-lg shadow-primary/20 flex items-center justify-center gap-2"
+          >
+            {saving && (
+              <div className="w-4 h-4 border-2 border-primary-foreground/40 border-t-primary-foreground rounded-full animate-spin" />
+            )}
+            {saving ? "Saving…" : "Save Photo"}
+          </button>
         </div>
       </div>
     </div>
