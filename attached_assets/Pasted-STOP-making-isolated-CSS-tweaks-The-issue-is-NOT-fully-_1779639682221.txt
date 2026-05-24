@@ -1,0 +1,99 @@
+STOP making isolated CSS tweaks.
+
+The issue is NOT fully fixed because there are likely multiple profile header components or duplicated mobile layouts rendering across different tabs/pages.
+
+I need a full diagnostic and cleanup of the athlete profile header system.
+
+Tasks:
+
+1. Find ALL profile header/card components
+   Search the entire codebase for:
+
+- athlete header
+- profile card
+- athlete profile
+- dashboard hero
+- verification header
+- mobile profile layout
+
+There are likely multiple versions being rendered inconsistently.
+
+2. Consolidate to ONE reusable component
+   Create ONE shared reusable component for:
+
+- dashboard header
+- profile tab header
+- rankings profile preview
+- public athlete profile
+
+Do not maintain separate mobile variants unless necessary.
+
+3. Fix profile image rendering bug
+   Current issue:
+
+- screen flashes black
+- freezes briefly
+- image upload/rendering is unstable on mobile Safari
+
+Implement:
+
+- proper image loading states
+- fallback avatar
+- image error handling
+- lazy loading
+- object-cover
+- fixed aspect ratio container
+- prevent re-render loops
+
+Investigate:
+
+- repeated state updates
+- image hydration mismatch
+- infinite rerender issue
+- invalid image URL handling
+
+4. Rebuild mobile layout structure cleanly
+   Required mobile layout:
+
+TOP ROW:
+[Profile Photo] [Athlete Info] [Verified Badge]
+
+ATHLETE INFO:
+
+- Name
+- School
+- Position pill
+- Grad class pill
+- State pill
+
+SECOND ROW:
+AthleteIQ circular rating centered below content on mobile
+
+Do NOT overlay the rating circle on top of the text.
+
+5. Fix school name clipping
+
+- Allow wrapping if needed
+- Prevent overflow clipping
+- Prevent compression from badge/rating
+
+6. Remove conflicting layout styles
+   Look for:
+
+- absolute positioning conflicts
+- duplicate flex rules
+- conflicting Tailwind breakpoints
+- hidden overflow clipping
+- min-width issues
+- stale CSS classes
+
+7. Test specifically on:
+
+- iPhone Safari
+- mobile Chrome
+- narrow width screens
+
+8. Important
+   Do not patch this incrementally anymore.
+
+Refactor the entire athlete header system properly so all pages use the same responsive component architecture.
