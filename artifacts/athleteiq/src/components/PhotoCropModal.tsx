@@ -132,32 +132,31 @@ export default function PhotoCropModal({ file, onConfirm, onCancel }: Props) {
 
   return (
     /*
-     * Outer overlay: no touchAction here — we need the modal sheet itself
-     * to be scrollable on short viewports.  touch-action:none is scoped
-     * only to the crop canvas below.
+     * Outer overlay:
+     *   mobile  → items-start (top-aligned sheet, like Instagram crop UX)
+     *   desktop → sm:items-center (vertically centered dialog)
+     *
+     * paddingTop = safe-area-inset-top + 12px gap from status bar.
+     * env() is 0 on desktop so this amounts to 12px there — negligible.
      */
     <div
-      className="fixed inset-0 z-[100] bg-black/90 backdrop-blur-sm flex items-end sm:items-center justify-center"
+      className="fixed inset-0 z-[100] bg-black/90 backdrop-blur-sm flex items-start sm:items-center justify-center"
+      style={{ paddingTop: "calc(env(safe-area-inset-top) + 12px)" }}
       onClick={(e) => {
         if (e.target === e.currentTarget) onCancel();
       }}
     >
       {/*
-       * Modal sheet.
+       * Modal sheet — flex-col so header + scrollable body + sticky footer
+       * stack vertically inside a constrained height.
        *
-       * Layout: flex-col with a fixed header, scrollable middle, and a
-       * sticky footer that always stays above the bottom nav / home bar.
-       *
-       * max-height uses 100dvh (dynamic viewport height) so it correctly
-       * accounts for Safari's collapsible address bar in both portrait
-       * and landscape.  On browsers that don't support dvh we fall back
-       * to -webkit-fill-available then 100vh via the style prop.
+       * maxHeight subtracts the top padding we just applied so the modal
+       * never overflows the viewport bottom.
        */}
       <div
-        className="bg-card border border-border rounded-t-2xl sm:rounded-2xl w-full max-w-sm shadow-2xl animate-scale-in flex flex-col"
+        className="bg-card border border-border rounded-2xl w-full max-w-sm shadow-2xl animate-scale-in flex flex-col"
         style={{
-          maxHeight: "min(100dvh, 100vh)",
-          // Fallback chain for older Safari
+          maxHeight: "calc(100dvh - env(safe-area-inset-top) - 12px)",
           WebkitOverflowScrolling: "touch",
         }}
         onClick={(e) => e.stopPropagation()}
@@ -199,7 +198,7 @@ export default function PhotoCropModal({ file, onConfirm, onCancel }: Props) {
           <div
             className="relative w-full rounded-xl overflow-hidden bg-black ring-2 ring-primary/30 flex-shrink-0"
             style={{
-              height: "clamp(200px, 44svh, 280px)",
+              height: "clamp(160px, 40dvh, 270px)",
               touchAction: "none",
             }}
           >
