@@ -145,13 +145,14 @@ router.post("/admin/backfill-profiles", async (req, res) => {
     try {
       await syncAthleteProfileToSupabase({
         userId: athlete.userId,
-        fullName: athlete.name,
+        name: athlete.name,
         school: athlete.school ?? null,
         position: athlete.position ?? null,
         gradClass: athlete.gradClass ?? null,
         state: athlete.state ?? null,
         avatarUrl: athlete.profilePhotoUrl ?? null,
         verificationStatus: verificationTier,
+        username: athlete.username ?? null,
       });
       synced++;
     } catch (err: unknown) {

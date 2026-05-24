@@ -66,13 +66,14 @@ router.get("/athlete", async (req, res) => {
   // Fire-and-forget: keep Supabase athlete_profiles in sync
   void syncAthleteProfileToSupabase({
     userId: req.userId,
-    fullName: athlete.name,
+    name: athlete.name,
     school: athlete.school ?? null,
     position: athlete.position ?? null,
     gradClass: athlete.gradClass ?? null,
     state: athlete.state ?? null,
     avatarUrl: athlete.profilePhotoUrl ?? null,
     verificationStatus: verificationTier,
+    username: athlete.username ?? null,
   }).catch((err: unknown) =>
     console.error("[GET /athlete] syncAthleteProfileToSupabase threw:", err),
   );
@@ -124,13 +125,14 @@ router.put("/athlete", async (req, res) => {
   // Fire-and-forget: sync updated profile to Supabase athlete_profiles
   void syncAthleteProfileToSupabase({
     userId: req.userId,
-    fullName: row.name,
+    name: row.name,
     school: row.school ?? null,
     position: row.position ?? null,
     gradClass: row.gradClass ?? null,
     state: row.state ?? null,
     avatarUrl: row.profilePhotoUrl ?? null,
     verificationStatus: verificationTier,
+    username: row.username ?? null,
   }).catch((err: unknown) =>
     console.error("[PUT /athlete] syncAthleteProfileToSupabase threw:", err),
   );

@@ -123,7 +123,7 @@ router.get("/dashboard", async (req, res) => {
 
     void syncAthleteProfileToSupabase({
       userId: req.userId,
-      fullName: athlete.name,
+      name: athlete.name,
       school: athlete.school ?? null,
       position: athlete.position ?? null,
       gradClass: athlete.gradClass ?? null,
@@ -131,6 +131,7 @@ router.get("/dashboard", async (req, res) => {
       avatarUrl: athlete.profilePhotoUrl ?? null,
       verificationStatus: verificationTier,
       athleteIqScore: athleteIQ,
+      username: athlete.username ?? null,
     }).catch((err: unknown) =>
       console.error("[GET /dashboard] syncAthleteProfileToSupabase threw:", err),
     );
