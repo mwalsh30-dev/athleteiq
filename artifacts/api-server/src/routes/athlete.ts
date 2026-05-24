@@ -295,29 +295,28 @@ router.get("/athletes/search", async (req, res) => {
     uploadsMap[u.athleteId].push({ type: u.type, status: u.status });
   }
 
-  // ── 5. Build response ────────────────────────────────────────────────────
+  // ── 5. Build per-athlete follow status using directional model ───────────
+  // Group follow rows by the other athlete's ID. Each direction is a separate row.
+  const followsByOther = new Map<number, { outgoing?: Follow; incoming?: Follow }>();
+  for (const f of follows) {
+    const otherId = f.requesterId === me.id ? f.addresseeId : f.requesterId;
+    if (!followsByOther.has(otherId)) followsByOther.set(otherId, {});
+    const bucket = followsByOther.get(otherId)!;
+    if (f.requesterId === me.id) bucket.outgoing = f;
+    else bucket.incoming = f;
+  }
+
   const data = sbResults
     .map((p) => {
       if (!p.user_id) return null;
       const local = localAthletes.find((a) => a.userId === p.user_id);
       if (!local) return null;
 
-      const follow = follows.find(
-        (f) =>
-          (f.requesterId === me.id && f.addresseeId === local.id) ||
-          (f.addresseeId === me.id && f.requesterId === local.id),
-      );
-
+      const rels = followsByOther.get(local.id) ?? {};
       let followStatus: "none" | "pending_sent" | "pending_received" | "friends" = "none";
-      if (follow) {
-        if (follow.status === "accepted") {
-          followStatus = "friends";
-        } else if (follow.requesterId === me.id) {
-          followStatus = "pending_sent";
-        } else {
-          followStatus = "pending_received";
-        }
-      }
+      if (rels.outgoing?.status === "accepted") followStatus = "friends";
+      else if (rels.outgoing?.status === "pending") followStatus = "pending_sent";
+      else if (rels.incoming?.status === "pending") followStatus = "pending_received";
 
       const sbUsername = (p as Record<string, unknown>)["username"] as string | null ?? null;
       const verificationTier = uploadsMap[local.id]

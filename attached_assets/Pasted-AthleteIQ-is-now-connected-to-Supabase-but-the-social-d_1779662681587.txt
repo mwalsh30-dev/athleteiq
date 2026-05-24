@@ -1,0 +1,272 @@
+AthleteIQ is now connected to Supabase, but the social/discovery/notification architecture still needs to be fully completed and stabilized.
+
+I need you to fully refactor and complete the entire athlete social ecosystem so the app behaves like a real cloud-backed multi-user platform similar to Instagram/Twitter architecture while maintaining AthleteIQ’s premium athlete-performance identity.
+
+REQUIREMENTS:
+
+* Remove standalone Friends tab completely
+* Bottom nav should only contain:
+    * Home
+    * Log
+    * Rankings
+    * Report
+    * Profile
+
+Move all social functionality under:
+Profile → Connections
+
+==================================================
+SOCIAL ARCHITECTURE
+
+Use Instagram-style follow architecture:
+
+* NOT Facebook-style friends
+* one-way follow relationships
+* optional private approval flow
+
+Inside Profile → Connections:
+
+* Followers
+* Following
+* Requests
+
+==================================================
+FOLLOW REQUEST SYSTEM
+
+Create or verify a follow_requests table:
+
+* id
+* sender_id
+* receiver_id
+* status
+    * pending
+    * accepted
+    * declined
+* created_at
+
+Behavior:
+
+* Sending a request inserts pending row
+* Duplicate requests prevented
+* Existing follows prevented
+* Requests populate correctly in UI
+* Requests persist in Supabase
+
+==================================================
+FOLLOW RELATIONSHIP SYSTEM
+
+Create or verify a follows table:
+
+* follower_id
+* following_id
+* created_at
+
+When request accepted:
+
+* insert relationship into follows table
+* update follower/following counts immediately
+* users appear in lists instantly
+* realtime UI refresh
+
+==================================================
+NOTIFICATIONS SYSTEM
+
+Create or verify a notifications table:
+
+* id
+* user_id
+* actor_id
+* type
+    * follow_request
+    * follow_accepted
+    * new_follower
+* read
+* created_at
+
+Behavior:
+
+* receiving request creates notification
+* accepting request creates notifications
+* unread counts persist
+* notifications stored in Supabase
+
+==================================================
+PROFILE NOTIFICATION BADGE
+
+Add subtle premium notification indicators:
+
+* lime dot
+    OR
+* small unread count
+
+on:
+
+* Profile icon
+* Connections section
+
+Do NOT use loud Facebook-style red badges.
+
+Use:
+
+* minimal
+* premium
+* neon/lime aesthetic
+
+Optional:
+
+* subtle pulse animation for unread activity
+
+==================================================
+REQUESTS UI
+
+Inside:
+Profile → Connections → Requests
+
+Show:
+
+* profile image
+* username
+* athlete info
+* Accept button
+* Decline button
+
+Pending requests must query live Supabase data.
+
+==================================================
+FOLLOWERS / FOLLOWING LISTS
+
+Fix currently broken follower/following system.
+
+After acceptance:
+
+* users must appear in followers list
+* users must appear in following list
+* counts must update
+* lists must persist across refreshes/devices
+
+==================================================
+ATHLETE SEARCH
+
+Fix athlete discovery/search system.
+
+Search must query live Supabase data from:
+athlete_profiles
+
+Search by:
+
+* username
+* display_name
+* school
+* position
+
+Use partial matching (ilike).
+
+Remove ALL mock/local athlete arrays.
+
+==================================================
+RANKINGS AS DISCOVERY
+
+Rankings should become the athlete discovery engine.
+
+Users should:
+
+* discover athletes
+* open profiles
+* follow athletes
+* compare performance
+
+Rankings must pull real Supabase athlete profiles.
+
+==================================================
+PROFILE ROUTING
+
+Public athlete profiles must open via:
+
+/athlete/:username
+
+Example:
+
+* /athlete/mwalsh30_admin
+
+==================================================
+PROFILE VISIBILITY
+
+Ensure:
+
+* public profiles appear in search/rankings
+* private profiles do not
+
+Use:
+public_profile = true
+
+==================================================
+ROW LEVEL SECURITY (RLS)
+
+Verify RLS policies allow:
+
+* authenticated users to read public athlete profiles
+* users to update only their own profile
+* follow relationships to function correctly
+* notifications to function correctly
+
+==================================================
+REALTIME UI UPDATES
+
+After:
+
+* follow request sent
+* accepted
+* declined
+* follow created
+* notification read
+
+the UI should refresh instantly WITHOUT reload.
+
+==================================================
+REMOVE ALL BROKEN MOCK LOGIC
+
+Remove:
+
+* local-only social state
+* mock notifications
+* fake follower counts
+* static athlete arrays
+* fake requests
+
+Everything must come from live Supabase relational queries.
+
+==================================================
+DEBUGGING + VERIFICATION
+
+Temporarily add console/API logging for:
+
+* profile queries
+* search queries
+* request creation
+* request acceptance
+* follow insertion
+* notifications
+* followers/following queries
+
+Then explain:
+
+* which systems were previously broken
+* which systems are now fully functional
+* which Supabase tables are active
+* which UI sections now use live database queries
+
+==================================================
+DESIGN DIRECTION
+
+Maintain AthleteIQ’s premium aesthetic:
+
+* black background
+* neon lime accents
+* elite athlete feel
+* minimal/premium interactions
+
+The app should feel like:
+“elite athlete identity + verified performance platform”
+
+NOT:
+“generic social media app”

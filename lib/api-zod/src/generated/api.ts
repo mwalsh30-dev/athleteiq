@@ -471,3 +471,35 @@ export const DeleteUploadResponse = zod.object({
 })
 
 
+/**
+ * @summary Get unread notification count
+ */
+export const GetNotificationsUnreadCountResponse = zod.object({
+  "count": zod.number()
+})
+
+
+/**
+ * @summary Get notifications for the current user
+ */
+export const GetNotificationsResponseItem = zod.object({
+  "id": zod.number(),
+  "type": zod.enum(['follow_request', 'follow_accepted']),
+  "actorAthleteId": zod.number(),
+  "actorName": zod.string(),
+  "actorUsername": zod.string().nullish(),
+  "actorPhotoUrl": zod.string().nullish(),
+  "read": zod.boolean(),
+  "createdAt": zod.string()
+})
+export const GetNotificationsResponse = zod.array(GetNotificationsResponseItem)
+
+
+/**
+ * @summary Mark all notifications as read
+ */
+export const MarkAllNotificationsReadResponse = zod.object({
+  "success": zod.boolean()
+})
+
+

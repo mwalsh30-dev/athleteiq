@@ -361,6 +361,27 @@ export interface AthleteSearchResult {
   followStatus: AthleteSearchResultFollowStatus;
 }
 
+export type NotificationEntryType = typeof NotificationEntryType[keyof typeof NotificationEntryType];
+
+
+export const NotificationEntryType = {
+  follow_request: 'follow_request',
+  follow_accepted: 'follow_accepted',
+} as const;
+
+export interface NotificationEntry {
+  id: number;
+  type: NotificationEntryType;
+  actorAthleteId: number;
+  actorName: string;
+  /** @nullable */
+  actorUsername?: string | null;
+  /** @nullable */
+  actorPhotoUrl?: string | null;
+  read: boolean;
+  createdAt: string;
+}
+
 export interface ErrorResponse {
   error: string;
 }
@@ -370,5 +391,13 @@ export type SearchAthletesParams = {
  * @minLength 1
  */
 q: string;
+};
+
+export type GetNotificationsUnreadCount200 = {
+  count: number;
+};
+
+export type MarkAllNotificationsRead200 = {
+  success: boolean;
 };
 

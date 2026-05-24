@@ -1,5 +1,6 @@
 import { useLocation } from "wouter";
 import { LayoutDashboard, ClipboardList, Trophy, FileText, User } from "lucide-react";
+import { useGetNotificationsUnreadCount } from "@workspace/api-client-react";
 
 const NAV_ITEMS = [
   { path: "/", label: "Home", icon: LayoutDashboard },
@@ -11,6 +12,8 @@ const NAV_ITEMS = [
 
 export default function BottomNav() {
   const [location, setLocation] = useLocation();
+  const { data: unreadData } = useGetNotificationsUnreadCount();
+  const unreadCount = unreadData?.count ?? 0;
 
   return (
     <nav
@@ -21,6 +24,8 @@ export default function BottomNav() {
       <div className="flex items-stretch max-w-lg mx-auto h-16">
         {NAV_ITEMS.map(({ path, label, icon: Icon }) => {
           const active = location === path || (path !== "/" && location.startsWith(path));
+          const isProfile = path === "/profile";
+
           return (
             <button
               key={path}
@@ -34,7 +39,7 @@ export default function BottomNav() {
                 }`}
               />
 
-              <div className={`p-1.5 rounded-lg transition-all duration-200 ${
+              <div className={`relative p-1.5 rounded-lg transition-all duration-200 ${
                 active ? "bg-primary/10" : "group-hover:bg-surface"
               }`}>
                 <Icon
@@ -44,7 +49,11 @@ export default function BottomNav() {
                     active ? "text-primary" : "text-muted-foreground group-hover:text-foreground"
                   }`}
                 />
+                {isProfile && unreadCount > 0 && (
+                  <span className="absolute top-0.5 right-0.5 w-2 h-2 rounded-full bg-primary shadow-[0_0_6px_theme(colors.primary.DEFAULT)] animate-pulse" />
+                )}
               </div>
+
               <span className={`text-[9px] font-semibold tracking-wider uppercase transition-colors duration-200 ${
                 active ? "text-primary" : "text-muted-foreground group-hover:text-foreground"
               }`}>

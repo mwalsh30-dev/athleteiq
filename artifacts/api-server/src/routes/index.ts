@@ -9,6 +9,7 @@ import dashboardRouter from "./dashboard";
 import uploadsRouter from "./uploads";
 import adminRouter from "./admin";
 import followsRouter from "./follows";
+import notificationsRouter from "./notifications";
 
 const router: IRouter = Router();
 
@@ -26,5 +27,6 @@ router.use(dashboardRouter);
 router.use(uploadsRouter);
 router.use(adminRouter);
 router.use(followsRouter);
+router.use(notificationsRouter);
 
 export default router;
