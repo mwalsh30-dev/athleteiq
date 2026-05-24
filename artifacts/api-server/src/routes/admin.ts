@@ -1,16 +1,13 @@
 import { Router } from "express";
 import { eq, ne, and } from "drizzle-orm";
-import { createClient } from "@supabase/supabase-js";
 import { db, athletesTable, uploadsTable } from "@workspace/db";
 import { requireAdmin } from "../middleware/adminAuth";
+import { supabaseAdmin } from "../lib/supabaseAdmin";
+import { syncAthleteProfileToSupabase } from "../lib/syncAthleteProfile";
+import { computeVerificationTier } from "../lib/verification";
 
 const router = Router();
 router.use(requireAdmin);
-
-const supabaseAdmin = createClient(
-  process.env["VITE_SUPABASE_URL"]!,
-  process.env["SUPABASE_SERVICE_ROLE_KEY"]!,
-);
 
 const BUCKET = "athlete-uploads";
 const VALID_STATUSES = ["pending", "verified", "rejected"] as const;
@@ -124,6 +121,49 @@ router.delete("/admin/uploads/:id", async (req, res) => {
   await db.delete(uploadsTable).where(eq(uploadsTable.id, id));
 
   return res.json({ success: true });
+});
+
+// POST /admin/backfill-profiles — sync ALL athletes from Replit Postgres to Supabase
+// Call this once to populate historical rows that predate the sync logic.
+router.post("/admin/backfill-profiles", async (req, res) => {
+  const allAthletes = await db.select().from(athletesTable);
+  const allUploads = await db
+    .select({ athleteId: uploadsTable.athleteId, type: uploadsTable.type, status: uploadsTable.status })
+    .from(uploadsTable);
+
+  let synced = 0;
+  let skipped = 0;
+  const errors: { userId: string; error: string }[] = [];
+
+  for (const athlete of allAthletes) {
+    if (!athlete.userId) {
+      skipped++;
+      continue;
+    }
+    const uploads = allUploads.filter((u) => u.athleteId === athlete.id);
+    const verificationTier = computeVerificationTier(uploads);
+    try {
+      await syncAthleteProfileToSupabase({
+        userId: athlete.userId,
+        fullName: athlete.name,
+        school: athlete.school ?? null,
+        position: athlete.position ?? null,
+        gradClass: athlete.gradClass ?? null,
+        state: athlete.state ?? null,
+        avatarUrl: athlete.profilePhotoUrl ?? null,
+        verificationStatus: verificationTier,
+      });
+      synced++;
+    } catch (err: unknown) {
+      errors.push({
+        userId: athlete.userId,
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+
+  req.log.info({ synced, skipped, errors: errors.length }, "backfill-profiles complete");
+  return res.json({ synced, skipped, errors });
 });
 
 export default router;

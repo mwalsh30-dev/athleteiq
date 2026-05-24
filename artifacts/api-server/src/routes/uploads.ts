@@ -1,14 +1,9 @@
 import { Router } from "express";
 import { eq, and, or, isNull } from "drizzle-orm";
-import { createClient } from "@supabase/supabase-js";
 import { db, athletesTable, uploadsTable } from "@workspace/db";
+import { supabaseAdmin } from "../lib/supabaseAdmin";
 
 const router = Router();
-
-const supabaseAdmin = createClient(
-  process.env["VITE_SUPABASE_URL"]!,
-  process.env["SUPABASE_SERVICE_ROLE_KEY"]!,
-);
 
 const BUCKET = "athlete-uploads";
 const UPLOAD_TYPES = ["profile_photo", "speed_screenshot", "camp_result"] as const;

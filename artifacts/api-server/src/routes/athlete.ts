@@ -3,6 +3,7 @@ import { eq, ne, or, and, ilike, isNull, inArray } from "drizzle-orm";
 import { db, athletesTable, sessionsTable, uploadsTable, followsTable, type Follow } from "@workspace/db";
 import { GetAthleteResponse, UpdateAthleteBody, UpdateAthleteResponse } from "@workspace/api-zod";
 import { computeVerificationTier } from "../lib/verification";
+import { syncAthleteProfileToSupabase } from "../lib/syncAthleteProfile";
 
 const router = Router();
 
@@ -62,6 +63,20 @@ router.get("/athlete", async (req, res) => {
   const uploads = await getAthleteUploads(athlete.id);
   const verificationTier = computeVerificationTier(uploads);
 
+  // Fire-and-forget: keep Supabase athlete_profiles in sync
+  void syncAthleteProfileToSupabase({
+    userId: req.userId,
+    fullName: athlete.name,
+    school: athlete.school ?? null,
+    position: athlete.position ?? null,
+    gradClass: athlete.gradClass ?? null,
+    state: athlete.state ?? null,
+    avatarUrl: athlete.profilePhotoUrl ?? null,
+    verificationStatus: verificationTier,
+  }).catch((err: unknown) =>
+    console.error("[GET /athlete] syncAthleteProfileToSupabase threw:", err),
+  );
+
   const parsed = GetAthleteResponse.safeParse({
     id: athlete.id,
     name: athlete.name,
@@ -105,6 +120,20 @@ router.put("/athlete", async (req, res) => {
   const row = updated[0];
   const uploads = await getAthleteUploads(row.id);
   const verificationTier = computeVerificationTier(uploads);
+
+  // Fire-and-forget: sync updated profile to Supabase athlete_profiles
+  void syncAthleteProfileToSupabase({
+    userId: req.userId,
+    fullName: row.name,
+    school: row.school ?? null,
+    position: row.position ?? null,
+    gradClass: row.gradClass ?? null,
+    state: row.state ?? null,
+    avatarUrl: row.profilePhotoUrl ?? null,
+    verificationStatus: verificationTier,
+  }).catch((err: unknown) =>
+    console.error("[PUT /athlete] syncAthleteProfileToSupabase threw:", err),
+  );
 
   const parsed = UpdateAthleteResponse.safeParse({
     id: row.id,

@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { eq } from "drizzle-orm";
-import { db, athletesTable, sessionsTable } from "@workspace/db";
+import { db, athletesTable, sessionsTable, uploadsTable } from "@workspace/db";
 import { GetDashboardResponse } from "@workspace/api-zod";
 import {
   computeAthleteIQ,
@@ -10,6 +10,8 @@ import {
   generateCommentary,
   getPositionGroup,
 } from "../lib/scoring";
+import { syncAthleteProfileToSupabase } from "../lib/syncAthleteProfile";
+import { computeVerificationTier } from "../lib/verification";
 
 const router = Router();
 
@@ -109,6 +111,29 @@ router.get("/dashboard", async (req, res) => {
       const betterOrEqual = peers.filter((p) => p.forty >= bestForty).length;
       fortyPercentile = Math.round((betterOrEqual / peers.length) * 100);
     }
+  }
+
+  // Fire-and-forget: sync the latest AthleteIQ score to Supabase athlete_profiles
+  if (sessionCount > 0) {
+    const athleteUploads = await db
+      .select({ type: uploadsTable.type, status: uploadsTable.status })
+      .from(uploadsTable)
+      .where(eq(uploadsTable.athleteId, athlete.id));
+    const verificationTier = computeVerificationTier(athleteUploads);
+
+    void syncAthleteProfileToSupabase({
+      userId: req.userId,
+      fullName: athlete.name,
+      school: athlete.school ?? null,
+      position: athlete.position ?? null,
+      gradClass: athlete.gradClass ?? null,
+      state: athlete.state ?? null,
+      avatarUrl: athlete.profilePhotoUrl ?? null,
+      verificationStatus: verificationTier,
+      athleteIqScore: athleteIQ,
+    }).catch((err: unknown) =>
+      console.error("[GET /dashboard] syncAthleteProfileToSupabase threw:", err),
+    );
   }
 
   const result = {
