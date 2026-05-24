@@ -83,22 +83,41 @@ export default function PhotoCropModal({ file, onConfirm, onCancel }: Props) {
 
   // ── Lock body scroll + disable Safari pinch-zoom while open ──────────
   useEffect(() => {
+    // 1. Body scroll lock
     const prev = {
       overflow: document.body.style.overflow,
       touchAction: document.body.style.touchAction,
       position: document.body.style.position,
+      width: document.body.style.width,
     };
-    // overflow:hidden stops scroll; position:fixed prevents iOS rubber-band
-    // scroll from leaking through the overlay.
     document.body.style.overflow = "hidden";
     document.body.style.touchAction = "none";
     document.body.style.position = "fixed";
     document.body.style.width = "100%";
+
+    // 2. Patch the viewport meta to disable pinch-zoom only while the modal
+    //    is open, then restore the original content on cleanup.
+    //    This is the most reliable Safari fix — the CSS touch-action and
+    //    non-passive listeners inside react-easy-crop handle in-element
+    //    gesture isolation, but updating the viewport meta is the only way
+    //    to fully prevent Safari from zooming the page behind the overlay.
+    const viewportMeta = document.querySelector<HTMLMetaElement>(
+      'meta[name="viewport"]',
+    );
+    const prevViewport = viewportMeta?.content ?? null;
+    if (viewportMeta) {
+      viewportMeta.content =
+        "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover";
+    }
+
     return () => {
       document.body.style.overflow = prev.overflow;
       document.body.style.touchAction = prev.touchAction;
       document.body.style.position = prev.position;
-      document.body.style.width = "";
+      document.body.style.width = prev.width;
+      if (viewportMeta && prevViewport !== null) {
+        viewportMeta.content = prevViewport;
+      }
     };
   }, []);
 
