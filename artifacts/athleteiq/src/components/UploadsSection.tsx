@@ -63,47 +63,86 @@ export default function UploadsSection() {
 
   // Crop modal state — only for profile photos
   const [cropFile, setCropFile] = useState<File | null>(null);
-  const pendingUploadTypeRef = useRef<UploadType | null>(null);
 
-  // ── File input → intercept profile photos for cropping ───────────
-  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+  // Single source of truth for which upload type is in flight.
+  // Using a ref instead of state because it is read synchronously in
+  // handleFileChange — React's async state batching means `activeType`
+  // state may still be null at the point onChange fires on slow devices.
+  const pendingTypeRef = useRef<UploadType | null>(null);
+
+  // ── Trigger file picker ───────────────────────────────────────────────
+  //
+  // IMPORTANT: fileInputRef.current.click() must be called *synchronously*
+  // inside the user gesture handler. Wrapping it in setTimeout — even 0 ms —
+  // exits the gesture context on mobile Safari, which causes a brief dark
+  // flash and silently prevents the file picker from opening.
+  function triggerUpload(type: UploadType) {
+    pendingTypeRef.current = type;   // store synchronously — reliable in handleFileChange
+    setActiveType(type);             // drives spinner UI only
+    fileInputRef.current?.click();   // must be synchronous — preserves Safari gesture context
+  }
+
+  // ── File input → intercept profile photos for cropping ───────────────
+  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
-    if (!file || !activeType) return;
+    // Always reset the input so the same file can be re-selected if needed
     e.target.value = "";
 
-    if (activeType === "profile_photo") {
-      // Show crop modal instead of uploading directly
-      pendingUploadTypeRef.current = activeType;
+    // Read type from ref — guaranteed to be the value set in triggerUpload
+    // regardless of whether React has flushed the setActiveType update yet.
+    const type = pendingTypeRef.current;
+
+    if (!file || !type) {
+      console.warn("[UploadsSection] handleFileChange: no file or type", {
+        hasFile: !!file,
+        type,
+      });
+      setActiveType(null);
+      return;
+    }
+
+    console.log("[UploadsSection] File selected:", {
+      name: file.name,
+      mimeType: file.type,
+      sizeBytes: file.size,
+      uploadType: type,
+    });
+
+    if (type === "profile_photo") {
+      // Route through crop modal; pendingTypeRef stays set so handleCropConfirm
+      // can read it.
       setCropFile(file);
-      // Keep activeType so the upload button shows spinner during crop
     } else {
-      await performUpload(file, activeType);
+      pendingTypeRef.current = null; // consume
+      performUpload(file, type);
     }
   }
 
-  // ── Called after crop modal confirms ─────────────────────────────
+  // ── Called after crop modal confirms ─────────────────────────────────
   async function handleCropConfirm(blob: Blob) {
-    const type = pendingUploadTypeRef.current;
+    const type = pendingTypeRef.current;
     setCropFile(null);
-    pendingUploadTypeRef.current = null;
+    pendingTypeRef.current = null;
     if (!type) return;
 
-    // Wrap blob as a File so the upload function works
     const croppedFile = new File([blob], "profile_photo.jpg", { type: "image/jpeg" });
     await performUpload(croppedFile, type);
   }
 
   function handleCropCancel() {
     setCropFile(null);
-    pendingUploadTypeRef.current = null;
+    pendingTypeRef.current = null;
     setActiveType(null);
   }
 
-  // ── Core upload logic ─────────────────────────────────────────────
+  // ── Core upload logic ─────────────────────────────────────────────────
   async function performUpload(file: File, type: UploadType) {
     setUploading(true);
+    console.log("[UploadsSection] Starting upload:", { type, fileName: file.name, size: file.size });
+
     try {
-      // 1. Get signed upload URL + DB record ID (auth token injected by customFetch)
+      // 1. Get signed upload URL + DB record ID
+      console.log("[UploadsSection] Requesting signed URL...");
       const { signedUrl, publicUrl, uploadId } = await customFetch<{
         signedUrl: string;
         publicUrl: string;
@@ -118,21 +157,28 @@ export default function UploadsSection() {
           contentType: file.type || "image/jpeg",
         }),
       });
+      console.log("[UploadsSection] Got signed URL, uploadId:", uploadId, "publicUrl:", publicUrl);
 
-      // 2. PUT file directly to Supabase Storage (signed URL — no auth header needed)
+      // 2. PUT file directly to Supabase Storage (signed URL — no auth header)
+      console.log("[UploadsSection] Uploading to storage...");
       const uploadRes = await fetch(signedUrl, {
         method: "PUT",
         headers: { "Content-Type": file.type || "image/jpeg" },
         body: file,
       });
-      if (!uploadRes.ok) throw new Error("Storage upload failed");
+      if (!uploadRes.ok) {
+        throw new Error(`Storage upload failed: HTTP ${uploadRes.status}`);
+      }
+      console.log("[UploadsSection] Storage upload OK");
 
       // 3. If profile photo, set it as the athlete's avatar
       if (type === "profile_photo") {
+        console.log("[UploadsSection] Setting as profile photo...");
         await customFetch(`/api/uploads/${uploadId}/set-profile-photo`, {
           method: "POST",
         });
         await queryClient.invalidateQueries({ queryKey: getGetAthleteQueryKey() });
+        console.log("[UploadsSection] Profile photo set and athlete cache invalidated");
       }
 
       await queryClient.invalidateQueries({ queryKey: getGetUploadsQueryKey() });
@@ -144,7 +190,8 @@ export default function UploadsSection() {
             ? "Your profile photo has been updated."
             : "Your evidence is under review. Verified badge awarded once approved.",
       });
-    } catch {
+    } catch (err) {
+      console.error("[UploadsSection] Upload failed:", err);
       toast({ title: "Upload failed", description: "Please try again.", variant: "destructive" });
     } finally {
       setUploading(false);
@@ -152,13 +199,7 @@ export default function UploadsSection() {
     }
   }
 
-  // ── Trigger file picker ───────────────────────────────────────────
-  function triggerUpload(type: UploadType) {
-    setActiveType(type);
-    setTimeout(() => fileInputRef.current?.click(), 50);
-  }
-
-  // ── Delete upload ─────────────────────────────────────────────────
+  // ── Delete upload ─────────────────────────────────────────────────────
   async function handleDelete(id: number) {
     deleteUpload.mutate(
       { id },
@@ -190,11 +231,14 @@ export default function UploadsSection() {
       )}
 
       <div className="space-y-4">
-        {/* Hidden file input */}
+        {/*
+         * Single hidden file input shared across all upload categories.
+         * accept includes image/heif for iPhone HEIC photos.
+         */}
         <input
           ref={fileInputRef}
           type="file"
-          accept="image/jpeg,image/png,image/webp,image/heic"
+          accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
           className="hidden"
           onChange={handleFileChange}
         />
@@ -247,7 +291,7 @@ export default function UploadsSection() {
                 </div>
                 <button
                   onClick={() => triggerUpload(cat.type)}
-                  disabled={isUploading}
+                  disabled={isUploading || uploading}
                   className="flex items-center gap-1.5 text-[11px] font-semibold font-mono uppercase tracking-wider px-3 py-1.5 rounded-lg bg-primary/10 text-primary border border-primary/30 hover:bg-primary/20 transition-colors disabled:opacity-50 flex-shrink-0"
                 >
                   {isUploading ? (
