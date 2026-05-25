@@ -102,6 +102,11 @@ router.get("/athlete", async (req, res) => {
     verificationTier,
     username: athlete.username ?? null,
     profileVisibility: athlete.profileVisibility ?? "public",
+    instagramUrl: athlete.instagramUrl ?? null,
+    twitterUrl: athlete.twitterUrl ?? null,
+    hudlUrl: athlete.hudlUrl ?? null,
+    youtubeUrl: athlete.youtubeUrl ?? null,
+    highlightUrl: athlete.highlightUrl ?? null,
   });
   if (!parsed.success) {
     return res.status(500).json({ error: "Internal server error" });
@@ -125,6 +130,11 @@ router.put("/athlete", async (req, res) => {
       gradClass: bodyResult.data.gradClass ?? null,
       state: bodyResult.data.state ?? null,
       age: bodyResult.data.age ?? null,
+      instagramUrl: bodyResult.data.instagramUrl ?? null,
+      twitterUrl: bodyResult.data.twitterUrl ?? null,
+      hudlUrl: bodyResult.data.hudlUrl ?? null,
+      youtubeUrl: bodyResult.data.youtubeUrl ?? null,
+      highlightUrl: bodyResult.data.highlightUrl ?? null,
     })
     .where(eq(athletesTable.id, athlete.id))
     .returning();
@@ -159,6 +169,11 @@ router.put("/athlete", async (req, res) => {
     verified: row.verified,
     profilePhotoUrl: row.profilePhotoUrl ?? null,
     verificationTier,
+    instagramUrl: row.instagramUrl ?? null,
+    twitterUrl: row.twitterUrl ?? null,
+    hudlUrl: row.hudlUrl ?? null,
+    youtubeUrl: row.youtubeUrl ?? null,
+    highlightUrl: row.highlightUrl ?? null,
   });
   if (!parsed.success) {
     return res.status(500).json({ error: "Internal server error" });

@@ -569,6 +569,16 @@ components:
         profileVisibility:
           type: string
           enum: [public, private]
+        instagramUrl:
+          type: ["string", "null"]
+        twitterUrl:
+          type: ["string", "null"]
+        hudlUrl:
+          type: ["string", "null"]
+        youtubeUrl:
+          type: ["string", "null"]
+        highlightUrl:
+          type: ["string", "null"]
 
     AthleteInput:
       type: object
@@ -587,6 +597,16 @@ components:
           type: ["string", "null"]
         age:
           type: ["integer", "null"]
+        instagramUrl:
+          type: ["string", "null"]
+        twitterUrl:
+          type: ["string", "null"]
+        hudlUrl:
+          type: ["string", "null"]
+        youtubeUrl:
+          type: ["string", "null"]
+        highlightUrl:
+          type: ["string", "null"]
 
     SessionMetrics:
       type: object
@@ -819,6 +839,16 @@ components:
           type: integer
         followingCount:
           type: integer
+        instagramUrl:
+          type: ["string", "null"]
+        twitterUrl:
+          type: ["string", "null"]
+        hudlUrl:
+          type: ["string", "null"]
+        youtubeUrl:
+          type: ["string", "null"]
+        highlightUrl:
+          type: ["string", "null"]
         personalBests:
           type: object
           additionalProperties:

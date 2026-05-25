@@ -35,5 +35,15 @@ export interface PublicProfile {
   athleteId?: number;
   followerCount?: number;
   followingCount?: number;
+  /** @nullable */
+  instagramUrl?: string | null;
+  /** @nullable */
+  twitterUrl?: string | null;
+  /** @nullable */
+  hudlUrl?: string | null;
+  /** @nullable */
+  youtubeUrl?: string | null;
+  /** @nullable */
+  highlightUrl?: string | null;
   personalBests?: PublicProfilePersonalBests;
 }

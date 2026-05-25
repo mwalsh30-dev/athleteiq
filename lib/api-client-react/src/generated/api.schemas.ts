@@ -48,6 +48,16 @@ export interface Athlete {
   /** @nullable */
   username?: string | null;
   profileVisibility?: AthleteProfileVisibility;
+  /** @nullable */
+  instagramUrl?: string | null;
+  /** @nullable */
+  twitterUrl?: string | null;
+  /** @nullable */
+  hudlUrl?: string | null;
+  /** @nullable */
+  youtubeUrl?: string | null;
+  /** @nullable */
+  highlightUrl?: string | null;
 }
 
 export interface AthleteInput {
@@ -63,6 +73,16 @@ export interface AthleteInput {
   state?: string | null;
   /** @nullable */
   age?: number | null;
+  /** @nullable */
+  instagramUrl?: string | null;
+  /** @nullable */
+  twitterUrl?: string | null;
+  /** @nullable */
+  hudlUrl?: string | null;
+  /** @nullable */
+  youtubeUrl?: string | null;
+  /** @nullable */
+  highlightUrl?: string | null;
 }
 
 export interface SessionMetrics {
@@ -254,6 +274,16 @@ export interface PublicProfile {
   athleteId?: number;
   followerCount?: number;
   followingCount?: number;
+  /** @nullable */
+  instagramUrl?: string | null;
+  /** @nullable */
+  twitterUrl?: string | null;
+  /** @nullable */
+  hudlUrl?: string | null;
+  /** @nullable */
+  youtubeUrl?: string | null;
+  /** @nullable */
+  highlightUrl?: string | null;
   personalBests?: PublicProfilePersonalBests;
 }
 

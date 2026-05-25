@@ -18,6 +18,11 @@ export const athletesTable = pgTable(
     profilePhotoUrl: text("profile_photo_url"),
     username: text("username").unique(),
     profileVisibility: text("profile_visibility").notNull().default("public"),
+    instagramUrl: text("instagram_url"),
+    twitterUrl: text("twitter_url"),
+    hudlUrl: text("hudl_url"),
+    youtubeUrl: text("youtube_url"),
+    highlightUrl: text("highlight_url"),
   },
   (table) => [
     // One row per real Supabase user. Empty strings and NULLs (unclaimed

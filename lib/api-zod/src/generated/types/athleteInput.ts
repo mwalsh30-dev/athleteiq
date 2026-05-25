@@ -19,4 +19,14 @@ export interface AthleteInput {
   state?: string | null;
   /** @nullable */
   age?: number | null;
+  /** @nullable */
+  instagramUrl?: string | null;
+  /** @nullable */
+  twitterUrl?: string | null;
+  /** @nullable */
+  hudlUrl?: string | null;
+  /** @nullable */
+  youtubeUrl?: string | null;
+  /** @nullable */
+  highlightUrl?: string | null;
 }

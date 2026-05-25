@@ -57,7 +57,12 @@ export const GetAthleteResponse = zod.object({
   "profilePhotoUrl": zod.string().nullish(),
   "verificationTier": zod.enum(['self_reported', 'photo_verified', 'performance_pending', 'verified_athlete', 'elite_verified']),
   "username": zod.string().nullish(),
-  "profileVisibility": zod.enum(['public', 'private']).optional()
+  "profileVisibility": zod.enum(['public', 'private']).optional(),
+  "instagramUrl": zod.string().nullish(),
+  "twitterUrl": zod.string().nullish(),
+  "hudlUrl": zod.string().nullish(),
+  "youtubeUrl": zod.string().nullish(),
+  "highlightUrl": zod.string().nullish()
 })
 
 
@@ -73,7 +78,12 @@ export const UpdateAthleteBody = zod.object({
   "position": zod.string().nullish(),
   "gradClass": zod.string().nullish(),
   "state": zod.string().nullish(),
-  "age": zod.number().nullish()
+  "age": zod.number().nullish(),
+  "instagramUrl": zod.string().nullish(),
+  "twitterUrl": zod.string().nullish(),
+  "hudlUrl": zod.string().nullish(),
+  "youtubeUrl": zod.string().nullish(),
+  "highlightUrl": zod.string().nullish()
 })
 
 export const UpdateAthleteResponse = zod.object({
@@ -88,7 +98,12 @@ export const UpdateAthleteResponse = zod.object({
   "profilePhotoUrl": zod.string().nullish(),
   "verificationTier": zod.enum(['self_reported', 'photo_verified', 'performance_pending', 'verified_athlete', 'elite_verified']),
   "username": zod.string().nullish(),
-  "profileVisibility": zod.enum(['public', 'private']).optional()
+  "profileVisibility": zod.enum(['public', 'private']).optional(),
+  "instagramUrl": zod.string().nullish(),
+  "twitterUrl": zod.string().nullish(),
+  "hudlUrl": zod.string().nullish(),
+  "youtubeUrl": zod.string().nullish(),
+  "highlightUrl": zod.string().nullish()
 })
 
 
@@ -320,6 +335,11 @@ export const GetPublicProfileResponse = zod.object({
   "athleteId": zod.number().optional(),
   "followerCount": zod.number().optional(),
   "followingCount": zod.number().optional(),
+  "instagramUrl": zod.string().nullish(),
+  "twitterUrl": zod.string().nullish(),
+  "hudlUrl": zod.string().nullish(),
+  "youtubeUrl": zod.string().nullish(),
+  "highlightUrl": zod.string().nullish(),
   "personalBests": zod.record(zod.string(), zod.number()).optional()
 })
 

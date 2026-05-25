@@ -114,6 +114,11 @@ router.get("/athletes/:username", async (req, res, next) => {
     personalBests: bests,
     followerCount: followerRows.length,
     followingCount: followingRows.length,
+    instagramUrl: athlete.instagramUrl ?? null,
+    twitterUrl: athlete.twitterUrl ?? null,
+    hudlUrl: athlete.hudlUrl ?? null,
+    youtubeUrl: athlete.youtubeUrl ?? null,
+    highlightUrl: athlete.highlightUrl ?? null,
   });
 });
 

@@ -24,6 +24,11 @@ import {
   GitCompare,
   X,
   CheckCircle2,
+  Instagram,
+  Twitter,
+  Youtube,
+  Film,
+  Video,
 } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
@@ -454,6 +459,67 @@ export default function PublicProfile() {
                   <div className="mt-2">
                     <VerifiedBadge tier={profile.verificationTier as VerificationTier} size="sm" />
                   </div>
+
+                  {/* Social & media links */}
+                  {(profile.hudlUrl || profile.highlightUrl || profile.instagramUrl || profile.twitterUrl || profile.youtubeUrl) && (
+                    <div className="flex flex-wrap gap-1.5 mt-2.5">
+                      {profile.hudlUrl && (
+                        <a
+                          href={profile.hudlUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center gap-1 text-[9px] font-mono font-bold uppercase px-2 py-1 rounded-md bg-primary/10 border border-primary/30 text-primary hover:bg-primary/20 transition-colors"
+                        >
+                          <Film size={9} />
+                          Hudl
+                        </a>
+                      )}
+                      {profile.highlightUrl && (
+                        <a
+                          href={profile.highlightUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center gap-1 text-[9px] font-mono font-bold uppercase px-2 py-1 rounded-md bg-primary/10 border border-primary/30 text-primary hover:bg-primary/20 transition-colors"
+                        >
+                          <Video size={9} />
+                          Film
+                        </a>
+                      )}
+                      {profile.instagramUrl && (
+                        <a
+                          href={profile.instagramUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center gap-1 text-[9px] font-mono font-bold uppercase px-2 py-1 rounded-md bg-surface border border-border text-muted-foreground hover:text-foreground hover:border-primary/40 transition-colors"
+                        >
+                          <Instagram size={9} />
+                          IG
+                        </a>
+                      )}
+                      {profile.twitterUrl && (
+                        <a
+                          href={profile.twitterUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center gap-1 text-[9px] font-mono font-bold uppercase px-2 py-1 rounded-md bg-surface border border-border text-muted-foreground hover:text-foreground hover:border-primary/40 transition-colors"
+                        >
+                          <Twitter size={9} />
+                          X
+                        </a>
+                      )}
+                      {profile.youtubeUrl && (
+                        <a
+                          href={profile.youtubeUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center gap-1 text-[9px] font-mono font-bold uppercase px-2 py-1 rounded-md bg-surface border border-border text-muted-foreground hover:text-foreground hover:border-primary/40 transition-colors"
+                        >
+                          <Youtube size={9} />
+                          YT
+                        </a>
+                      )}
+                    </div>
+                  )}
                 </>
               ) : null}
             </div>

@@ -36,7 +36,24 @@ import { useToast } from "@/hooks/use-toast";
 import VerifiedBadge, { VerificationTier } from "@/components/VerifiedBadge";
 import UploadsSection from "@/components/UploadsSection";
 import PhotoCropModal from "@/components/PhotoCropModal";
-import { UserCircle, Save, Camera, Share2, Globe, Lock, ExternalLink, Users, ChevronRight, Search, UserCheck } from "lucide-react";
+import { UserCircle, Save, Camera, Share2, Globe, Lock, ExternalLink, Users, ChevronRight, Search, UserCheck, Instagram, Twitter, Youtube, Film, Video } from "lucide-react";
+
+// ── Social link normalizers ─────────────────────────────────────────────
+function normalizeHandle(val: string | undefined, baseUrl: string): string | null {
+  if (!val) return null;
+  const trimmed = val.trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) return trimmed;
+  return `${baseUrl}/${trimmed.replace(/^@/, "")}`;
+}
+
+function normalizeUrl(val: string | undefined): string | null {
+  if (!val) return null;
+  const trimmed = val.trim();
+  if (!trimmed) return null;
+  if (!trimmed.startsWith("http://") && !trimmed.startsWith("https://")) return `https://${trimmed}`;
+  return trimmed;
+}
 
 const profileSchema = z.object({
   name: z.string().min(1, "Name is required"),
@@ -45,6 +62,11 @@ const profileSchema = z.object({
   gradClass: z.string().optional(),
   state: z.string().optional(),
   age: z.string().optional(),
+  instagramUrl: z.string().optional(),
+  twitterUrl: z.string().optional(),
+  hudlUrl: z.string().optional(),
+  youtubeUrl: z.string().optional(),
+  highlightUrl: z.string().optional(),
 });
 
 type ProfileFormValues = z.infer<typeof profileSchema>;
@@ -298,6 +320,11 @@ export default function Profile() {
       gradClass: athlete.gradClass ?? "",
       state: athlete.state ?? "",
       age: athlete.age != null ? String(athlete.age) : "",
+      instagramUrl: athlete.instagramUrl ?? "",
+      twitterUrl: athlete.twitterUrl ?? "",
+      hudlUrl: athlete.hudlUrl ?? "",
+      youtubeUrl: athlete.youtubeUrl ?? "",
+      highlightUrl: athlete.highlightUrl ?? "",
     };
     reset(values);
   }, [athlete, reset]);
@@ -407,6 +434,11 @@ export default function Profile() {
           gradClass: values.gradClass || null,
           state: values.state || null,
           age: values.age ? parseInt(values.age, 10) : null,
+          instagramUrl: normalizeHandle(values.instagramUrl, "https://instagram.com"),
+          twitterUrl: normalizeHandle(values.twitterUrl, "https://x.com"),
+          hudlUrl: normalizeUrl(values.hudlUrl),
+          youtubeUrl: normalizeUrl(values.youtubeUrl),
+          highlightUrl: normalizeUrl(values.highlightUrl),
         },
       },
       {
@@ -809,6 +841,126 @@ export default function Profile() {
                             placeholder="Your age"
                             {...field}
                             className="bg-background border-border rounded-xl focus-visible:ring-primary/30"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                {/* ── Social & Media Links ─────────────────────────── */}
+                <div className="pt-3 border-t border-border/50 space-y-3">
+                  <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground flex items-center gap-1.5">
+                    <ExternalLink size={10} />
+                    Social & Media Links
+                  </p>
+
+                  {/* Hudl — recruiting priority */}
+                  <FormField
+                    control={form.control}
+                    name="hudlUrl"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground flex items-center gap-1">
+                          <Film size={10} className="text-primary" />
+                          Hudl
+                        </FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder="https://hudl.com/video/..."
+                            {...field}
+                            className="bg-background border-border rounded-xl focus-visible:ring-primary/30 font-mono text-xs"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  {/* Highlight Film */}
+                  <FormField
+                    control={form.control}
+                    name="highlightUrl"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground flex items-center gap-1">
+                          <Video size={10} className="text-primary" />
+                          Highlight Film
+                        </FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder="https://..."
+                            {...field}
+                            className="bg-background border-border rounded-xl focus-visible:ring-primary/30 font-mono text-xs"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <div className="grid grid-cols-2 gap-3">
+                    {/* Instagram */}
+                    <FormField
+                      control={form.control}
+                      name="instagramUrl"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground flex items-center gap-1">
+                            <Instagram size={10} />
+                            Instagram
+                          </FormLabel>
+                          <FormControl>
+                            <Input
+                              placeholder="@username"
+                              {...field}
+                              className="bg-background border-border rounded-xl focus-visible:ring-primary/30 font-mono text-xs"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    {/* X / Twitter */}
+                    <FormField
+                      control={form.control}
+                      name="twitterUrl"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground flex items-center gap-1">
+                            <Twitter size={10} />
+                            X / Twitter
+                          </FormLabel>
+                          <FormControl>
+                            <Input
+                              placeholder="@username"
+                              {...field}
+                              className="bg-background border-border rounded-xl focus-visible:ring-primary/30 font-mono text-xs"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  {/* YouTube */}
+                  <FormField
+                    control={form.control}
+                    name="youtubeUrl"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground flex items-center gap-1">
+                          <Youtube size={10} />
+                          YouTube
+                        </FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder="https://youtube.com/..."
+                            {...field}
+                            className="bg-background border-border rounded-xl focus-visible:ring-primary/30 font-mono text-xs"
                           />
                         </FormControl>
                         <FormMessage />

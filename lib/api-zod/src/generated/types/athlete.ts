@@ -28,4 +28,14 @@ export interface Athlete {
   /** @nullable */
   username?: string | null;
   profileVisibility?: AthleteProfileVisibility;
+  /** @nullable */
+  instagramUrl?: string | null;
+  /** @nullable */
+  twitterUrl?: string | null;
+  /** @nullable */
+  hudlUrl?: string | null;
+  /** @nullable */
+  youtubeUrl?: string | null;
+  /** @nullable */
+  highlightUrl?: string | null;
 }
