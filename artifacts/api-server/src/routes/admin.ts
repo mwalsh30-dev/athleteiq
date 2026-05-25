@@ -7,7 +7,11 @@ import { syncAthleteProfileToSupabase } from "../lib/syncAthleteProfile";
 import { computeVerificationTier } from "../lib/verification";
 
 const router = Router();
-router.use(requireAdmin);
+// Scope the admin guard to /admin/* paths only.
+// Without a path prefix, router.use(requireAdmin) would fire for EVERY
+// request that reaches this router (including /follows, /notifications, etc.)
+// because adminRouter is mounted without a path in routes/index.ts.
+router.use("/admin", requireAdmin);
 
 const BUCKET = "athlete-uploads";
 const VALID_STATUSES = ["pending", "verified", "rejected"] as const;
