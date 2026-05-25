@@ -1,0 +1,125 @@
+There is now a critical identity architecture issue in the app.
+
+The system appears to be separating:
+
+1. Supabase authenticated users
+2. athlete_profiles rows
+
+This is causing:
+
+* duplicate athlete profiles
+* orphan profiles
+* users with registered emails but incomplete identities
+* inconsistent follow behavior
+* duplicate search results
+* broken relational integrity
+
+I need the ENTIRE identity system normalized immediately.
+
+==================================================
+CORRECT IDENTITY ARCHITECTURE
+
+There must only ever be:
+
+ONE Supabase auth user
+↕ linked by user_id
+ONE athlete profile
+
+The SINGLE source of truth identity key must be:
+auth.users.id
+
+NOT:
+
+* username
+* display_name
+* email
+
+Those are display fields only.
+
+==================================================
+ATHLETE PROFILES TABLE
+
+The athlete_profiles table must contain:
+
+* user_id UUID UNIQUE NOT NULL
+
+linked directly to:
+auth.users.id
+
+Each authenticated account may only have ONE athlete profile.
+
+==================================================
+FIX DUPLICATE / ORPHAN PROFILE CREATION
+
+Currently profile rows are being created independently and causing duplicates.
+
+Fix ALL profile creation logic so:
+
+* profiles are automatically linked to auth user
+* duplicate profiles cannot exist
+* orphan profiles cannot exist
+* one user = one profile
+
+Use:
+
+* upsert by user_id
+* uniqueness constraints
+* proper foreign key relationships
+
+==================================================
+FOLLOW SYSTEM
+
+ALL follows/notifications/requests must reference:
+
+* sender_user_id
+* receiver_user_id
+
+NOT usernames.
+
+==================================================
+SEARCH RESULTS
+
+Search should only display:
+
+* valid linked athlete profiles
+* profiles tied to authenticated users
+
+Remove:
+
+* duplicates
+* orphan rows
+* incomplete identities
+
+==================================================
+DATA CLEANUP
+
+Identify:
+
+* duplicate athlete profiles
+* orphan rows
+* profiles missing user_id linkage
+
+Explain:
+
+* why duplicates were created
+* which tables are affected
+* what cleanup/migration is needed
+
+==================================================
+CONSTRAINTS
+
+Add:
+
+* UNIQUE(user_id)
+* proper foreign key references
+* cascade cleanup if necessary
+
+==================================================
+IMPORTANT
+
+The app now needs proper relational identity architecture.
+
+Everything should center around:
+auth.users.id
+
+NOT disconnected profile rows.

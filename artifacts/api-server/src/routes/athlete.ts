@@ -224,43 +224,21 @@ router.get("/athletes/search", async (req, res) => {
 
   req.log.info({ count: sbResults?.length ?? 0 }, "search: Supabase returned results");
 
-  // ── 2. Get my local athlete ID (for follow lookup) ──────────────────────
+  // Supabase is the single source of truth — only authenticated users with a
+  // linked athlete_profiles row appear in search.  Orphan / unclaimed local
+  // rows and demo seeds are intentionally excluded.
+  if (!sbResults || sbResults.length === 0) return res.json([]);
+
+  // ── 2. Get my local athlete row (for follow status lookups) ──────────────
   const me = await getOrCreateAthlete(req.userId);
 
-  // ── 2b. Local Postgres fallback — finds demo seeds + pre-imported athletes ─
-  // Query all local athletes (cheap — small table), filter in JS.
-  // This allows demo/seed data and single-user testing to work.
-  const lowerQ = q.toLowerCase();
-  const sbUserIds = new Set((sbResults ?? []).map((p) => p.user_id).filter(Boolean) as string[]);
-
-  const allLocalRows = await db.select().from(athletesTable);
-  const localOnlyMatches = allLocalRows.filter(
-    (a) =>
-      a.id !== me.id &&
-      !sbUserIds.has(a.userId ?? "") && // don't duplicate Supabase results
-      (a.userId ?? "") !== req.userId &&
-      (
-        a.name.toLowerCase().includes(lowerQ) ||
-        (a.username ?? "").toLowerCase().includes(lowerQ) ||
-        (a.school ?? "").toLowerCase().includes(lowerQ) ||
-        (a.position ?? "").toLowerCase().includes(lowerQ)
-      ),
-  ).slice(0, 10);
-
-  req.log.info(
-    { sbCount: sbResults?.length ?? 0, localCount: localOnlyMatches.length },
-    "search: combined source counts",
-  );
-
-  if ((!sbResults || sbResults.length === 0) && localOnlyMatches.length === 0) {
-    return res.json([]);
-  }
-
   // ── 3. Bridge: ensure each Supabase result has a local athlete row ───────
-  type BridgedAthlete = { id: number; userId: string; username: string | null; profilePhotoUrl: string | null };
+  // getOrImportAthleteFromSupabase now adopts unclaimed rows first, so this
+  // will never create a duplicate when a local placeholder shares a name.
+  type BridgedAthlete = { id: number; sbProfile: (typeof sbResults)[0] };
   const bridgedAthletes: BridgedAthlete[] = [];
 
-  for (const p of sbResults ?? []) {
+  for (const p of sbResults) {
     if (!p.user_id) continue;
     try {
       const local = await getOrImportAthleteFromSupabase({
@@ -273,49 +251,32 @@ router.get("/athletes/search", async (req, res) => {
         username: (p as Record<string, unknown>)["username"] as string | null ?? null,
         avatar_url: (p as Record<string, unknown>)["avatar_url"] as string | null ?? null,
       });
-      bridgedAthletes.push({
-        id: local.id,
-        userId: p.user_id,
-        username: local.username,
-        profilePhotoUrl: local.profilePhotoUrl ?? null,
-      });
+      bridgedAthletes.push({ id: local.id, sbProfile: p });
     } catch (err) {
       req.log.warn({ userId: p.user_id, err }, "search: failed to import user");
     }
   }
 
-  // Local-only rows already have their IDs — add them directly
-  for (const a of localOnlyMatches) {
-    bridgedAthletes.push({
-      id: a.id,
-      userId: a.userId ?? "",
-      username: a.username ?? null,
-      profilePhotoUrl: a.profilePhotoUrl ?? null,
-    });
-  }
+  if (bridgedAthletes.length === 0) return res.json([]);
 
   const allIds = bridgedAthletes.map((a) => a.id);
-  req.log.info({ allIds }, "search: all bridged athlete IDs");
+  req.log.info({ allIds }, "search: bridged athlete IDs");
 
   // ── 4. Batch-fetch follow relationships and uploads ──────────────────────
   const [follows, allUploads] = await Promise.all([
-    allIds.length > 0
-      ? db
-          .select()
-          .from(followsTable)
-          .where(
-            or(
-              and(eq(followsTable.requesterId, me.id), inArray(followsTable.addresseeId, allIds)),
-              and(eq(followsTable.addresseeId, me.id), inArray(followsTable.requesterId, allIds)),
-            ),
-          )
-      : Promise.resolve([] as Follow[]),
-    allIds.length > 0
-      ? db
-          .select({ athleteId: uploadsTable.athleteId, type: uploadsTable.type, status: uploadsTable.status })
-          .from(uploadsTable)
-          .where(inArray(uploadsTable.athleteId, allIds))
-      : Promise.resolve([] as { athleteId: number; type: string; status: string }[]),
+    db
+      .select()
+      .from(followsTable)
+      .where(
+        or(
+          and(eq(followsTable.requesterId, me.id), inArray(followsTable.addresseeId, allIds)),
+          and(eq(followsTable.addresseeId, me.id), inArray(followsTable.requesterId, allIds)),
+        ),
+      ),
+    db
+      .select({ athleteId: uploadsTable.athleteId, type: uploadsTable.type, status: uploadsTable.status })
+      .from(uploadsTable)
+      .where(inArray(uploadsTable.athleteId, allIds)),
   ]);
 
   const uploadsMap: Record<number, { type: string; status: string }[]> = {};
@@ -324,7 +285,7 @@ router.get("/athletes/search", async (req, res) => {
     uploadsMap[u.athleteId].push({ type: u.type, status: u.status });
   }
 
-  // ── 5. Build per-athlete follow status using directional model ───────────
+  // ── 5. Build per-athlete follow status ───────────────────────────────────
   const followsByOther = new Map<number, { outgoing?: Follow; incoming?: Follow }>();
   for (const f of follows) {
     const otherId = f.requesterId === me.id ? f.addresseeId : f.requesterId;
@@ -334,44 +295,32 @@ router.get("/athletes/search", async (req, res) => {
     else bucket.incoming = f;
   }
 
-  function buildFollowStatus(id: number): "none" | "pending_sent" | "pending_received" | "friends" {
+  // ── 6. Build response ────────────────────────────────────────────────────
+  const data = bridgedAthletes.map(({ id, sbProfile }) => {
     const rels = followsByOther.get(id) ?? {};
-    if (rels.outgoing?.status === "accepted") return "friends";
-    if (rels.outgoing?.status === "pending") return "pending_sent";
-    if (rels.incoming?.status === "pending") return "pending_received";
-    return "none";
-  }
+    let followStatus: "none" | "pending_sent" | "pending_received" | "friends" = "none";
+    if (rels.outgoing?.status === "accepted") followStatus = "friends";
+    else if (rels.outgoing?.status === "pending") followStatus = "pending_sent";
+    else if (rels.incoming?.status === "pending") followStatus = "pending_received";
 
-  // ── 6. Build results: Supabase-sourced first, then local-only ────────────
-  const sbResultMap = new Map((sbResults ?? []).map((p) => [p.user_id, p]));
+    const sbUsername = (sbProfile as Record<string, unknown>)["username"] as string | null ?? null;
+    const sbAvatarUrl = (sbProfile as Record<string, unknown>)["avatar_url"] as string | null ?? null;
+    const verificationTier = uploadsMap[id]
+      ? computeVerificationTier(uploadsMap[id])
+      : toTier(sbProfile.verification_status);
 
-  const data = bridgedAthletes
-    .map((bridged) => {
-      const sbProfile = sbResultMap.get(bridged.userId);
-      const localRow = allLocalRows.find((a) => a.id === bridged.id);
-
-      const name = sbProfile?.name ?? localRow?.name ?? "Athlete";
-      const school = sbProfile?.school ?? localRow?.school ?? null;
-      const position = sbProfile?.position ?? localRow?.position ?? null;
-      const gradClass = sbProfile?.grad_class ?? localRow?.gradClass ?? null;
-      const username = sbProfile ? ((sbProfile as Record<string, unknown>)["username"] as string | null ?? null) : null;
-      const verificationTier = uploadsMap[bridged.id]
-        ? computeVerificationTier(uploadsMap[bridged.id])
-        : toTier(sbProfile?.verification_status ?? null);
-
-      return {
-        athleteId: bridged.id,
-        name,
-        username: username ?? bridged.username ?? null,
-        school,
-        position,
-        gradClass,
-        profilePhotoUrl: bridged.profilePhotoUrl ?? null,
-        verificationTier,
-        followStatus: buildFollowStatus(bridged.id),
-      };
-    })
-    .filter((r, i, arr) => arr.findIndex((x) => x.athleteId === r.athleteId) === i); // deduplicate
+    return {
+      athleteId: id,
+      name: sbProfile.name ?? "Athlete",
+      username: sbUsername,
+      school: sbProfile.school ?? null,
+      position: sbProfile.position ?? null,
+      gradClass: sbProfile.grad_class ?? null,
+      profilePhotoUrl: sbAvatarUrl,
+      verificationTier,
+      followStatus,
+    };
+  });
 
   req.log.info({ results: data.length }, "search: returning results");
   return res.json(data);
