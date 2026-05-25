@@ -487,36 +487,41 @@ export default function Profile() {
              * click is treated as a user gesture on all browsers including
              * iOS Safari, so no programmatic .click() or setTimeout is needed.
              */}
-            <label
-              htmlFor="avatar-file-input"
-              className="relative w-20 h-20 rounded-2xl overflow-hidden flex-shrink-0 ring-2 ring-border bg-surface cursor-pointer group block"
-              aria-label="Change profile photo"
-            >
-              {avatarUploading ? (
-                <div className="w-full h-full flex items-center justify-center bg-surface">
-                  <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-                </div>
-              ) : athlete?.profilePhotoUrl && !avatarImgError ? (
-                <img
-                  src={athlete.profilePhotoUrl}
-                  alt={athlete.name ?? ""}
-                  loading="lazy"
-                  decoding="async"
-                  className="w-full h-full object-cover"
-                  onError={() => setAvatarImgError(true)}
-                />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center">
-                  <UserCircle size={36} className="text-muted-foreground" />
-                </div>
-              )}
-              {/* Camera overlay — visible on hover/active */}
-              {!avatarUploading && (
-                <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 group-active:opacity-100 transition-opacity flex items-center justify-center">
-                  <Camera size={20} className="text-white" />
-                </div>
-              )}
-            </label>
+            <div className="flex flex-col items-center gap-1 flex-shrink-0">
+              <label
+                htmlFor="avatar-file-input"
+                className="relative w-20 h-20 rounded-full overflow-hidden ring-2 ring-primary/30 cursor-pointer group block active:scale-95 transition-transform duration-150"
+                aria-label="Change profile photo"
+              >
+                {avatarUploading ? (
+                  <div className="w-full h-full flex items-center justify-center bg-surface">
+                    <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                  </div>
+                ) : athlete?.profilePhotoUrl && !avatarImgError ? (
+                  <img
+                    src={athlete.profilePhotoUrl}
+                    alt={athlete.name ?? ""}
+                    loading="lazy"
+                    decoding="async"
+                    className="w-full h-full object-cover brightness-100 group-hover:brightness-110 transition-[filter] duration-150"
+                    onError={() => setAvatarImgError(true)}
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center bg-surface group-hover:bg-surface/80 transition-colors">
+                    <UserCircle size={36} className="text-muted-foreground" />
+                  </div>
+                )}
+                {/* Camera overlay — visible on hover/active */}
+                {!avatarUploading && (
+                  <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 group-active:opacity-100 transition-opacity flex items-center justify-center">
+                    <Camera size={18} className="text-white" />
+                  </div>
+                )}
+              </label>
+              <p className="text-[9px] font-mono text-muted-foreground/60 tracking-wide select-none">
+                Tap to edit
+              </p>
+            </div>
 
             {/*
              * Hidden file input for avatar.
@@ -558,12 +563,6 @@ export default function Profile() {
                   </span>
                 )}
               </div>
-              {/* Tap-hint — only shown when no photo is set */}
-              {!athlete?.profilePhotoUrl && !avatarUploading && (
-                <p className="text-[10px] text-muted-foreground/50 mt-2 font-mono">
-                  Tap photo to upload
-                </p>
-              )}
             </div>
           </div>
         </div>

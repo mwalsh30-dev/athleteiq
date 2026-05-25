@@ -20,12 +20,6 @@ const UPLOAD_CATEGORIES: {
   icon: React.ReactNode;
 }[] = [
   {
-    type: "profile_photo",
-    label: "Profile Photo",
-    desc: "A clear photo of you in uniform or athletic gear.",
-    icon: <ImagePlus size={18} />,
-  },
-  {
     type: "speed_screenshot",
     label: "Speed Timing App",
     desc: "Screenshot from VERTEC, Blast Motion, SpeedScore or similar.",
