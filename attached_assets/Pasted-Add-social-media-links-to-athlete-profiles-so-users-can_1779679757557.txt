@@ -1,0 +1,110 @@
+Add social/media links to athlete profiles so users can showcase their recruiting and social presence directly on their AthleteIQ profile.
+
+==================================================
+NEW PROFILE LINKS SECTION
+
+Add a new section on athlete profiles called:
+
+- Social Links
+  OR
+- Athlete Links
+
+This section should support:
+
+- X / Twitter
+- Instagram
+- Hudl
+- YouTube
+- TikTok (optional)
+- Highlight Film URL
+- Recruiting Profile URL (optional)
+
+==================================================
+PROFILE EDITING
+
+Inside Edit Profile allow users to add:
+
+- Instagram username/link
+- X username/link
+- Hudl link
+- Highlight tape URL
+- YouTube URL
+
+Store these in Supabase under athlete_profiles.
+
+Suggested fields:
+
+- instagram_url
+- twitter_url
+- hudl_url
+- youtube_url
+- highlight_url
+
+==================================================
+PROFILE DISPLAY
+
+On athlete public profiles display:
+
+- platform icons
+- clickable links/buttons
+- clean premium layout
+
+Suggested placement:
+under athlete bio/info section near:
+
+- school
+- class
+- position
+- verification badge
+
+==================================================
+UI / UX
+
+Keep design:
+
+- minimal
+- premium
+- recruiting-focused
+- mobile friendly
+
+Use:
+
+- monochrome or neon icons
+- compact button layout
+- subtle hover/tap effects
+
+Do NOT make it feel cluttered or like generic social media.
+
+==================================================
+RECRUITING FOCUS
+
+Hudl + Highlight links should feel emphasized since they are high-value recruiting assets.
+
+Example layout:
+
+[ IG ] [ X ] [ HUDL ] [ HIGHLIGHTS ]
+
+==================================================
+VALIDATION
+
+Validate:
+
+- proper URL formatting
+- prevent broken links
+- auto-normalize usernames into full URLs when possible
+
+Examples:
+
+- entering “mwalsh30” for Instagram becomes:
+  https://instagram.com/mwalsh30
+
+==================================================
+IMPORTANT
+
+AthleteIQ profiles should feel like:
+
+- elite athlete identity cards
+- recruiting-ready profiles
+- verified performance resumes
+
+Social/media links are a major part of athlete discoverability and recruiting exposure.

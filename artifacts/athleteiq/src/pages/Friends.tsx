@@ -6,6 +6,7 @@ import {
   useGetFollowIncoming,
   useGetFollowFollowing,
   useGetFollowFollowers,
+  useGetNotifications,
   useAcceptFollowRequest,
   useRemoveFollow,
   useSendFollowRequest,
@@ -18,13 +19,13 @@ import {
   getGetNotificationsUnreadCountQueryKey,
   getGetNotificationsQueryKey,
 } from "@workspace/api-client-react";
-import type { FollowEntry, AthleteSearchResult } from "@workspace/api-client-react";
-import { Users, UserPlus, UserCheck, CheckCircle2, X, Clock, Search } from "lucide-react";
+import type { FollowEntry, AthleteSearchResult, NotificationEntry } from "@workspace/api-client-react";
+import { Users, UserPlus, UserCheck, CheckCircle2, X, Clock, Search, Bell, UserRound } from "lucide-react";
 import VerifiedBadge, { type VerificationTier } from "@/components/VerifiedBadge";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 
-type Tab = "following" | "followers" | "requests";
+type Tab = "following" | "followers" | "requests" | "activity";
 
 // ── Avatar ─────────────────────────────────────────────────────────────
 
@@ -326,6 +327,11 @@ function EmptyState({ tab }: { tab: Tab }) {
       title: "No pending requests",
       desc: "When someone sends you a follow request, it will appear here.",
     },
+    activity: {
+      Icon: Bell,
+      title: "No activity yet",
+      desc: "New followers and connection updates will appear here.",
+    },
   };
 
   const { Icon, title, desc } = config[tab];
@@ -338,6 +344,71 @@ function EmptyState({ tab }: { tab: Tab }) {
       <div>
         <p className="font-semibold text-foreground">{title}</p>
         <p className="text-sm text-muted-foreground mt-1 leading-snug">{desc}</p>
+      </div>
+    </div>
+  );
+}
+
+// ── Time ago helper ─────────────────────────────────────────────────────
+
+function timeAgo(iso: string): string {
+  const diff = Date.now() - new Date(iso).getTime();
+  const mins = Math.floor(diff / 60_000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins}m`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h`;
+  const days = Math.floor(hrs / 24);
+  if (days < 7) return `${days}d`;
+  return `${Math.floor(days / 7)}w`;
+}
+
+// ── Notification card ───────────────────────────────────────────────────
+
+function NotificationCard({ notif }: { notif: NotificationEntry }) {
+  function label() {
+    if (notif.type === "new_follower") return "started following you";
+    if (notif.type === "follow_request") return "sent you a follow request";
+    if (notif.type === "follow_accepted") return "accepted your follow request";
+    return "";
+  }
+
+  function Icon() {
+    if (notif.type === "new_follower") return <UserRound size={11} className="text-primary" />;
+    if (notif.type === "follow_request") return <UserPlus size={11} className="text-amber-400" />;
+    return <UserCheck size={11} className="text-emerald-400" />;
+  }
+
+  return (
+    <div
+      className={cn(
+        "flex items-center gap-3 px-4 py-3 transition-colors",
+        !notif.read && "bg-primary/5",
+      )}
+    >
+      {/* unread dot */}
+      <div className="w-1.5 flex-shrink-0 flex items-center justify-center">
+        {!notif.read && (
+          <span className="w-1.5 h-1.5 rounded-full bg-primary block" />
+        )}
+      </div>
+
+      {/* actor avatar */}
+      <Avatar name={notif.actorName} photoUrl={notif.actorPhotoUrl} size="sm" />
+
+      {/* text */}
+      <div className="flex-1 min-w-0">
+        <p className="text-sm leading-snug">
+          <span className="font-semibold text-foreground">{notif.actorName}</span>
+          {" "}
+          <span className="text-muted-foreground">{label()}</span>
+        </p>
+        <div className="flex items-center gap-1 mt-0.5">
+          <Icon />
+          <span className="text-[10px] text-muted-foreground/60 font-mono">
+            {timeAgo(notif.createdAt)}
+          </span>
+        </div>
       </div>
     </div>
   );
@@ -364,6 +435,14 @@ export default function Friends() {
   });
   const { data: following = [], isLoading: loadingFollowing } = useGetFollowFollowing();
   const { data: followers = [], isLoading: loadingFollowers } = useGetFollowFollowers();
+  const { data: notifications = [], isLoading: loadingNotifications } = useGetNotifications({
+    query: {
+      queryKey: getGetNotificationsQueryKey(),
+      refetchInterval: 30_000,
+      refetchOnWindowFocus: true,
+    },
+  });
+  const unreadCount = notifications.filter((n) => !n.read).length;
 
   const { data: searchResults = [], isFetching: searchFetching } = useSearchAthletes(
     { q: searchQuery },
@@ -404,20 +483,25 @@ export default function Friends() {
   });
   const { mutate: markRead } = useMarkAllNotificationsRead();
 
-  // Mark notifications read when viewing Requests tab
+  // Mark all notifications read when viewing Activity or Requests tab
   useEffect(() => {
-    if (activeTab === "requests" && incoming.length > 0) {
-      markRead();
-      void queryClient.invalidateQueries({ queryKey: getGetNotificationsUnreadCountQueryKey() });
+    if (activeTab === "activity" || activeTab === "requests") {
+      markRead(undefined, {
+        onSuccess: () => {
+          void queryClient.invalidateQueries({ queryKey: getGetNotificationsUnreadCountQueryKey() });
+          void queryClient.invalidateQueries({ queryKey: getGetNotificationsQueryKey() });
+        },
+      });
     }
-  }, [activeTab, incoming.length, markRead, queryClient]);
+  }, [activeTab, markRead, queryClient]);
 
   // ── Tab config ─────────────────────────────────────────────────────
 
-  const TABS: { id: Tab; label: string; data: FollowEntry[]; loading: boolean; count?: number }[] = [
+  const TABS: { id: Tab; label: string; data?: FollowEntry[]; loading: boolean; count?: number; badge?: number }[] = [
     { id: "following", label: "Following", data: following, loading: loadingFollowing, count: following.length },
     { id: "followers", label: "Followers", data: followers, loading: loadingFollowers, count: followers.length },
     { id: "requests", label: "Requests", data: incoming, loading: loadingIncoming, count: incoming.length },
+    { id: "activity", label: "Activity", loading: loadingNotifications, badge: unreadCount },
   ];
 
   const activeTabConfig = TABS.find((t) => t.id === activeTab)!;
@@ -510,55 +594,65 @@ export default function Friends() {
         <>
           {/* Tab bar */}
           <div className="flex bg-surface rounded-xl border border-border p-1 gap-1">
-            {TABS.map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={cn(
-                  "relative flex-1 flex items-center justify-center gap-1.5 text-[9px] font-mono font-bold uppercase tracking-wider py-2 rounded-lg transition-all duration-200",
-                  activeTab === tab.id
-                    ? "bg-primary text-primary-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                <span>{tab.label}</span>
-                {tab.id === "requests" && tab.count! > 0 && (
-                  <span
-                    className={cn(
-                      "min-w-[16px] h-4 px-1 rounded-full text-[8px] font-bold flex items-center justify-center",
-                      activeTab === "requests"
-                        ? "bg-primary-foreground text-primary"
-                        : "bg-primary text-primary-foreground",
-                    )}
-                  >
-                    {tab.count}
-                  </span>
-                )}
-                {tab.id !== "requests" && tab.count! > 0 && (
-                  <span
-                    className={cn(
-                      "min-w-[16px] h-4 px-1 rounded-full text-[8px] font-bold flex items-center justify-center",
-                      activeTab === tab.id
-                        ? "bg-primary-foreground/20 text-primary-foreground"
-                        : "bg-surface border border-border text-muted-foreground",
-                    )}
-                  >
-                    {tab.count}
-                  </span>
-                )}
-              </button>
-            ))}
+            {TABS.map((tab) => {
+              const isActive = activeTab === tab.id;
+              // For activity tab: show unread badge; for others: show count
+              const badgeValue = tab.id === "activity" ? (tab.badge ?? 0) : (tab.count ?? 0);
+              const showBadge = badgeValue > 0;
+
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={cn(
+                    "relative flex-1 flex items-center justify-center gap-1 text-[9px] font-mono font-bold uppercase tracking-wider py-2 rounded-lg transition-all duration-200",
+                    isActive
+                      ? "bg-primary text-primary-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {tab.id === "activity" && (
+                    <Bell size={9} className="flex-shrink-0" />
+                  )}
+                  <span>{tab.label}</span>
+                  {showBadge && (
+                    <span
+                      className={cn(
+                        "min-w-[16px] h-4 px-1 rounded-full text-[8px] font-bold flex items-center justify-center",
+                        isActive
+                          ? "bg-primary-foreground text-primary"
+                          : tab.id === "activity" || tab.id === "requests"
+                            ? "bg-primary text-primary-foreground"
+                            : "bg-surface border border-border text-muted-foreground",
+                      )}
+                    >
+                      {badgeValue}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
 
           {/* Content panel */}
           <div className="rounded-2xl bg-card border border-border overflow-hidden card-glow">
             {activeTabConfig.loading ? (
               <SkeletonList />
-            ) : activeTabConfig.data.length === 0 ? (
+            ) : activeTab === "activity" ? (
+              notifications.length === 0 ? (
+                <EmptyState tab="activity" />
+              ) : (
+                <div className="divide-y divide-border/60">
+                  {notifications.map((n) => (
+                    <NotificationCard key={n.id} notif={n} />
+                  ))}
+                </div>
+              )
+            ) : (activeTabConfig.data ?? []).length === 0 ? (
               <EmptyState tab={activeTab} />
             ) : (
               <div className="divide-y divide-border/60">
-                {activeTabConfig.data.map((entry) => (
+                {(activeTabConfig.data ?? []).map((entry) => (
                   <EntryCard
                     key={entry.athleteId}
                     entry={entry}
