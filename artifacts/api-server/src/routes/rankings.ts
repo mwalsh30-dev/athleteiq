@@ -1,6 +1,6 @@
 import { Router } from "express";
-import { eq, desc, inArray } from "drizzle-orm";
-import { db, athletesTable, sessionsTable } from "@workspace/db";
+import { eq, desc, inArray, and } from "drizzle-orm";
+import { db, athletesTable, sessionsTable, followsTable } from "@workspace/db";
 import { GetRankingsResponse } from "@workspace/api-zod";
 import { supabaseAdmin } from "../lib/supabaseAdmin";
 import { computeAthleteIQ } from "../lib/scoring";
@@ -106,7 +106,23 @@ router.get("/rankings", async (req, res) => {
       }
     }
 
-    // ── 4. Batch-fetch latest session per athlete for live IQ computation ──
+    // ── 4. Batch-fetch follow statuses for current user ────────────────────
+    const allLocalIds = [...localByUserId.values()].map((a) => a.id);
+    const myFollows =
+      myAthleteId != null && allLocalIds.length > 0
+        ? await db
+            .select({ addresseeId: followsTable.addresseeId, status: followsTable.status })
+            .from(followsTable)
+            .where(
+              and(
+                eq(followsTable.requesterId, myAthleteId),
+                inArray(followsTable.addresseeId, allLocalIds),
+              ),
+            )
+        : [];
+    const followStatusMap = new Map(myFollows.map((f) => [f.addresseeId, f.status]));
+
+    // ── 5. Batch-fetch latest session per athlete for live IQ computation ──
     const localUserIds = sbUserIds.filter((id) => localByUserId.has(id));
 
     const allSessions =
@@ -172,8 +188,15 @@ router.get("/rankings", async (req, res) => {
         local?.username ??
         null;
 
+      const localId = local?.id ?? null;
+      const followSt =
+        localId != null && localId !== myAthleteId
+          ? (followStatusMap.get(localId) ?? "none")
+          : null;
+
       entries.push({
         name: p.name ?? "Athlete",
+        school: p.school ?? null,
         position: p.position ?? "ATH",
         gradClass: p.grad_class ?? "2029",
         state: p.state ?? null,
@@ -186,6 +209,9 @@ router.get("/rankings", async (req, res) => {
         vertical,
         shuttle,
         broadJump,
+        profilePhotoUrl: (p.avatar_url as string | null) ?? null,
+        athleteId: localId,
+        followStatus: followSt,
       });
     }
 

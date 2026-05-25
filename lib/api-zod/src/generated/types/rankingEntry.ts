@@ -9,6 +9,8 @@ import type { RankingEntryVerificationTier } from './rankingEntryVerificationTie
 
 export interface RankingEntry {
   name: string;
+  /** @nullable */
+  school?: string | null;
   position: string;
   gradClass: string;
   /** @nullable */
@@ -26,4 +28,10 @@ export interface RankingEntry {
   shuttle?: number | null;
   /** @nullable */
   broadJump?: number | null;
+  /** @nullable */
+  profilePhotoUrl?: string | null;
+  /** @nullable */
+  athleteId?: number | null;
+  /** @nullable */
+  followStatus?: string | null;
 }

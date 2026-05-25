@@ -672,6 +672,8 @@ components:
       properties:
         name:
           type: string
+        school:
+          type: ["string", "null"]
         position:
           type: string
         gradClass:
@@ -695,6 +697,12 @@ components:
           type: ["number", "null"]
         broadJump:
           type: ["number", "null"]
+        profilePhotoUrl:
+          type: ["string", "null"]
+        athleteId:
+          type: ["integer", "null"]
+        followStatus:
+          type: ["string", "null"]
 
     CategoryScores:
       type: object

@@ -228,6 +228,7 @@ export const DeleteSessionResponse = zod.object({
  */
 export const GetRankingsResponseItem = zod.object({
   "name": zod.string(),
+  "school": zod.string().nullish(),
   "position": zod.string(),
   "gradClass": zod.string(),
   "state": zod.string().nullish(),
@@ -238,7 +239,10 @@ export const GetRankingsResponseItem = zod.object({
   "forty": zod.number().nullish(),
   "vertical": zod.number().nullish(),
   "shuttle": zod.number().nullish(),
-  "broadJump": zod.number().nullish()
+  "broadJump": zod.number().nullish(),
+  "profilePhotoUrl": zod.string().nullish(),
+  "athleteId": zod.number().nullish(),
+  "followStatus": zod.string().nullish()
 })
 export const GetRankingsResponse = zod.array(GetRankingsResponseItem)
 
