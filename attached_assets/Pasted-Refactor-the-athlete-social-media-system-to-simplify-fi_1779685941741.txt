@@ -1,0 +1,116 @@
+Refactor the athlete social/media system to simplify film links and improve social handle visibility.
+
+CURRENT ISSUES:
+- Separate HUDL, Highlight Film, and YouTube fields are redundant
+- Instagram/X handles are too visually weak
+- Old Twitter bird icon is still being used instead of the X logo
+- Social hierarchy feels inconsistent
+
+REFACTOR AS FOLLOWS:
+
+====================================
+1. CONSOLIDATE FILM LINKS
+====================================
+
+Remove these separate fields:
+- Hudl
+- Highlight Film
+- YouTube
+
+Replace with ONE field:
+
+FILM LINK
+- Accept any URL:
+  - Hudl
+  - YouTube
+  - Vimeo
+  - Google Drive
+  - Recruiting tape
+- Label:
+  "Film"
+
+PROFILE CARD DISPLAY:
+- Keep current FILM button styling
+- Neon green button
+- Film icon
+- Clicking opens the saved film URL
+
+====================================
+2. IMPROVE SOCIAL HANDLE VISIBILITY
+====================================
+
+Instagram and X handles currently look too dim.
+
+Update styling:
+- Increase opacity/brightness
+- Slightly larger font
+- Medium font weight
+- Better spacing between icon and text
+- Improve contrast against dark background
+
+Goal:
+Handles should feel tappable and important, not muted metadata.
+
+====================================
+3. UPDATE X/TWITTER BRANDING
+====================================
+
+Replace old Twitter bird icon with modern X logo everywhere.
+
+Update:
+- Profile cards
+- Edit profile form
+- Any social sections
+
+Label should simply say:
+"X"
+
+====================================
+4. EDIT PROFILE FORM CLEANUP
+====================================
+
+Under Social & Media Links:
+
+REMOVE:
+- Hudl
+- Highlight Film
+- YouTube
+
+ADD:
+- Film Link
+- Instagram Username
+- X Username
+
+INPUT EXAMPLES:
+Film:
+https://hudl.com/...
+
+Instagram:
+@mwalsh30
+
+X:
+@mwalsh30
+
+====================================
+5. MOBILE UX
+====================================
+
+Ensure:
+- Social handles wrap gracefully
+- Film button does not overlap
+- Handles remain readable on smaller screens
+- Clean spacing between rows
+
+====================================
+6. VISUAL GOAL
+====================================
+
+The profile should feel like:
+- a modern recruiting profile
+- NIL/social athlete card
+- premium verified athlete identity
+
+Less clutter.
+Cleaner hierarchy.
+Film is primary.
+Socials are secondary but readable.

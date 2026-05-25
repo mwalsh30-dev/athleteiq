@@ -83,6 +83,8 @@ function PublicProfileCard({
   const [savingVisibility, setSavingVisibility] = useState(false);
   const [usernameInput, setUsernameInput] = useState(athlete?.username ?? "");
   const [usernameError, setUsernameError] = useState("");
+  // locked = saved/display state; editing = user pressed Edit
+  const [editingUsername, setEditingUsername] = useState(!athlete?.username);
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -93,9 +95,10 @@ function PublicProfileCard({
     ? `${window.location.origin}${import.meta.env.BASE_URL}athlete/${username}`
     : null;
 
-  // Sync input when athlete data loads
+  // Sync input when athlete data loads; if a username already exists, start locked
   useEffect(() => {
     setUsernameInput(athlete?.username ?? "");
+    if (athlete?.username) setEditingUsername(false);
   }, [athlete?.username]);
 
   async function handleSaveUsername() {
@@ -122,6 +125,7 @@ function PublicProfileCard({
           prev ? { ...prev, username: raw } : prev,
       );
       void queryClient.invalidateQueries({ queryKey: getGetAthleteQueryKey() });
+      setEditingUsername(false);
       toast({ title: "Username saved", description: `Your profile is now at @${raw}` });
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "That username is already taken.";
@@ -199,17 +203,43 @@ function PublicProfileCard({
       </div>
 
       <div className="p-5 space-y-4">
-        {/* Username input */}
+        {/* Username — locked/edit UX */}
         <div>
-          <label className="block text-[9px] font-mono uppercase tracking-widest text-muted-foreground mb-1.5">
-            Username
-          </label>
+          <div className="flex items-center justify-between mb-1.5">
+            <label className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">
+              Username
+            </label>
+            {/* Only show Edit pill when a username is saved and we're not already editing */}
+            {!editingUsername && username && (
+              <button
+                onClick={() => setEditingUsername(true)}
+                className="text-[10px] font-mono font-semibold uppercase tracking-wider text-muted-foreground hover:text-primary border border-border hover:border-primary/40 rounded-lg px-2 py-0.5 transition-all duration-200"
+              >
+                Edit
+              </button>
+            )}
+          </div>
+
           <div className="flex gap-2">
-            <div className="flex-1 flex items-center rounded-xl border border-border bg-background overflow-hidden focus-within:ring-2 focus-within:ring-primary/30">
-              <span className="pl-3 text-muted-foreground/60 text-sm font-mono select-none">@</span>
+            {/* Input — locked vs editing styles */}
+            <div
+              className={`flex-1 flex items-center rounded-xl border overflow-hidden transition-all duration-200 ${
+                editingUsername
+                  ? "border-primary/50 bg-background focus-within:ring-2 focus-within:ring-primary/30 shadow-[0_0_12px_rgba(var(--primary-rgb),0.15)]"
+                  : "border-border/50 bg-surface/60"
+              }`}
+            >
+              <span
+                className={`pl-3 text-sm font-mono select-none transition-colors duration-200 ${
+                  editingUsername ? "text-primary/70" : "text-muted-foreground/40"
+                }`}
+              >
+                @
+              </span>
               <input
                 type="text"
                 value={usernameInput}
+                disabled={!editingUsername}
                 onChange={(e) => {
                   setUsernameInput(e.target.value);
                   setUsernameError("");
@@ -217,27 +247,42 @@ function PublicProfileCard({
                 onKeyDown={(e) => e.key === "Enter" && handleSaveUsername()}
                 placeholder="your_username"
                 maxLength={24}
-                className="flex-1 px-2 py-2.5 text-sm bg-transparent text-foreground placeholder:text-muted-foreground/40 outline-none font-mono"
+                className={`flex-1 px-2 py-2.5 text-sm bg-transparent outline-none font-mono transition-colors duration-200 ${
+                  editingUsername
+                    ? "text-foreground placeholder:text-muted-foreground/40"
+                    : "text-foreground/60 cursor-default select-none"
+                }`}
               />
             </div>
-            <button
-              onClick={handleSaveUsername}
-              disabled={savingUsername || !usernameInput.trim()}
-              className="px-3 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 disabled:opacity-40 transition-colors flex-shrink-0"
+
+            {/* Save button — only visible while editing */}
+            <div
+              className={`transition-all duration-200 overflow-hidden flex-shrink-0 ${
+                editingUsername ? "w-auto opacity-100" : "w-0 opacity-0 pointer-events-none"
+              }`}
             >
-              {savingUsername ? (
-                <div className="w-4 h-4 border-2 border-primary-foreground/40 border-t-primary-foreground rounded-full animate-spin" />
-              ) : (
-                "Save"
-              )}
-            </button>
+              <button
+                onClick={handleSaveUsername}
+                disabled={savingUsername || !usernameInput.trim()}
+                className="h-full px-4 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 disabled:opacity-40 transition-colors whitespace-nowrap"
+              >
+                {savingUsername ? (
+                  <div className="w-4 h-4 border-2 border-primary-foreground/40 border-t-primary-foreground rounded-full animate-spin" />
+                ) : (
+                  "Save"
+                )}
+              </button>
+            </div>
           </div>
+
           {usernameError && (
             <p className="text-xs text-destructive mt-1.5">{usernameError}</p>
           )}
-          <p className="text-[10px] text-muted-foreground/50 mt-1.5 font-mono">
-            Letters, numbers, underscores only · 3–24 characters
-          </p>
+          {editingUsername && (
+            <p className="text-[10px] text-muted-foreground/50 mt-1.5 font-mono">
+              Letters, numbers, underscores only · 3–24 characters
+            </p>
+          )}
         </div>
 
         {/* Share link */}
