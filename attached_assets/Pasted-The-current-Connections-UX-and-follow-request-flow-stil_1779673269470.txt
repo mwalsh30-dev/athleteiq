@@ -1,0 +1,181 @@
+The current Connections UX and follow request flow still have major issues that need to be fixed.
+
+CURRENT PROBLEMS:
+
+* accepting requests does not fully work
+* followers/following lists do not update properly
+* receiving users do not visibly see incoming requests
+* notifications are not visible anywhere in the UI
+* the “Find Athletes” button adds unnecessary friction before search
+* social flow still feels partially disconnected
+
+I need the entire Connections experience refactored into a cleaner Instagram-style flow.
+
+==================================================
+
+1. REMOVE “FIND ATHLETES” BUTTON
+    ==================================================
+
+The green “Find Athletes” button should NOT exist.
+
+Instead:
+
+* the search bar itself should always be visible immediately
+* searching should require zero extra clicks
+
+Replace current flow:
+
+Tap Find Athletes →
+Search appears
+
+WITH:
+
+Connections page opens →
+Search bar already active/visible
+
+The search bar should become the primary interaction.
+
+==================================================
+2. CONNECTIONS PAGE LAYOUT
+
+Refactor layout to:
+
+CONNECTIONS
+
+[ Search Bar ]
+
+Following | Followers | Requests
+
+[ Dynamic content below ]
+
+This should feel:
+
+* fast
+* clean
+* premium
+* Instagram-inspired
+
+==================================================
+3. SEARCH UX
+
+Search must query live Supabase athlete_profiles.
+
+Search by:
+
+* username
+* display_name
+* school
+* position
+
+Use partial matching (ilike).
+
+Search results should instantly appear below search bar.
+
+==================================================
+4. REQUESTS TAB FIX
+
+Receiving users MUST see incoming requests appear inside:
+Connections → Requests
+
+Currently this is broken.
+
+Fix the query logic so pending requests populate correctly from Supabase.
+
+Each request card should show:
+
+* profile image
+* username
+* athlete info
+* Accept button
+* Decline button
+
+==================================================
+5. ACCEPT REQUEST FLOW FIX
+
+Currently accepting requests does not fully create relationships.
+
+Fix entire flow:
+
+When Accept clicked:
+
+1. follow_request status updates to accepted
+2. follows relationship inserted
+3. follower/following counts update
+4. users appear in lists immediately
+5. UI refreshes instantly
+6. notifications generated
+
+==================================================
+6. NOTIFICATIONS UI
+
+Notifications currently exist logically but are not visible in UI.
+
+Add visible notification indicators.
+
+Add:
+
+* subtle lime notification dot
+    OR
+* unread count badge
+
+on:
+
+* Profile icon
+* Requests tab
+* Connections section
+
+Example:
+Requests ●
+OR
+Requests (2)
+
+==================================================
+7. REQUEST NOTIFICATION FLOW
+
+When User A sends request to User B:
+
+User B should immediately see:
+
+* unread request count
+* request appear in Requests tab
+* notification indicator appear on Profile/Connections
+
+==================================================
+8. REALTIME SOCIAL STATE
+
+After:
+
+* sending request
+* accepting request
+* declining request
+
+all UI should update instantly WITHOUT refresh.
+
+==================================================
+9. REMOVE BROKEN MOCK STATE
+
+Remove any remaining:
+
+* fake request arrays
+* local-only social state
+* static follower counts
+* disconnected UI state
+
+Everything must come from live Supabase relational queries.
+
+==================================================
+10. DEBUGGING
+
+Temporarily add logs for:
+
+* incoming request query
+* accept request action
+* follow insertion
+* notifications creation
+* follower/following queries
+
+Then explain exactly why:
+
+* requests were not appearing
+* acceptance flow was failing
+* notifications were not visible
