@@ -6,7 +6,7 @@
  */
 
 import { Router } from "express";
-import { eq, desc, and, or } from "drizzle-orm";
+import { eq, desc, and, inArray } from "drizzle-orm";
 import { db, athletesTable, sessionsTable, uploadsTable, followsTable } from "@workspace/db";
 import { computeVerificationTier } from "../lib/verification";
 import { computeAthleteIQ, getTierLabel } from "../lib/scoring";
@@ -120,6 +120,82 @@ router.get("/athletes/:username", async (req, res, next) => {
     youtubeUrl: athlete.youtubeUrl ?? null,
     highlightUrl: athlete.highlightUrl ?? null,
   });
+});
+
+// ── Shared helper: build mini-card list from athlete IDs ──────────────────
+
+async function buildMiniCardList(athleteIds: number[]) {
+  if (athleteIds.length === 0) return [];
+
+  const [athletes, allUploads] = await Promise.all([
+    db.select().from(athletesTable).where(inArray(athletesTable.id, athleteIds)),
+    db
+      .select({ athleteId: uploadsTable.athleteId, type: uploadsTable.type, status: uploadsTable.status })
+      .from(uploadsTable)
+      .where(inArray(uploadsTable.athleteId, athleteIds)),
+  ]);
+
+  const uploadsByAthlete = new Map<number, { type: string; status: string }[]>();
+  for (const u of allUploads) {
+    if (!uploadsByAthlete.has(u.athleteId)) uploadsByAthlete.set(u.athleteId, []);
+    uploadsByAthlete.get(u.athleteId)!.push(u);
+  }
+
+  return athletes.map((a) => ({
+    athleteId: a.id,
+    name: a.name,
+    username: a.username ?? null,
+    school: a.school ?? null,
+    position: a.position ?? null,
+    gradClass: a.gradClass ?? null,
+    profilePhotoUrl: a.profilePhotoUrl ?? null,
+    verificationTier: computeVerificationTier(uploadsByAthlete.get(a.id) ?? []),
+    athleteIQ: null as number | null,
+  }));
+}
+
+// ── GET /api/athletes/:username/followers ─────────────────────────────────
+
+router.get("/athletes/:username/followers", async (req, res) => {
+  const { username } = req.params;
+  const rows = await db
+    .select({ id: athletesTable.id })
+    .from(athletesTable)
+    .where(eq(athletesTable.username, username.toLowerCase()))
+    .limit(1);
+
+  if (rows.length === 0) return res.status(404).json({ error: "Athlete not found" });
+  const athleteId = rows[0].id;
+
+  const follows = await db
+    .select({ requesterId: followsTable.requesterId })
+    .from(followsTable)
+    .where(and(eq(followsTable.addresseeId, athleteId), eq(followsTable.status, "accepted")));
+
+  const followerIds = follows.map((f) => f.requesterId);
+  return res.json(await buildMiniCardList(followerIds));
+});
+
+// ── GET /api/athletes/:username/following ─────────────────────────────────
+
+router.get("/athletes/:username/following", async (req, res) => {
+  const { username } = req.params;
+  const rows = await db
+    .select({ id: athletesTable.id })
+    .from(athletesTable)
+    .where(eq(athletesTable.username, username.toLowerCase()))
+    .limit(1);
+
+  if (rows.length === 0) return res.status(404).json({ error: "Athlete not found" });
+  const athleteId = rows[0].id;
+
+  const follows = await db
+    .select({ addresseeId: followsTable.addresseeId })
+    .from(followsTable)
+    .where(and(eq(followsTable.requesterId, athleteId), eq(followsTable.status, "accepted")));
+
+  const followingIds = follows.map((f) => f.addresseeId);
+  return res.json(await buildMiniCardList(followingIds));
 });
 
 export default router;

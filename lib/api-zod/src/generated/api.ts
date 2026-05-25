@@ -314,6 +314,48 @@ export const CreateUploadBody = zod.object({
 
 
 /**
+ * @summary Get followers list for a public athlete profile
+ */
+export const GetAthleteFollowersParams = zod.object({
+  "username": zod.coerce.string()
+})
+
+export const GetAthleteFollowersResponseItem = zod.object({
+  "athleteId": zod.number(),
+  "name": zod.string(),
+  "username": zod.string().nullish(),
+  "school": zod.string().nullish(),
+  "position": zod.string().nullish(),
+  "gradClass": zod.string().nullish(),
+  "profilePhotoUrl": zod.string().nullish(),
+  "verificationTier": zod.enum(['self_reported', 'photo_verified', 'performance_pending', 'verified_athlete', 'elite_verified']),
+  "athleteIQ": zod.number().nullish()
+})
+export const GetAthleteFollowersResponse = zod.array(GetAthleteFollowersResponseItem)
+
+
+/**
+ * @summary Get following list for a public athlete profile
+ */
+export const GetAthleteFollowingParams = zod.object({
+  "username": zod.coerce.string()
+})
+
+export const GetAthleteFollowingResponseItem = zod.object({
+  "athleteId": zod.number(),
+  "name": zod.string(),
+  "username": zod.string().nullish(),
+  "school": zod.string().nullish(),
+  "position": zod.string().nullish(),
+  "gradClass": zod.string().nullish(),
+  "profilePhotoUrl": zod.string().nullish(),
+  "verificationTier": zod.enum(['self_reported', 'photo_verified', 'performance_pending', 'verified_athlete', 'elite_verified']),
+  "athleteIQ": zod.number().nullish()
+})
+export const GetAthleteFollowingResponse = zod.array(GetAthleteFollowingResponseItem)
+
+
+/**
  * Returns a public athlete profile. No auth required. Returns 404 if not found, 403 if private.
  * @summary Get public athlete profile by username
  */

@@ -1,4 +1,4 @@
-import { useParams, Link } from "wouter";
+import { useParams, Link, useLocation } from "wouter";
 import {
   useGetPublicProfile,
   useGetFollowStatus,
@@ -7,7 +7,12 @@ import {
   useRemoveFollow,
   useAcceptFollowRequest,
   useGetAthlete,
+  useGetAthleteFollowers,
+  useGetAthleteFollowing,
+  getGetAthleteFollowersQueryKey,
+  getGetAthleteFollowingQueryKey,
   getGetFollowStatusQueryKey,
+  type AthleteMiniCard,
 } from "@workspace/api-client-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import VerifiedBadge, { VerificationTier } from "@/components/VerifiedBadge";
@@ -26,10 +31,10 @@ import {
   CheckCircle2,
   Instagram,
   Twitter,
-  Youtube,
   Film,
-  Video,
+  ArrowRight,
 } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { useQueryClient } from "@tanstack/react-query";
@@ -290,6 +295,146 @@ function CompareSection({
   );
 }
 
+// ── Handle extractor (Instagram / X URLs → @handle) ──────────────────────
+
+function extractHandle(url: string): string {
+  try {
+    const { pathname } = new URL(url);
+    const seg = pathname.replace(/^\//, "").split("/")[0];
+    return seg ? `@${seg}` : url;
+  } catch {
+    return url;
+  }
+}
+
+// ── Mini athlete row (used in the followers/following drawer) ─────────────
+
+function MiniAthleteRow({
+  entry,
+  onNavigate,
+}: {
+  entry: AthleteMiniCard;
+  onNavigate: (username: string) => void;
+}) {
+  const [imgErr, setImgErr] = useState(false);
+  const tier = entry.verificationTier as VerificationTier;
+  const showBadge = tier && tier !== "self_reported" && tier !== "photo_verified";
+
+  return (
+    <button
+      onClick={() => entry.username && onNavigate(entry.username)}
+      className="w-full flex items-center gap-3 px-5 py-3.5 hover:bg-surface/60 active:bg-surface transition-colors text-left"
+    >
+      <div className="w-10 h-10 rounded-full overflow-hidden flex-shrink-0 ring-2 ring-border">
+        {entry.profilePhotoUrl && !imgErr ? (
+          <img
+            src={entry.profilePhotoUrl}
+            alt={entry.name}
+            className="w-full h-full object-cover"
+            onError={() => setImgErr(true)}
+          />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center bg-surface font-display font-bold text-base text-foreground">
+            {entry.name.charAt(0).toUpperCase()}
+          </div>
+        )}
+      </div>
+
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-1.5">
+          <p className="font-semibold text-sm text-foreground truncate">{entry.name}</p>
+          {showBadge && <VerifiedBadge tier={tier} size="sm" showLabel={false} />}
+        </div>
+        {entry.username && (
+          <p className="text-[10px] font-mono text-muted-foreground truncate">
+            @{entry.username}
+          </p>
+        )}
+        {entry.school && (
+          <p className="text-[10px] text-muted-foreground/70 truncate">{entry.school}</p>
+        )}
+      </div>
+
+      {entry.username && (
+        <ArrowRight size={13} className="text-muted-foreground/40 flex-shrink-0" />
+      )}
+    </button>
+  );
+}
+
+// ── Mini follower/following drawer ────────────────────────────────────────
+
+type DrawerType = "followers" | "following" | null;
+
+function FollowDrawer({
+  open,
+  type,
+  username,
+  onClose,
+}: {
+  open: boolean;
+  type: DrawerType;
+  username: string;
+  onClose: () => void;
+}) {
+  const { data: followers = [], isLoading: loadingFollowers } = useGetAthleteFollowers(username, {
+    query: { queryKey: getGetAthleteFollowersQueryKey(username), enabled: open && type === "followers" },
+  });
+  const { data: following = [], isLoading: loadingFollowing } = useGetAthleteFollowing(username, {
+    query: { queryKey: getGetAthleteFollowingQueryKey(username), enabled: open && type === "following" },
+  });
+  const [, navigate] = useLocation();
+
+  const list = type === "followers" ? followers : following;
+  const isLoading = type === "followers" ? loadingFollowers : loadingFollowing;
+  const title = type === "followers" ? "Followers" : "Following";
+  const emptyMsg =
+    type === "followers" ? "No followers yet." : "Not following anyone yet.";
+
+  return (
+    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="bg-card border border-border rounded-2xl p-0 max-w-sm w-full max-h-[80vh] flex flex-col">
+        <DialogHeader className="px-5 pt-5 pb-3 border-b border-border/50 flex-shrink-0">
+          <DialogTitle className="font-display font-bold text-lg text-foreground">
+            {title}
+          </DialogTitle>
+        </DialogHeader>
+
+        <div className="flex-1 overflow-y-auto">
+          {isLoading ? (
+            <div className="p-4 space-y-3">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-surface animate-pulse flex-shrink-0" />
+                  <div className="flex-1 space-y-1.5">
+                    <div className="h-3 bg-surface rounded animate-pulse w-2/3" />
+                    <div className="h-2.5 bg-surface rounded animate-pulse w-1/2" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : list.length === 0 ? (
+            <div className="p-8 text-center">
+              <Users size={28} className="text-muted-foreground/40 mx-auto mb-2" />
+              <p className="text-sm text-muted-foreground">{emptyMsg}</p>
+            </div>
+          ) : (
+            <div className="divide-y divide-border/40">
+              {list.map((entry) => (
+                <MiniAthleteRow
+                  key={entry.athleteId}
+                  entry={entry}
+                  onNavigate={(u) => { onClose(); navigate(`/athlete/${u}`); }}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 // ── Main page ────────────────────────────────────────────────────────────
 
 export default function PublicProfile() {
@@ -300,6 +445,7 @@ export default function PublicProfile() {
   const [copied, setCopied] = useState(false);
   const [imgError, setImgError] = useState(false);
   const [showCompare, setShowCompare] = useState(false);
+  const [drawerType, setDrawerType] = useState<DrawerType>(null);
 
   const athleteId = profile?.athleteId ?? 0;
   const isMyProfile = !!myAthlete?.id && myAthlete.id === athleteId;
@@ -460,62 +606,43 @@ export default function PublicProfile() {
                     <VerifiedBadge tier={profile.verificationTier as VerificationTier} size="sm" />
                   </div>
 
-                  {/* Social & media links */}
-                  {(profile.hudlUrl || profile.highlightUrl || profile.instagramUrl || profile.twitterUrl || profile.youtubeUrl) && (
-                    <div className="flex flex-wrap gap-1.5 mt-2.5">
-                      {profile.hudlUrl && (
+                  {/* Social & media links — clean recruiting layout */}
+                  {(profile.hudlUrl || profile.youtubeUrl || profile.highlightUrl || profile.instagramUrl || profile.twitterUrl) && (
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 mt-2.5">
+                      {/* Film — Hudl takes priority, then YouTube, then generic highlight */}
+                      {(profile.hudlUrl || profile.youtubeUrl || profile.highlightUrl) && (
                         <a
-                          href={profile.hudlUrl}
+                          href={profile.hudlUrl ?? profile.youtubeUrl ?? profile.highlightUrl ?? "#"}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="flex items-center gap-1 text-[9px] font-mono font-bold uppercase px-2 py-1 rounded-md bg-primary/10 border border-primary/30 text-primary hover:bg-primary/20 transition-colors"
+                          className="flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase px-2.5 py-1 rounded-lg bg-primary/10 border border-primary/30 text-primary hover:bg-primary/20 active:scale-95 transition-all"
                         >
-                          <Film size={9} />
-                          Hudl
-                        </a>
-                      )}
-                      {profile.highlightUrl && (
-                        <a
-                          href={profile.highlightUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center gap-1 text-[9px] font-mono font-bold uppercase px-2 py-1 rounded-md bg-primary/10 border border-primary/30 text-primary hover:bg-primary/20 transition-colors"
-                        >
-                          <Video size={9} />
+                          <Film size={10} />
                           Film
                         </a>
                       )}
+                      {/* Instagram — show @handle */}
                       {profile.instagramUrl && (
                         <a
                           href={profile.instagramUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="flex items-center gap-1 text-[9px] font-mono font-bold uppercase px-2 py-1 rounded-md bg-surface border border-border text-muted-foreground hover:text-foreground hover:border-primary/40 transition-colors"
+                          className="flex items-center gap-1 text-[10px] font-mono text-muted-foreground hover:text-foreground active:scale-95 transition-all truncate max-w-[110px]"
                         >
-                          <Instagram size={9} />
-                          IG
+                          <Instagram size={10} className="flex-shrink-0" />
+                          <span className="truncate">{extractHandle(profile.instagramUrl)}</span>
                         </a>
                       )}
+                      {/* X / Twitter — show @handle */}
                       {profile.twitterUrl && (
                         <a
                           href={profile.twitterUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="flex items-center gap-1 text-[9px] font-mono font-bold uppercase px-2 py-1 rounded-md bg-surface border border-border text-muted-foreground hover:text-foreground hover:border-primary/40 transition-colors"
+                          className="flex items-center gap-1 text-[10px] font-mono text-muted-foreground hover:text-foreground active:scale-95 transition-all truncate max-w-[110px]"
                         >
-                          <Twitter size={9} />
-                          X
-                        </a>
-                      )}
-                      {profile.youtubeUrl && (
-                        <a
-                          href={profile.youtubeUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center gap-1 text-[9px] font-mono font-bold uppercase px-2 py-1 rounded-md bg-surface border border-border text-muted-foreground hover:text-foreground hover:border-primary/40 transition-colors"
-                        >
-                          <Youtube size={9} />
-                          YT
+                          <Twitter size={10} className="flex-shrink-0" />
+                          <span className="truncate">{extractHandle(profile.twitterUrl)}</span>
                         </a>
                       )}
                     </div>
@@ -545,7 +672,10 @@ export default function PublicProfile() {
                 <p className="text-[9px] text-muted-foreground mt-0.5">Logged</p>
               </div>
 
-              <div className="rounded-xl bg-surface/60 border border-border/50 p-3">
+              <button
+                onClick={() => setDrawerType("followers")}
+                className="rounded-xl bg-surface/60 border border-border/50 p-3 text-left hover:border-primary/30 hover:bg-surface/80 active:scale-[0.97] transition-all"
+              >
                 <div className="flex items-center gap-1.5 mb-1">
                   <Users size={11} className="text-muted-foreground" />
                   <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">Followers</p>
@@ -553,10 +683,13 @@ export default function PublicProfile() {
                 <p className="font-display font-bold text-xl text-foreground leading-none">
                   {profile.followerCount ?? 0}
                 </p>
-                <p className="text-[9px] text-muted-foreground mt-0.5">Athletes</p>
-              </div>
+                <p className="text-[9px] text-muted-foreground mt-0.5">Tap to view</p>
+              </button>
 
-              <div className="rounded-xl bg-surface/60 border border-border/50 p-3">
+              <button
+                onClick={() => setDrawerType("following")}
+                className="rounded-xl bg-surface/60 border border-border/50 p-3 text-left hover:border-primary/30 hover:bg-surface/80 active:scale-[0.97] transition-all"
+              >
                 <div className="flex items-center gap-1.5 mb-1">
                   <UserCheck size={11} className="text-muted-foreground" />
                   <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">Following</p>
@@ -564,8 +697,8 @@ export default function PublicProfile() {
                 <p className="font-display font-bold text-xl text-foreground leading-none">
                   {profile.followingCount ?? 0}
                 </p>
-                <p className="text-[9px] text-muted-foreground mt-0.5">Athletes</p>
-              </div>
+                <p className="text-[9px] text-muted-foreground mt-0.5">Tap to view</p>
+              </button>
             </div>
           )}
 
@@ -676,6 +809,16 @@ export default function PublicProfile() {
             {copied ? "Link copied!" : "Share Profile"}
           </button>
         </div>
+      )}
+
+      {/* Followers / Following drawer */}
+      {profile && (
+        <FollowDrawer
+          open={drawerType !== null}
+          type={drawerType}
+          username={profile.username ?? username ?? ""}
+          onClose={() => setDrawerType(null)}
+        />
       )}
     </div>
   );

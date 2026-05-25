@@ -311,6 +311,35 @@ export interface FollowStatus {
   followId?: number | null;
 }
 
+export type AthleteMiniCardVerificationTier = typeof AthleteMiniCardVerificationTier[keyof typeof AthleteMiniCardVerificationTier];
+
+
+export const AthleteMiniCardVerificationTier = {
+  self_reported: 'self_reported',
+  photo_verified: 'photo_verified',
+  performance_pending: 'performance_pending',
+  verified_athlete: 'verified_athlete',
+  elite_verified: 'elite_verified',
+} as const;
+
+export interface AthleteMiniCard {
+  athleteId: number;
+  name: string;
+  /** @nullable */
+  username?: string | null;
+  /** @nullable */
+  school?: string | null;
+  /** @nullable */
+  position?: string | null;
+  /** @nullable */
+  gradClass?: string | null;
+  /** @nullable */
+  profilePhotoUrl?: string | null;
+  verificationTier: AthleteMiniCardVerificationTier;
+  /** @nullable */
+  athleteIQ?: number | null;
+}
+
 export type FollowEntryVerificationTier = typeof FollowEntryVerificationTier[keyof typeof FollowEntryVerificationTier];
 
 

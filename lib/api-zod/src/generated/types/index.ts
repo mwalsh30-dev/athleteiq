@@ -8,6 +8,8 @@
 
 export * from './athlete';
 export * from './athleteInput';
+export * from './athleteMiniCard';
+export * from './athleteMiniCardVerificationTier';
 export * from './athleteProfileVisibility';
 export * from './athleteSearchResult';
 export * from './athleteSearchResultFollowStatus';

@@ -22,6 +22,7 @@ import type {
 import type {
   Athlete,
   AthleteInput,
+  AthleteMiniCard,
   AthleteSearchResult,
   AthleteUpload,
   CompareResult,
@@ -959,6 +960,160 @@ export const useCreateUpload = <TError = ErrorType<unknown>,
       > => {
       return useMutation(getCreateUploadMutationOptions(options));
     }
+
+export const getGetAthleteFollowersUrl = (username: string,) => {
+
+
+
+
+  return `/api/athletes/${username}/followers`
+}
+
+/**
+ * @summary Get followers list for a public athlete profile
+ */
+export const getAthleteFollowers = async (username: string, options?: RequestInit): Promise<AthleteMiniCard[]> => {
+
+  return customFetch<AthleteMiniCard[]>(getGetAthleteFollowersUrl(username),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAthleteFollowersQueryKey = (username: string,) => {
+    return [
+    `/api/athletes/${username}/followers`
+    ] as const;
+    }
+
+
+export const getGetAthleteFollowersQueryOptions = <TData = Awaited<ReturnType<typeof getAthleteFollowers>>, TError = ErrorType<ErrorResponse>>(username: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAthleteFollowers>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAthleteFollowersQueryKey(username);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAthleteFollowers>>> = ({ signal }) => getAthleteFollowers(username, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(username), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAthleteFollowers>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAthleteFollowersQueryResult = NonNullable<Awaited<ReturnType<typeof getAthleteFollowers>>>
+export type GetAthleteFollowersQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Get followers list for a public athlete profile
+ */
+
+export function useGetAthleteFollowers<TData = Awaited<ReturnType<typeof getAthleteFollowers>>, TError = ErrorType<ErrorResponse>>(
+ username: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAthleteFollowers>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAthleteFollowersQueryOptions(username,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetAthleteFollowingUrl = (username: string,) => {
+
+
+
+
+  return `/api/athletes/${username}/following`
+}
+
+/**
+ * @summary Get following list for a public athlete profile
+ */
+export const getAthleteFollowing = async (username: string, options?: RequestInit): Promise<AthleteMiniCard[]> => {
+
+  return customFetch<AthleteMiniCard[]>(getGetAthleteFollowingUrl(username),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAthleteFollowingQueryKey = (username: string,) => {
+    return [
+    `/api/athletes/${username}/following`
+    ] as const;
+    }
+
+
+export const getGetAthleteFollowingQueryOptions = <TData = Awaited<ReturnType<typeof getAthleteFollowing>>, TError = ErrorType<ErrorResponse>>(username: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAthleteFollowing>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAthleteFollowingQueryKey(username);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAthleteFollowing>>> = ({ signal }) => getAthleteFollowing(username, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(username), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAthleteFollowing>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAthleteFollowingQueryResult = NonNullable<Awaited<ReturnType<typeof getAthleteFollowing>>>
+export type GetAthleteFollowingQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Get following list for a public athlete profile
+ */
+
+export function useGetAthleteFollowing<TData = Awaited<ReturnType<typeof getAthleteFollowing>>, TError = ErrorType<ErrorResponse>>(
+ username: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAthleteFollowing>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAthleteFollowingQueryOptions(username,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
 
 export const getGetPublicProfileUrl = (username: string,) => {
 

@@ -246,6 +246,60 @@ paths:
               schema:
                 $ref: "#/components/schemas/CreateUploadResponse"
 
+  /athletes/{username}/followers:
+    get:
+      operationId: getAthleteFollowers
+      tags: [athlete]
+      summary: Get followers list for a public athlete profile
+      parameters:
+        - name: username
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of followers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AthleteMiniCard"
+        "404":
+          description: Athlete not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /athletes/{username}/following:
+    get:
+      operationId: getAthleteFollowing
+      tags: [athlete]
+      summary: Get following list for a public athlete profile
+      parameters:
+        - name: username
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of athletes this athlete follows
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AthleteMiniCard"
+        "404":
+          description: Athlete not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /athletes/{username}:
     get:
       operationId: getPublicProfile
@@ -870,6 +924,30 @@ components:
           type: string
           enum: [none, pending_sent, pending_received, friends]
         followId:
+          type: ["integer", "null"]
+
+    AthleteMiniCard:
+      type: object
+      required: [athleteId, name, verificationTier]
+      properties:
+        athleteId:
+          type: integer
+        name:
+          type: string
+        username:
+          type: ["string", "null"]
+        school:
+          type: ["string", "null"]
+        position:
+          type: ["string", "null"]
+        gradClass:
+          type: ["string", "null"]
+        profilePhotoUrl:
+          type: ["string", "null"]
+        verificationTier:
+          type: string
+          enum: [self_reported, photo_verified, performance_pending, verified_athlete, elite_verified]
+        athleteIQ:
           type: ["integer", "null"]
 
     FollowEntry:
