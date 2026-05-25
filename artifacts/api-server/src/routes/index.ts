@@ -10,6 +10,7 @@ import uploadsRouter from "./uploads";
 import adminRouter from "./admin";
 import followsRouter from "./follows";
 import notificationsRouter from "./notifications";
+import debugRouter from "./debug";
 
 const router: IRouter = Router();
 
@@ -28,5 +29,6 @@ router.use(uploadsRouter);
 router.use(adminRouter);
 router.use(followsRouter);
 router.use(notificationsRouter);
+router.use(debugRouter);
 
 export default router;

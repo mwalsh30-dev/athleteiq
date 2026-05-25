@@ -6,15 +6,14 @@
  *   status: 'pending' | 'accepted'
  *
  * "Following" = accepted rows where I am requester (I follow them)
- * "Followers" = accepted rows where I am addressee (they follow me)
- * "Requests"  = pending rows where I am addressee (they want to follow me)
+ * "Followers"  = accepted rows where I am addressee (they follow me)
+ * "Requests"   = pending rows where I am addressee (they want to follow me)
  *
  * IMPORTANT: Two independent rows can exist for a pair (A→B and B→A).
- * This enables true one-way follows — A following B does NOT mean B follows A.
  */
 
 import { Router } from "express";
-import { and, or, eq, inArray, desc } from "drizzle-orm";
+import { and, or, eq, inArray, desc, isNull } from "drizzle-orm";
 import {
   db,
   athletesTable,
@@ -30,13 +29,40 @@ const router = Router();
 
 // ── Helpers ──────────────────────────────────────────────────────────────
 
-async function getMyAthlete(userId: string) {
-  const rows = await db
+/**
+ * Get OR create the local athlete row for an authenticated user.
+ * Follows the same logic as athlete.ts: check existing → claim unclaimed → create new.
+ * Using this instead of getOrCreateAthlete(find-only) means follow routes work
+ * even if the user has never visited GET /athlete (the dashboard).
+ */
+async function getOrCreateAthlete(userId: string) {
+  const existing = await db
     .select()
     .from(athletesTable)
     .where(eq(athletesTable.userId, userId))
     .limit(1);
-  return rows[0] ?? null;
+  if (existing.length > 0) return existing[0];
+
+  // Claim any unclaimed legacy row (userId = '' OR null) — never claim demo_seed_* rows
+  const unclaimed = await db
+    .select()
+    .from(athletesTable)
+    .where(or(eq(athletesTable.userId, ""), isNull(athletesTable.userId)))
+    .limit(1);
+  if (unclaimed.length > 0) {
+    const adopted = await db
+      .update(athletesTable)
+      .set({ userId })
+      .where(eq(athletesTable.id, unclaimed[0].id))
+      .returning();
+    return adopted[0];
+  }
+
+  const created = await db
+    .insert(athletesTable)
+    .values({ userId, name: "Athlete", school: null, position: null, gradClass: null, age: null, verified: false })
+    .returning();
+  return created[0];
 }
 
 const SCORED_KEYS = [
@@ -99,21 +125,28 @@ async function buildEntryList(
 }
 
 // ── GET /follows/status/:athleteId ───────────────────────────────────────
-// Returns MY relationship status toward this athlete (outgoing follow direction).
 
 router.get("/follows/status/:athleteId", async (req, res) => {
   const targetId = parseInt(req.params.athleteId, 10);
-  if (isNaN(targetId)) return res.status(400).json({ error: "Invalid athleteId" });
+  req.log.info({ userId: req.userId, targetId }, "follows/status: start");
 
-  const me = await getMyAthlete(req.userId);
+  if (isNaN(targetId)) {
+    req.log.warn({ raw: req.params.athleteId }, "follows/status: invalid athleteId");
+    return res.status(400).json({ error: "Invalid athleteId" });
+  }
+
+  const me = await getOrCreateAthlete(req.userId);
+  req.log.info({ me: me ? { id: me.id, name: me.name } : null }, "follows/status: resolved me");
+
   if (!me || me.id === targetId) return res.json({ status: "none", followId: null });
 
-  // Check my outgoing follow first
   const myFollow = await db
     .select()
     .from(followsTable)
     .where(and(eq(followsTable.requesterId, me.id), eq(followsTable.addresseeId, targetId)))
     .limit(1);
+
+  req.log.info({ myFollow }, "follows/status: outgoing follow lookup");
 
   if (myFollow.length > 0) {
     const f = myFollow[0];
@@ -123,7 +156,6 @@ router.get("/follows/status/:athleteId", async (req, res) => {
     });
   }
 
-  // Check if they sent me a pending request
   const theirPending = await db
     .select()
     .from(followsTable)
@@ -136,6 +168,8 @@ router.get("/follows/status/:athleteId", async (req, res) => {
     )
     .limit(1);
 
+  req.log.info({ theirPending }, "follows/status: incoming pending lookup");
+
   if (theirPending.length > 0) {
     return res.json({ status: "pending_received", followId: theirPending[0].id });
   }
@@ -144,60 +178,98 @@ router.get("/follows/status/:athleteId", async (req, res) => {
 });
 
 // ── POST /follows/:athleteId ─────────────────────────────────────────────
-// Send a one-way follow request. Creates an independent directional row.
 
 router.post("/follows/:athleteId", async (req, res) => {
   const targetId = parseInt(req.params.athleteId, 10);
-  if (isNaN(targetId)) return res.status(400).json({ error: "Invalid athleteId" });
+  req.log.info({ userId: req.userId, targetId, rawParam: req.params.athleteId }, "follows/post: start");
 
-  const me = await getMyAthlete(req.userId);
-  if (!me) return res.status(400).json({ error: "No athlete profile found" });
-  if (me.id === targetId) return res.status(400).json({ error: "Cannot follow yourself" });
+  if (isNaN(targetId)) {
+    req.log.warn({ raw: req.params.athleteId }, "follows/post: invalid athleteId — NaN");
+    return res.status(400).json({ error: "Invalid athleteId" });
+  }
 
-  // Check if MY outgoing follow already exists (do not create duplicates)
+  const me = await getOrCreateAthlete(req.userId);
+  req.log.info({ me: me ? { id: me.id, name: me.name, userId: me.userId } : null }, "follows/post: resolved me");
+
+  if (!me) {
+    req.log.error({ userId: req.userId }, "follows/post: no local athlete row for this userId — user must visit GET /athlete first");
+    return res.status(400).json({ error: "No athlete profile found. Visit your profile page first." });
+  }
+
+  if (me.id === targetId) {
+    req.log.warn({ meId: me.id }, "follows/post: attempted self-follow");
+    return res.status(400).json({ error: "Cannot follow yourself" });
+  }
+
+  // Verify target athlete exists
+  const target = await db.select({ id: athletesTable.id, name: athletesTable.name }).from(athletesTable).where(eq(athletesTable.id, targetId)).limit(1);
+  req.log.info({ target }, "follows/post: target athlete lookup");
+
+  if (target.length === 0) {
+    req.log.error({ targetId }, "follows/post: target athlete does not exist in local DB");
+    return res.status(404).json({ error: "Target athlete not found" });
+  }
+
+  // Check if MY outgoing follow already exists
   const existing = await db
     .select()
     .from(followsTable)
     .where(and(eq(followsTable.requesterId, me.id), eq(followsTable.addresseeId, targetId)))
     .limit(1);
 
+  req.log.info({ existing }, "follows/post: existing outgoing follow check");
+
   if (existing.length > 0) {
     const f = existing[0];
+    req.log.info({ followId: f.id, status: f.status }, "follows/post: duplicate — returning existing status");
     return res.json({ status: f.status === "accepted" ? "friends" : "pending_sent" });
   }
 
   // Insert new directional follow request
-  await db.insert(followsTable).values({
+  const inserted = await db.insert(followsTable).values({
     requesterId: me.id,
     addresseeId: targetId,
     status: "pending",
-  });
+  }).returning();
 
-  // Notify the target athlete about the new follow request
+  req.log.info({ inserted }, "follows/post: follow row inserted");
+
+  // Notify the target athlete
   try {
-    await db.insert(notificationsTable).values({
+    const notif = await db.insert(notificationsTable).values({
       userId: targetId,
       actorId: me.id,
       type: "follow_request",
-    });
-  } catch {
-    req.log.warn({ targetId, actorId: me.id }, "follows: failed to create follow_request notification");
+    }).returning();
+    req.log.info({ notif }, "follows/post: follow_request notification created");
+  } catch (err) {
+    req.log.warn({ targetId, actorId: me.id, err }, "follows/post: failed to create follow_request notification");
   }
 
-  req.log.info({ requesterId: me.id, addresseeId: targetId }, "follows: follow request sent");
+  req.log.info({ requesterId: me.id, addresseeId: targetId, insertedId: inserted[0]?.id }, "follows/post: SUCCESS — follow request sent");
   return res.status(201).json({ status: "pending_sent" });
 });
 
 // ── PUT /follows/:athleteId/accept ───────────────────────────────────────
-// Accept an incoming pending follow request from targetId.
 
 router.put("/follows/:athleteId/accept", async (req, res) => {
   const targetId = parseInt(req.params.athleteId, 10);
-  if (isNaN(targetId)) return res.status(400).json({ error: "Invalid athleteId" });
+  req.log.info({ userId: req.userId, targetId }, "follows/accept: start");
 
-  const me = await getMyAthlete(req.userId);
-  if (!me) return res.status(400).json({ error: "No athlete profile found" });
+  if (isNaN(targetId)) {
+    req.log.warn({ raw: req.params.athleteId }, "follows/accept: invalid athleteId");
+    return res.status(400).json({ error: "Invalid athleteId" });
+  }
 
+  const me = await getOrCreateAthlete(req.userId);
+  req.log.info({ me: me ? { id: me.id, name: me.name } : null }, "follows/accept: resolved me");
+
+  if (!me) {
+    req.log.error({ userId: req.userId }, "follows/accept: no local athlete row");
+    return res.status(400).json({ error: "No athlete profile found" });
+  }
+
+  // Find the pending follow request FROM targetId TO me
   const rows = await db
     .select()
     .from(followsTable)
@@ -210,57 +282,74 @@ router.put("/follows/:athleteId/accept", async (req, res) => {
     )
     .limit(1);
 
-  if (rows.length === 0) return res.status(404).json({ error: "Follow request not found" });
+  req.log.info({ rows, query: { requesterId: targetId, addresseeId: me.id, status: "pending" } }, "follows/accept: pending row lookup");
 
-  await db.update(followsTable).set({ status: "accepted" }).where(eq(followsTable.id, rows[0].id));
+  if (rows.length === 0) {
+    req.log.warn({ targetId, meId: me.id }, "follows/accept: no pending follow request found — it may already be accepted or never existed");
+    return res.status(404).json({ error: "Follow request not found" });
+  }
 
-  // Notify the requester that their follow was accepted
+  const updated = await db
+    .update(followsTable)
+    .set({ status: "accepted" })
+    .where(eq(followsTable.id, rows[0].id))
+    .returning();
+
+  req.log.info({ updated }, "follows/accept: row updated to accepted");
+
+  // Notify the requester
   try {
-    await db.insert(notificationsTable).values({
+    const notif = await db.insert(notificationsTable).values({
       userId: targetId,
       actorId: me.id,
       type: "follow_accepted",
-    });
-  } catch {
-    req.log.warn({ userId: targetId, actorId: me.id }, "follows: failed to create follow_accepted notification");
+    }).returning();
+    req.log.info({ notif }, "follows/accept: follow_accepted notification created");
+  } catch (err) {
+    req.log.warn({ userId: targetId, actorId: me.id, err }, "follows/accept: failed to create notification");
   }
 
-  req.log.info({ acceptorId: me.id, requesterId: targetId }, "follows: follow request accepted");
+  req.log.info({ acceptorId: me.id, requesterId: targetId }, "follows/accept: SUCCESS");
   return res.json({ status: "friends" });
 });
 
 // ── DELETE /follows/:athleteId ───────────────────────────────────────────
-// Unfollow / cancel my pending request / decline their pending request.
-// Does NOT remove the other person's independent follow of me if it's accepted.
 
 router.delete("/follows/:athleteId", async (req, res) => {
   const targetId = parseInt(req.params.athleteId, 10);
+  req.log.info({ userId: req.userId, targetId }, "follows/delete: start");
+
   if (isNaN(targetId)) return res.status(400).json({ error: "Invalid athleteId" });
 
-  const me = await getMyAthlete(req.userId);
-  if (!me) return res.status(400).json({ error: "No athlete profile found" });
+  const me = await getOrCreateAthlete(req.userId);
+  req.log.info({ me: me ? { id: me.id } : null }, "follows/delete: resolved me");
 
-  await db.delete(followsTable).where(
+  if (!me) {
+    req.log.error({ userId: req.userId }, "follows/delete: no local athlete row");
+    return res.status(400).json({ error: "No athlete profile found" });
+  }
+
+  const deleted = await db.delete(followsTable).where(
     or(
-      // My outgoing follow (unfollow or cancel pending request)
       and(eq(followsTable.requesterId, me.id), eq(followsTable.addresseeId, targetId)),
-      // Their pending request to me (decline) — only if still pending
       and(
         eq(followsTable.requesterId, targetId),
         eq(followsTable.addresseeId, me.id),
         eq(followsTable.status, "pending"),
       ),
     ),
-  );
+  ).returning();
 
+  req.log.info({ deleted, meId: me.id, targetId }, "follows/delete: rows removed");
   return res.json({ status: "none" });
 });
 
 // ── GET /follows/following ───────────────────────────────────────────────
-// Athletes I follow (outgoing direction) — both pending and accepted.
 
 router.get("/follows/following", async (req, res) => {
-  const me = await getMyAthlete(req.userId);
+  const me = await getOrCreateAthlete(req.userId);
+  req.log.info({ userId: req.userId, me: me ? { id: me.id, name: me.name } : null }, "follows/following: resolved me");
+
   if (!me) return res.json([]);
 
   const rows = await db
@@ -269,18 +358,23 @@ router.get("/follows/following", async (req, res) => {
     .where(eq(followsTable.requesterId, me.id))
     .orderBy(desc(followsTable.createdAt));
 
+  req.log.info({ count: rows.length, rows }, "follows/following: rows found");
+
   const addresseeIds = rows.map((f) => f.addresseeId);
   const statusMap = new Map<number, string>(
     rows.map((f) => [f.addresseeId, f.status === "accepted" ? "friends" : "pending_sent"]),
   );
-  return res.json(await buildEntryList(addresseeIds, statusMap));
+  const result = await buildEntryList(addresseeIds, statusMap);
+  req.log.info({ result }, "follows/following: returning");
+  return res.json(result);
 });
 
 // ── GET /follows/followers ───────────────────────────────────────────────
-// Athletes who follow me (accepted only — they've been accepted or I accepted them).
 
 router.get("/follows/followers", async (req, res) => {
-  const me = await getMyAthlete(req.userId);
+  const me = await getOrCreateAthlete(req.userId);
+  req.log.info({ userId: req.userId, me: me ? { id: me.id, name: me.name } : null }, "follows/followers: resolved me");
+
   if (!me) return res.json([]);
 
   const rows = await db
@@ -289,17 +383,25 @@ router.get("/follows/followers", async (req, res) => {
     .where(and(eq(followsTable.addresseeId, me.id), eq(followsTable.status, "accepted")))
     .orderBy(desc(followsTable.createdAt));
 
+  req.log.info({ count: rows.length, rows }, "follows/followers: rows found");
+
   const requesterIds = rows.map((f) => f.requesterId);
   const statusMap = new Map<number, string>(requesterIds.map((id) => [id, "friends"]));
-  return res.json(await buildEntryList(requesterIds, statusMap));
+  const result = await buildEntryList(requesterIds, statusMap);
+  req.log.info({ result }, "follows/followers: returning");
+  return res.json(result);
 });
 
 // ── GET /follows/incoming ────────────────────────────────────────────────
-// Pending follow requests addressed to me.
 
 router.get("/follows/incoming", async (req, res) => {
-  const me = await getMyAthlete(req.userId);
-  if (!me) return res.json([]);
+  const me = await getOrCreateAthlete(req.userId);
+  req.log.info({ userId: req.userId, me: me ? { id: me.id, name: me.name } : null }, "follows/incoming: resolved me");
+
+  if (!me) {
+    req.log.warn({ userId: req.userId }, "follows/incoming: no athlete row — user needs to visit GET /athlete");
+    return res.json([]);
+  }
 
   const rows = await db
     .select()
@@ -307,16 +409,19 @@ router.get("/follows/incoming", async (req, res) => {
     .where(and(eq(followsTable.addresseeId, me.id), eq(followsTable.status, "pending")))
     .orderBy(desc(followsTable.createdAt));
 
+  req.log.info({ meId: me.id, count: rows.length, rows }, "follows/incoming: pending rows found");
+
   const requesterIds = rows.map((f) => f.requesterId);
   const statusMap = new Map<number, string>(requesterIds.map((id) => [id, "pending_received"]));
-  return res.json(await buildEntryList(requesterIds, statusMap));
+  const result = await buildEntryList(requesterIds, statusMap);
+  req.log.info({ result }, "follows/incoming: returning");
+  return res.json(result);
 });
 
 // ── GET /follows/friends ─────────────────────────────────────────────────
-// Athletes I follow (accepted). Used internally for the compare gate.
 
 router.get("/follows/friends", async (req, res) => {
-  const me = await getMyAthlete(req.userId);
+  const me = await getOrCreateAthlete(req.userId);
   if (!me) return res.json([]);
 
   const rows = await db
@@ -330,16 +435,14 @@ router.get("/follows/friends", async (req, res) => {
 });
 
 // ── GET /follows/compare/:athleteId ─────────────────────────────────────
-// Side-by-side performance comparison. Gate: I must follow them (accepted).
 
 router.get("/follows/compare/:athleteId", async (req, res) => {
   const targetId = parseInt(req.params.athleteId, 10);
   if (isNaN(targetId)) return res.status(400).json({ error: "Invalid athleteId" });
 
-  const me = await getMyAthlete(req.userId);
+  const me = await getOrCreateAthlete(req.userId);
   if (!me) return res.status(400).json({ error: "No athlete profile found" });
 
-  // Gate: I must follow them (accepted)
   const myFollow = await db
     .select()
     .from(followsTable)

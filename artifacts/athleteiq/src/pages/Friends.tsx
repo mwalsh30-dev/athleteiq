@@ -1,6 +1,7 @@
 import { useState, useDeferredValue, useEffect, useRef } from "react";
 import { Link } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "@/hooks/use-toast";
 import {
   useGetFollowIncoming,
   useGetFollowFollowing,
@@ -386,14 +387,20 @@ export default function Friends() {
     void queryClient.invalidateQueries({ queryKey: getGetNotificationsQueryKey() });
   };
 
+  const onMutationError = (action: string) => (err: unknown) => {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error(`[Friends] ${action} failed:`, err);
+    toast({ title: `${action} failed`, description: msg, variant: "destructive" });
+  };
+
   const { mutate: send, isPending: sending } = useSendFollowRequest({
-    mutation: { onSuccess: invalidateAll },
+    mutation: { onSuccess: invalidateAll, onError: onMutationError("Follow") },
   });
   const { mutate: accept, isPending: accepting } = useAcceptFollowRequest({
-    mutation: { onSuccess: invalidateAll },
+    mutation: { onSuccess: invalidateAll, onError: onMutationError("Accept request") },
   });
   const { mutate: remove, isPending: removing } = useRemoveFollow({
-    mutation: { onSuccess: invalidateAll },
+    mutation: { onSuccess: invalidateAll, onError: onMutationError("Unfollow") },
   });
   const { mutate: markRead } = useMarkAllNotificationsRead();
 
