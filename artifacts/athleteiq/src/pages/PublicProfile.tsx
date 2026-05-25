@@ -467,7 +467,7 @@ export default function PublicProfile() {
             </div>
           </div>
 
-          {/* Stats + friends count */}
+          {/* Stats row: Sessions | Followers | Following */}
           {!isLoading && profile && (
             <div className="mt-4 pt-4 border-t border-border/30 grid grid-cols-3 gap-2">
               <div className="rounded-xl bg-surface/60 border border-border/50 p-3">
@@ -481,28 +481,24 @@ export default function PublicProfile() {
 
               <div className="rounded-xl bg-surface/60 border border-border/50 p-3">
                 <div className="flex items-center gap-1.5 mb-1">
-                  <Calendar size={11} className="text-muted-foreground" />
-                  <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">Latest</p>
+                  <Users size={11} className="text-muted-foreground" />
+                  <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">Followers</p>
                 </div>
-                <p className="font-display font-bold text-sm text-foreground leading-none">
-                  {profile.latestSessionDate
-                    ? new Date(profile.latestSessionDate + "T00:00:00").toLocaleDateString("en-US", {
-                        month: "short", day: "numeric", year: "2-digit",
-                      })
-                    : "—"}
+                <p className="font-display font-bold text-xl text-foreground leading-none">
+                  {profile.followerCount ?? 0}
                 </p>
-                <p className="text-[9px] text-muted-foreground mt-0.5">Session</p>
+                <p className="text-[9px] text-muted-foreground mt-0.5">Athletes</p>
               </div>
 
               <div className="rounded-xl bg-surface/60 border border-border/50 p-3">
                 <div className="flex items-center gap-1.5 mb-1">
-                  <Users size={11} className="text-muted-foreground" />
-                  <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">Friends</p>
+                  <UserCheck size={11} className="text-muted-foreground" />
+                  <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">Following</p>
                 </div>
                 <p className="font-display font-bold text-xl text-foreground leading-none">
-                  {profile.friendCount ?? 0}
+                  {profile.followingCount ?? 0}
                 </p>
-                <p className="text-[9px] text-muted-foreground mt-0.5">Connected</p>
+                <p className="text-[9px] text-muted-foreground mt-0.5">Athletes</p>
               </div>
             </div>
           )}
@@ -517,7 +513,7 @@ export default function PublicProfile() {
                   className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors disabled:opacity-60"
                 >
                   <UserPlus size={15} />
-                  {sending ? "Sending…" : "Add Friend"}
+                  {sending ? "Following…" : "Follow"}
                 </button>
               )}
               {status === "pending_sent" && (
@@ -557,8 +553,8 @@ export default function PublicProfile() {
               {status === "friends" && (
                 <div className="flex items-center gap-2">
                   <div className="flex items-center gap-1.5 text-sm font-semibold text-primary flex-shrink-0">
-                    <Users size={14} className="text-primary" />
-                    Friends
+                    <UserCheck size={14} className="text-primary" />
+                    Following
                   </div>
                   <button
                     onClick={() => setShowCompare((v) => !v)}

@@ -815,7 +815,9 @@ components:
           type: ["string", "null"]
         athleteId:
           type: integer
-        friendCount:
+        followerCount:
+          type: integer
+        followingCount:
           type: integer
         personalBests:
           type: object

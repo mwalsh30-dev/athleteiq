@@ -83,19 +83,17 @@ router.get("/athletes/:username", async (req, res, next) => {
   // Latest session date
   const latestSession = sessions[0];
 
-  // Friend count — accepted connections on either side
-  const friendRows = await db
-    .select({ id: followsTable.id })
-    .from(followsTable)
-    .where(
-      and(
-        or(
-          eq(followsTable.requesterId, athlete.id),
-          eq(followsTable.addresseeId, athlete.id),
-        ),
-        eq(followsTable.status, "accepted"),
-      ),
-    );
+  // Follower / following counts
+  const [followerRows, followingRows] = await Promise.all([
+    db
+      .select({ id: followsTable.id })
+      .from(followsTable)
+      .where(and(eq(followsTable.addresseeId, athlete.id), eq(followsTable.status, "accepted"))),
+    db
+      .select({ id: followsTable.id })
+      .from(followsTable)
+      .where(and(eq(followsTable.requesterId, athlete.id), eq(followsTable.status, "accepted"))),
+  ]);
 
   return res.json({
     athleteId: athlete.id,
@@ -114,7 +112,8 @@ router.get("/athletes/:username", async (req, res, next) => {
     sessionCount: sessions.length,
     latestSessionDate: latestSession?.sessionDate ?? null,
     personalBests: bests,
-    friendCount: friendRows.length,
+    followerCount: followerRows.length,
+    followingCount: followingRows.length,
   });
 });
 

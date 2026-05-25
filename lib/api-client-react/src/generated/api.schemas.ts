@@ -252,7 +252,8 @@ export interface PublicProfile {
   /** @nullable */
   latestSessionDate?: string | null;
   athleteId?: number;
-  friendCount?: number;
+  followerCount?: number;
+  followingCount?: number;
   personalBests?: PublicProfilePersonalBests;
 }
 

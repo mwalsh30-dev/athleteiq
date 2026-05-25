@@ -318,7 +318,8 @@ export const GetPublicProfileResponse = zod.object({
   "sessionCount": zod.number(),
   "latestSessionDate": zod.string().nullish(),
   "athleteId": zod.number().optional(),
-  "friendCount": zod.number().optional(),
+  "followerCount": zod.number().optional(),
+  "followingCount": zod.number().optional(),
   "personalBests": zod.record(zod.string(), zod.number()).optional()
 })
 
