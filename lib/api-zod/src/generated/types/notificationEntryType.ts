@@ -12,4 +12,5 @@ export type NotificationEntryType = typeof NotificationEntryType[keyof typeof No
 export const NotificationEntryType = {
   follow_request: 'follow_request',
   follow_accepted: 'follow_accepted',
+  new_follower: 'new_follower',
 } as const;

@@ -909,7 +909,7 @@ components:
           type: integer
         type:
           type: string
-          enum: [follow_request, follow_accepted]
+          enum: [follow_request, follow_accepted, new_follower]
         actorAthleteId:
           type: integer
         actorName:

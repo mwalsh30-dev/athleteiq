@@ -484,7 +484,7 @@ export const GetNotificationsUnreadCountResponse = zod.object({
  */
 export const GetNotificationsResponseItem = zod.object({
   "id": zod.number(),
-  "type": zod.enum(['follow_request', 'follow_accepted']),
+  "type": zod.enum(['follow_request', 'follow_accepted', 'new_follower']),
   "actorAthleteId": zod.number(),
   "actorName": zod.string(),
   "actorUsername": zod.string().nullish(),

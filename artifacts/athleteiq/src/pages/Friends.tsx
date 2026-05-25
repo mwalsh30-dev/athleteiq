@@ -257,7 +257,7 @@ function SearchCard({
         {followStatus === "pending_sent" && (
           <div className="flex items-center gap-1.5">
             <span className="flex items-center gap-1 text-[10px] font-mono text-muted-foreground/70">
-              <Clock size={11} /> Sent
+              <Clock size={11} /> Requested
             </span>
             <button
               onClick={() => onRemove(athleteId)}

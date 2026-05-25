@@ -201,14 +201,21 @@ router.post("/follows/:athleteId", async (req, res) => {
     return res.status(400).json({ error: "Cannot follow yourself" });
   }
 
-  // Verify target athlete exists
-  const target = await db.select({ id: athletesTable.id, name: athletesTable.name }).from(athletesTable).where(eq(athletesTable.id, targetId)).limit(1);
+  // Verify target athlete exists and fetch their visibility setting
+  const target = await db
+    .select({ id: athletesTable.id, name: athletesTable.name, profileVisibility: athletesTable.profileVisibility })
+    .from(athletesTable)
+    .where(eq(athletesTable.id, targetId))
+    .limit(1);
   req.log.info({ target }, "follows/post: target athlete lookup");
 
   if (target.length === 0) {
     req.log.error({ targetId }, "follows/post: target athlete does not exist in local DB");
     return res.status(404).json({ error: "Target athlete not found" });
   }
+
+  const isPublicProfile = (target[0].profileVisibility ?? "public") === "public";
+  req.log.info({ targetId, isPublicProfile, profileVisibility: target[0].profileVisibility }, "follows/post: target visibility");
 
   // Check if MY outgoing follow already exists
   const existing = await db
@@ -225,29 +232,51 @@ router.post("/follows/:athleteId", async (req, res) => {
     return res.json({ status: f.status === "accepted" ? "friends" : "pending_sent" });
   }
 
-  // Insert new directional follow request
-  const inserted = await db.insert(followsTable).values({
-    requesterId: me.id,
-    addresseeId: targetId,
-    status: "pending",
-  }).returning();
-
-  req.log.info({ inserted }, "follows/post: follow row inserted");
-
-  // Notify the target athlete
-  try {
-    const notif = await db.insert(notificationsTable).values({
-      userId: targetId,
-      actorId: me.id,
-      type: "follow_request",
+  if (isPublicProfile) {
+    // ── Public account: instant follow — no approval needed ────────────────
+    const inserted = await db.insert(followsTable).values({
+      requesterId: me.id,
+      addresseeId: targetId,
+      status: "accepted",
     }).returning();
-    req.log.info({ notif }, "follows/post: follow_request notification created");
-  } catch (err) {
-    req.log.warn({ targetId, actorId: me.id, err }, "follows/post: failed to create follow_request notification");
-  }
+    req.log.info({ inserted }, "follows/post: public — follow row inserted as accepted");
 
-  req.log.info({ requesterId: me.id, addresseeId: targetId, insertedId: inserted[0]?.id }, "follows/post: SUCCESS — follow request sent");
-  return res.status(201).json({ status: "pending_sent" });
+    try {
+      const notif = await db.insert(notificationsTable).values({
+        userId: targetId,
+        actorId: me.id,
+        type: "new_follower",
+      }).returning();
+      req.log.info({ notif }, "follows/post: new_follower notification created");
+    } catch (err) {
+      req.log.warn({ targetId, actorId: me.id, err }, "follows/post: failed to create new_follower notification");
+    }
+
+    req.log.info({ requesterId: me.id, addresseeId: targetId }, "follows/post: SUCCESS — public instant follow");
+    return res.status(201).json({ status: "friends" });
+  } else {
+    // ── Private account: pending request — must be approved ────────────────
+    const inserted = await db.insert(followsTable).values({
+      requesterId: me.id,
+      addresseeId: targetId,
+      status: "pending",
+    }).returning();
+    req.log.info({ inserted }, "follows/post: private — follow row inserted as pending");
+
+    try {
+      const notif = await db.insert(notificationsTable).values({
+        userId: targetId,
+        actorId: me.id,
+        type: "follow_request",
+      }).returning();
+      req.log.info({ notif }, "follows/post: follow_request notification created");
+    } catch (err) {
+      req.log.warn({ targetId, actorId: me.id, err }, "follows/post: failed to create follow_request notification");
+    }
+
+    req.log.info({ requesterId: me.id, addresseeId: targetId, insertedId: inserted[0]?.id }, "follows/post: SUCCESS — private follow request sent");
+    return res.status(201).json({ status: "pending_sent" });
+  }
 });
 
 // ── PUT /follows/:athleteId/accept ───────────────────────────────────────
