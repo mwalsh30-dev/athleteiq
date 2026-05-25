@@ -1,0 +1,118 @@
+Add a date range analytics system to the Report tab so athletes can track improvement over specific periods of time.
+
+CURRENT ISSUE:
+The report currently only shows:
+- latest vs previous
+- personal bests
+- current performance
+
+This does not fully showcase athlete progression over time.
+
+NEW FEATURE:
+Add date-range filtering and progression analytics.
+
+====================================
+1. DATE RANGE FILTERS
+====================================
+
+Add selectable filters near the top of the Report tab:
+
+- Last 30 Days
+- Last 90 Days
+- Last 6 Months
+- Last Year
+- All Time
+- Custom Range
+
+Optional advanced feature:
+- Compare two date ranges
+
+Examples:
+- Jan–May vs May–Aug
+- Offseason vs In-season
+
+====================================
+2. PERFORMANCE CHANGE ANALYTICS
+====================================
+
+For the selected date range, calculate and display:
+
+- Starting value
+- Current value
+- Net improvement
+- Percentage improvement
+- AthleteIQ score change
+
+Examples:
+40-Yard Dash
+4.78 → 4.59
++0.19 sec faster
+
+Vertical Jump
+28.5 → 32.0
++3.5 inches
+
+AthleteIQ
+71 → 82
++11 overall
+
+====================================
+3. CATEGORY PROGRESSION
+====================================
+
+Show improvement by category:
+
+- Speed
+- Explosion
+- Agility
+- Strength
+
+Add:
+- progress bars
+- trend arrows
+- green/red indicators
+
+====================================
+4. PERFORMANCE TREND CHARTS
+====================================
+
+Allow charts to dynamically update based on selected date range.
+
+Examples:
+- 30-day chart
+- offseason chart
+- all-time chart
+
+Smooth animations between filters.
+
+====================================
+5. INSIGHTS SECTION
+====================================
+
+Generate smart summaries like:
+
+- "Largest improvement: 40-yard dash"
+- "Most consistent category: Strength"
+- "Speed improved 4% over 90 days"
+- "AthleteIQ increased 11 points since January"
+
+====================================
+6. MOBILE UX
+====================================
+
+Ensure:
+- filters are scrollable chips/buttons
+- charts resize correctly
+- no overlap on smaller screens
+
+====================================
+7. VISUAL STYLE
+====================================
+
+Keep AthleteIQ premium dark neon design language.
+
+Goal:
+The Report tab should feel like:
+- WHOOP for athletes
+- combine analytics dashboard
+- recruiting progression profile
