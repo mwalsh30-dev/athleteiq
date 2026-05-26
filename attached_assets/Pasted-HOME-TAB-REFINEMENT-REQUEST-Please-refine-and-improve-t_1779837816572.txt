@@ -1,0 +1,293 @@
+HOME TAB REFINEMENT REQUEST
+
+Please refine and improve the AthleteIQ Home Tab. The goal is to make the app feel more polished, professional, recruiting-focused, and easier for athletes and parents to understand.
+
+====================================
+1. ATHLETEIQ SCORE SECTION
+====================================
+
+Current issue:
+
+The text under the AthleteIQ score wraps awkwardly and looks unprofessional.
+
+Current text:
+
+"Division I prospect with strong all-around combine performance."
+
+Requirements:
+
+1. Redesign this section.
+2. Keep the AthleteIQ score and D1 Prospect badge.
+3. Replace the current paragraph with a cleaner summary.
+
+Example:
+
+Top Traits
+• Elite Strength
+• Above Average Speed
+• Strong Agility
+
+Development Area
+• Explosiveness
+
+4. Ensure text never wraps into awkward line breaks.
+5. Improve spacing, typography, and mobile responsiveness.
+6. Make this section feel like a recruiting report rather than a generic fitness app.
+
+====================================
+2. PERFORMANCE TREND SECTION
+====================================
+
+Current issue:
+
+The dotted benchmark line and text such as:
+
+"p50 1.68 sec"
+
+is confusing and not athlete-friendly.
+
+Requirements:
+
+1. Remove all statistical jargon.
+2. Remove terms like:
+   - p50
+   - percentile notation
+   - abbreviations athletes won't understand
+
+3. Replace benchmark display with:
+
+Your Time
+1.69 sec
+
+High School Football Average
+1.68 sec
+
+Difference
+0.01 sec slower than average
+
+or
+
+0.05 sec faster than average
+
+4. If benchmark lines remain on the graph:
+   - Label them clearly as:
+     "HS Average"
+
+5. Add a tooltip or info icon explaining the benchmark.
+
+6. If only one performance exists:
+   - Hide the trend graph completely.
+   - Display:
+
+"Log additional performances to unlock trend tracking."
+
+Showing a graph with a single point provides no value.
+
+====================================
+3. VERIFIED PERFORMANCE SYSTEM
+====================================
+
+Need a clean distinction between:
+
+- Verified performances
+- Self-reported performances
+
+Requirements:
+
+Every metric should support both.
+
+Example:
+
+40-Yard Dash
+
+Best Performance
+4.53 sec
+(Self Reported)
+
+Verified Performance
+4.59 sec ✓ Verified
+
+Rules:
+
+1. Self-reported performances may exceed verified performances.
+2. Verified performances never disappear.
+3. Verified performances should display a verification check mark.
+4. Users should immediately understand which performances have evidence.
+
+Add visual badges:
+
+✓ Verified
+Self Reported
+Coach Verified
+Camp Verified
+Freelap Verified
+
+====================================
+4. VERIFICATION WORKFLOW
+====================================
+
+Athletes currently upload evidence in Profile.
+
+Create a full verification workflow.
+
+Athlete Side:
+
+Upload:
+- Freelap screenshots
+- Laser timing screenshots
+- Camp results
+- Combine results
+- Vertical jump evidence
+- Broad jump evidence
+
+Status options:
+
+Pending Review
+Approved
+Rejected
+
+Admin Side:
+
+Create a Verification Queue.
+
+Display:
+
+Athlete Name
+Metric
+Submitted Result
+Evidence
+Submission Date
+
+Actions:
+
+Approve
+Reject
+Request Additional Evidence
+
+When approved:
+
+1. Metric becomes verified.
+2. Verification badge appears everywhere.
+3. Verification date is stored.
+4. Reviewer is stored.
+
+====================================
+5. PERSONAL BESTS SECTION
+====================================
+
+Enhance the Personal Best cards.
+
+Current layout is functional but lacks context.
+
+Requirements:
+
+For each metric display:
+
+Result
+Verification Status
+Date Achieved
+
+Example:
+
+40-Yard Dash
+
+4.59 sec ✓ Verified
+
+May 2026
+
+10-Yd Split
+
+1.69 sec ✓ Verified
+
+Apr 2026
+
+10-Yd Fly
+
+0.99 sec
+
+Self Reported
+
+May 2026
+
+Add support for:
+
+Verified Only filter
+Self Reported filter
+All Results filter
+
+====================================
+6. ATHLETEIQ SCORE RING
+====================================
+
+When the AthleteIQ score ring is tapped:
+
+Open a modal showing:
+
+Speed Score
+Explosion Score
+Agility Score
+Strength Score
+
+And explain how the final AthleteIQ score is calculated.
+
+====================================
+7. SESSIONS CARD
+====================================
+
+Current:
+
+5 Logged
+
+Replace with:
+
+Sessions Logged
+5
+
+Last Session
+May 24, 2026
+
+This provides more value and context.
+
+====================================
+8. STATUS CARD
+====================================
+
+Current:
+
+Elite
+
+Replace with:
+
+Elite Verified
+
+or
+
+Elite Prospect
+
+Include a short explanation such as:
+
+"Top percentile athlete based on verified performance data."
+
+====================================
+9. GENERAL UI POLISH
+====================================
+
+Review the entire Home tab and improve:
+
+- Spacing
+- Typography
+- Mobile responsiveness
+- Alignment
+- Text wrapping
+- Empty space utilization
+- Visual hierarchy
+
+Goal:
+
+The Home tab should feel comparable to premium recruiting platforms and performance analytics products, not just a workout tracking application.
+
+Please implement all changes and provide a summary of:
+1. What was changed
+2. Any database changes required
+3. Any new tables, fields, or migrations created
+4. Any areas that still need manual review

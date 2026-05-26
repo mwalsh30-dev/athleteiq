@@ -322,7 +322,7 @@ function ChartTooltip({
               {above ? "↑" : "↓"}
             </span>
             <span className="text-[8px] font-mono text-muted-foreground/50">
-              {above ? "above" : "below"} avg · p50 = {p50} {meta?.unit}
+              {above ? "above" : "below"} HS avg · avg = {p50} {meta?.unit}
             </span>
           </div>
         );
@@ -515,7 +515,7 @@ export default function TrendChart({
             strokeWidth={1.5}
             strokeOpacity={0.7}
             label={{
-              value: `p50 · ${percentileVal}${primaryMeta?.unit ?? ""}`,
+              value: `HS Avg · ${percentileVal}${primaryMeta?.unit ?? ""}`,
               position: "insideTopRight",
               fontSize: 7,
               fill: C.pct,

@@ -6,8 +6,22 @@ import VerifiedBadge, { VerificationTier } from "@/components/VerifiedBadge";
 import TrendChart from "@/components/TrendChart";
 import { UserCircle, TrendingUp, TrendingDown, Minus } from "lucide-react";
 import { cn } from "@/lib/utils";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
-// ── Tier configuration ─────────────────────────────────────────────────
+// ── Helpers ────────────────────────────────────────────────────────────────
+
+function formatShortDate(iso: string): string {
+  const parts = iso.slice(0, 10).split("-").map(Number);
+  const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  return `${months[(parts[1] ?? 1) - 1]} ${parts[2]}, ${parts[0]}`;
+}
+
+// ── Tier configuration ──────────────────────────────────────────────────────
 
 const TIER_CONFIG: Record<string, {
   color: string;
@@ -27,14 +41,14 @@ const TIER_CONFIG: Record<string, {
     color: "text-primary",
     bg: "bg-primary/10",
     border: "border-primary/25",
-    desc: "Division I prospect with strong all-around combine performance.",
+    desc: "Division I prospect. Strong all-around combine profile at the scholarship level.",
     min: 80,
   },
   Varsity: {
     color: "text-sky-400",
     bg: "bg-sky-500/10",
     border: "border-sky-500/25",
-    desc: "Quality varsity performer. Recruitable at the D2/D3 level.",
+    desc: "Quality varsity performer. Recruitable at the D2 and D3 level.",
     min: 70,
   },
   Developmental: {
@@ -48,7 +62,7 @@ const TIER_CONFIG: Record<string, {
     color: "text-violet-400",
     bg: "bg-violet-500/10",
     border: "border-violet-500/25",
-    desc: "Building the athletic foundation. Early consistent training unlocks rapid gains.",
+    desc: "Building the athletic foundation. Early consistent training drives rapid gains.",
     min: 50,
   },
   Developing: {
@@ -60,7 +74,7 @@ const TIER_CONFIG: Record<string, {
   },
 };
 
-// ── Category configuration ─────────────────────────────────────────────
+// ── Category configuration ──────────────────────────────────────────────────
 
 const CATEGORY_CONFIG = [
   {
@@ -71,6 +85,7 @@ const CATEGORY_CONFIG = [
     text: "text-primary",
     glow: "shadow-primary/30",
     track: "bg-primary/12",
+    color: "hsl(75 100% 50%)",
   },
   {
     key: "explosion" as const,
@@ -80,6 +95,7 @@ const CATEGORY_CONFIG = [
     text: "text-violet-400",
     glow: "shadow-violet-500/30",
     track: "bg-violet-500/12",
+    color: "hsl(265 90% 65%)",
   },
   {
     key: "agility"   as const,
@@ -89,6 +105,7 @@ const CATEGORY_CONFIG = [
     text: "text-sky-400",
     glow: "shadow-sky-500/30",
     track: "bg-sky-500/12",
+    color: "hsl(200 90% 60%)",
   },
   {
     key: "strength"  as const,
@@ -98,12 +115,13 @@ const CATEGORY_CONFIG = [
     text: "text-orange-400",
     glow: "shadow-orange-500/30",
     track: "bg-orange-500/12",
+    color: "hsl(25 100% 55%)",
   },
 ] as const;
 
 type CategoryKey = "speed" | "explosion" | "agility" | "strength";
 
-// ── Tier ladder (ascending) used by the legend pills ──────────────────
+// ── Tier ladder (ascending) ─────────────────────────────────────────────────
 const TIER_LADDER = [
   { label: "Beginner"      },
   { label: "Developmental" },
@@ -112,7 +130,102 @@ const TIER_LADDER = [
   { label: "Elite"         },
 ] as const;
 
-// ── Score breakdown card ───────────────────────────────────────────────
+// ── Score detail modal ──────────────────────────────────────────────────────
+
+function ScoreDetailModal({
+  open,
+  onClose,
+  score,
+  tier,
+  categoryScores,
+}: {
+  open: boolean;
+  onClose: () => void;
+  score: number | null | undefined;
+  tier: string | null | undefined;
+  categoryScores: Record<CategoryKey, number | null> | null | undefined;
+}) {
+  const tierCfg = tier ? (TIER_CONFIG[tier] ?? TIER_CONFIG.Developing) : null;
+
+  return (
+    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="max-w-sm mx-auto rounded-2xl bg-card border border-border p-0 overflow-hidden">
+        <DialogHeader className="px-5 pt-5 pb-4 border-b border-border/60">
+          <DialogTitle className="font-display font-bold text-xl text-foreground tracking-wide">
+            AthleteIQ Breakdown
+          </DialogTitle>
+          <div className="flex items-center gap-3 mt-1">
+            <span className="font-display font-bold text-4xl text-primary leading-none">
+              {score ?? "—"}
+            </span>
+            <span className="text-sm font-mono text-muted-foreground/50">/ 100</span>
+            {tierCfg && tier && (
+              <span
+                className={cn(
+                  "ml-auto text-[10px] font-mono font-bold px-2.5 py-1 rounded-full border uppercase tracking-wider",
+                  tierCfg.bg, tierCfg.border, tierCfg.color,
+                )}
+              >
+                {tier}
+              </span>
+            )}
+          </div>
+        </DialogHeader>
+
+        {/* Category scores */}
+        <div className="px-5 py-4 space-y-3.5">
+          {CATEGORY_CONFIG.map((cat) => {
+            const s = categoryScores?.[cat.key] ?? null;
+            const barPct = s != null ? Math.max(0, Math.min(100, ((s - 50) / 50) * 100)) : 0;
+            return (
+              <div key={cat.key}>
+                <div className="flex items-center justify-between mb-1.5">
+                  <div>
+                    <span className={cn("text-[10px] font-mono font-bold uppercase tracking-widest", cat.text)}>
+                      {cat.label}
+                    </span>
+                    <span className="text-[9px] font-mono text-muted-foreground/50 ml-2">
+                      {cat.sub}
+                    </span>
+                  </div>
+                  <span className={cn(
+                    "font-display font-bold text-xl leading-none",
+                    s != null ? "text-foreground" : "text-muted-foreground/30",
+                  )}>
+                    {s ?? "—"}
+                  </span>
+                </div>
+                <div className="relative h-2 rounded-full bg-border/40 overflow-hidden">
+                  {s != null && (
+                    <div
+                      className={cn("absolute top-0 left-0 h-full rounded-full transition-all duration-700 ease-out", cat.bar)}
+                      style={{ width: `${barPct}%` }}
+                    />
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* How it's calculated */}
+        <div className="px-5 pb-5 pt-2 border-t border-border/40">
+          <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground/50 mb-2">
+            How it's calculated
+          </p>
+          <p className="text-[11px] text-muted-foreground/70 leading-relaxed">
+            AthleteIQ is a composite score from 50–100. Each metric is normalized against
+            high-school football benchmarks and weighted by your position. Speed carries
+            the most weight for skill positions; Strength weighs more for linemen.
+            Scores update every time you log a session.
+          </p>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ── Score breakdown card ────────────────────────────────────────────────────
 
 function ScoreBreakdown({
   score,
@@ -127,12 +240,26 @@ function ScoreBreakdown({
 }) {
   const tierCfg = tier ? (TIER_CONFIG[tier] ?? TIER_CONFIG.Developing) : null;
 
-  // Progress within the current 10-point tier band (0–100%)
   const tierProgressPct = nextTier
     ? Math.max(5, Math.round(((10 - nextTier.pointsNeeded) / 10) * 100))
     : null;
 
   const nextTierCfg = nextTier ? (TIER_CONFIG[nextTier.label] ?? null) : null;
+
+  // Derive top traits and development areas from category scores
+  const scoredCats = CATEGORY_CONFIG
+    .filter((cat) => categoryScores?.[cat.key] != null)
+    .map((cat) => ({ cat, s: categoryScores![cat.key]! }))
+    .sort((a, b) => b.s - a.s);
+
+  const topTraits = scoredCats
+    .filter(({ s }) => s >= 75)
+    .map(({ cat, s }) => ({
+      cat,
+      label: s >= 90 ? "Elite" : s >= 82 ? "Above Avg" : "Strong",
+    }));
+
+  const devAreas = scoredCats.filter(({ s }) => s < 65);
 
   return (
     <div
@@ -145,6 +272,7 @@ function ScoreBreakdown({
           AthleteIQ · Score Breakdown
         </p>
         <div className="flex items-start justify-between gap-3 mt-1">
+          {/* Score + traits/dev areas */}
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="font-display font-bold text-4xl text-primary leading-none">
@@ -154,19 +282,63 @@ function ScoreBreakdown({
                 / 100
               </span>
             </div>
-            {tierCfg && (
-              <p className="text-xs text-muted-foreground mt-2 leading-relaxed max-w-[220px]">
-                {tierCfg.desc}
-              </p>
+
+            {/* Top Traits / Development Areas */}
+            {scoredCats.length > 0 && (
+              <div className="mt-2.5 space-y-2">
+                {topTraits.length > 0 && (
+                  <div>
+                    <p className="text-[8px] font-mono uppercase tracking-widest text-primary/60 mb-1">
+                      Top Traits
+                    </p>
+                    <ul className="space-y-0.5">
+                      {topTraits.map(({ cat, label }) => (
+                        <li key={cat.key} className="flex items-center gap-1.5">
+                          <span
+                            className="w-1 h-1 rounded-full flex-shrink-0"
+                            style={{ background: cat.color, boxShadow: `0 0 4px ${cat.color}` }}
+                          />
+                          <span className="text-[11px] font-mono text-foreground/80">
+                            {label} {cat.label}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {devAreas.length > 0 && (
+                  <div>
+                    <p className="text-[8px] font-mono uppercase tracking-widest text-amber-400/70 mb-1">
+                      Development Area
+                    </p>
+                    <ul className="space-y-0.5">
+                      {devAreas.map(({ cat }) => (
+                        <li key={cat.key} className="flex items-center gap-1.5">
+                          <span className="w-1 h-1 rounded-full bg-amber-400/50 flex-shrink-0" />
+                          <span className="text-[11px] font-mono text-muted-foreground">
+                            {cat.label}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {/* Fallback: show tier description if no data to derive traits from */}
+                {topTraits.length === 0 && devAreas.length === 0 && tierCfg && (
+                  <p className="text-xs text-muted-foreground leading-relaxed max-w-[220px]">
+                    {tierCfg.desc}
+                  </p>
+                )}
+              </div>
             )}
           </div>
+
+          {/* Tier badge */}
           {tierCfg && tier && (
             <span
               className={cn(
                 "flex-shrink-0 text-[10px] font-mono font-bold px-3 py-1.5 rounded-full border uppercase tracking-wider",
-                tierCfg.bg,
-                tierCfg.border,
-                tierCfg.color,
+                tierCfg.bg, tierCfg.border, tierCfg.color,
               )}
             >
               {tier}
@@ -179,8 +351,6 @@ function ScoreBreakdown({
       <div className="px-5 pt-4 pb-2 space-y-4">
         {CATEGORY_CONFIG.map((cat) => {
           const catScore = categoryScores?.[cat.key] ?? null;
-          // Map 50–100 → 0–100% so the bar fills proportionally within the
-          // achievable range rather than always appearing half-full.
           const barPct = catScore != null ? Math.max(0, Math.min(100, ((catScore - 50) / 50) * 100)) : 0;
 
           return (
@@ -203,8 +373,6 @@ function ScoreBreakdown({
                   {catScore ?? "—"}
                 </span>
               </div>
-
-              {/* Track + bar */}
               <div className="relative h-2.5 rounded-full bg-border/40 overflow-hidden">
                 {catScore != null && (
                   <div
@@ -218,7 +386,7 @@ function ScoreBreakdown({
         })}
       </div>
 
-      {/* ── Tier legend pills ── */}
+      {/* Tier legend pills */}
       <div className="px-5 pt-4 pb-5 border-t border-border/40 mt-2">
         <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground/40 mb-3">
           Tier Progression
@@ -266,12 +434,7 @@ function ScoreBreakdown({
           <div className="h-1.5 rounded-full bg-border/40 overflow-hidden">
             <div
               className="h-full rounded-full transition-all duration-1000 ease-out bg-primary"
-              style={{
-                width: `${tierProgressPct}%`,
-                background: nextTierCfg?.color
-                  ? undefined
-                  : "hsl(75 100% 50%)",
-              }}
+              style={{ width: `${tierProgressPct}%` }}
             />
           </div>
           <p className="text-[9px] font-mono text-muted-foreground/40 mt-1.5 text-right">
@@ -283,19 +446,9 @@ function ScoreBreakdown({
   );
 }
 
-// ── Avatar image with error fallback ──────────────────────────────────
-//
-// A dedicated component so error state is self-contained. Using `key` on the
-// component in JSX (key={url}) forces a remount — and therefore a reset of
-// `err` — whenever the URL changes (e.g. after a new photo is uploaded).
+// ── Avatar image with error fallback ───────────────────────────────────────
 
-function AvatarCell({
-  url,
-  name,
-}: {
-  url?: string | null;
-  name?: string | null;
-}) {
+function AvatarCell({ url, name }: { url?: string | null; name?: string | null }) {
   const [err, setErr] = useState(false);
   return url && !err ? (
     <img
@@ -313,14 +466,16 @@ function AvatarCell({
   );
 }
 
-// ── IQ Score Ring ─────────────────────────────────────────────────────
+// ── IQ Score Ring (tappable) ────────────────────────────────────────────────
 
 function ScoreRing({
   score,
   tier,
+  onClick,
 }: {
   score: number | null | undefined;
   tier?: string | null;
+  onClick?: () => void;
 }) {
   const s = score ?? 0;
   const radius = 44;
@@ -332,32 +487,25 @@ function ScoreRing({
   const tierColor = tier ? (TIER_CONFIG[tier]?.color ?? "text-muted-foreground") : null;
 
   return (
-    <div
-      className="relative flex items-center justify-center animate-scale-in delay-200"
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "relative flex items-center justify-center animate-scale-in delay-200 rounded-full transition-transform duration-150",
+        onClick && "active:scale-95 hover:opacity-90 cursor-pointer",
+      )}
       style={{ width: size, height: size }}
+      aria-label="View AthleteIQ score breakdown"
     >
       <div className="absolute inset-0 rounded-full bg-primary/5 blur-md" />
-      <svg
-        width={size}
-        height={size}
-        viewBox={`0 0 ${size} ${size}`}
-        className="-rotate-90"
-      >
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
         <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          fill="none"
-          stroke="hsl(var(--border))"
-          strokeWidth={stroke}
+          cx={size / 2} cy={size / 2} r={radius}
+          fill="none" stroke="hsl(var(--border))" strokeWidth={stroke}
         />
         <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          fill="none"
-          stroke="hsl(var(--primary))"
-          strokeWidth={stroke}
+          cx={size / 2} cy={size / 2} r={radius}
+          fill="none" stroke="hsl(var(--primary))" strokeWidth={stroke}
           strokeLinecap="round"
           strokeDasharray={`${progress} ${circumference}`}
           className="transition-all duration-1000 ease-out"
@@ -377,11 +525,17 @@ function ScoreRing({
           </span>
         )}
       </div>
-    </div>
+      {/* Tap hint */}
+      {onClick && (
+        <span className="absolute -bottom-5 left-1/2 -translate-x-1/2 text-[8px] font-mono text-muted-foreground/40 whitespace-nowrap">
+          tap for details
+        </span>
+      )}
+    </button>
   );
 }
 
-// ── Dashboard ─────────────────────────────────────────────────────────
+// ── Dashboard ───────────────────────────────────────────────────────────────
 
 export default function Dashboard() {
   const { data: dashboard, isLoading: dashLoading } = useGetDashboard();
@@ -390,15 +544,18 @@ export default function Dashboard() {
 
   const isLoading = dashLoading || athleteLoading;
 
+  const [scoreModalOpen, setScoreModalOpen] = useState(false);
+
+  // Verification tier → label/description for the Status stat pill
   const TIER_STAT: Record<string, { value: string; sub: string; highlight: boolean }> = {
-    self_reported:       { value: "Unverified",  sub: "Self-reported",    highlight: false },
-    photo_verified:      { value: "Photo ID",    sub: "ID confirmed",     highlight: false },
-    performance_pending: { value: "In Review",   sub: "Pending review",   highlight: false },
-    verified_athlete:    { value: "Verified",    sub: "Performance cert.", highlight: true  },
-    elite_verified:      { value: "Elite",       sub: "Multi-event cert.", highlight: true  },
+    self_reported:       { value: "Unverified",        sub: "No evidence on file",      highlight: false },
+    photo_verified:      { value: "ID Verified",        sub: "Identity confirmed",       highlight: false },
+    performance_pending: { value: "Under Review",       sub: "Evidence submitted",       highlight: false },
+    verified_athlete:    { value: "Athlete Verified",   sub: "Certified performance",    highlight: true  },
+    elite_verified:      { value: "Elite Verified",     sub: "Multi-event certified",    highlight: true  },
   };
 
-  // Which metrics actually have data
+  // Metrics that have at least one logged value
   const availableMetrics = METRICS.filter((m) =>
     (sessions ?? []).some((s) => {
       const v = (s.metrics as Record<string, number | null> | undefined)?.[m.key];
@@ -416,11 +573,9 @@ export default function Dashboard() {
     "forty";
 
   const primaryMeta = METRICS.find((m) => m.key === effectiveKey);
-  const overlayMeta = overlayMetric
-    ? METRICS.find((m) => m.key === overlayMetric)
-    : null;
+  const overlayMeta = overlayMetric ? METRICS.find((m) => m.key === overlayMetric) : null;
 
-  // Latest and previous values for the selected metric
+  // Sessions that have data for the selected metric
   const sessionsWithMetric = (sessions ?? []).filter(
     (s) => (s.metrics as Record<string, number | null> | undefined)?.[effectiveKey] != null,
   );
@@ -443,36 +598,48 @@ export default function Dashboard() {
           ? diff > 0
           : null;
 
-  // Percentile context copy
+  // Friendly benchmark comparison (replaces p50 jargon)
   const p50 = primaryMeta ? PERCENTILE_50[primaryMeta.key] : undefined;
-  let percentileCtx: string | null = null;
-  if (latestVal != null && p50 != null) {
+  const benchmarkComparison = (() => {
+    if (latestVal == null || p50 == null || primaryMeta == null) return null;
+    const absDiff = Math.abs(latestVal - p50).toFixed(primaryMeta.decimals);
     const better =
-      primaryMeta?.lowerIsBetter === true
+      primaryMeta.lowerIsBetter === true
         ? latestVal < p50
-        : primaryMeta?.lowerIsBetter === false
+        : primaryMeta.lowerIsBetter === false
           ? latestVal > p50
           : null;
-    if (better === true)
-      percentileCtx = `Above avg — HS football 50th percentile is ${p50} ${primaryMeta?.unit}`;
-    else if (better === false)
-      percentileCtx = `Below avg — HS football 50th percentile is ${p50} ${primaryMeta?.unit}`;
-    else
-      percentileCtx = `HS football 50th percentile: ${p50} ${primaryMeta?.unit}`;
-  }
+    const dirWord =
+      primaryMeta.lowerIsBetter === true
+        ? better ? "faster" : "slower"
+        : primaryMeta.lowerIsBetter === false
+          ? better ? "higher" : "lower"
+          : better ? "better" : "below";
+    return { p50, absDiff, better, dirWord, unit: primaryMeta.unit };
+  })();
 
-  // Personal bests for all metrics
+  // Last session across all sessions (for Sessions stat pill)
+  const lastAnySession = sessions && sessions.length > 0 ? sessions[sessions.length - 1] : null;
+
+  // Personal bests for all metrics (with date achieved)
   const bestMetrics = METRICS.map((m) => {
-    const vals = (sessions ?? [])
+    const withVals = (sessions ?? [])
       .map((s) => {
         const v = (s.metrics as Record<string, number | null> | undefined)?.[m.key];
-        return v != null ? Number(v) : null;
+        return v != null ? { val: Number(v), date: s.date as string } : null;
       })
-      .filter((v): v is number => v != null && !isNaN(v));
-    if (vals.length === 0) return null;
+      .filter((x): x is { val: number; date: string } => x !== null && !isNaN(x.val));
+
+    if (withVals.length === 0) return null;
+
     const best =
-      m.lowerIsBetter === true ? Math.min(...vals) : Math.max(...vals);
-    return { metric: m, best };
+      m.lowerIsBetter === true
+        ? Math.min(...withVals.map((x) => x.val))
+        : Math.max(...withVals.map((x) => x.val));
+
+    const bestEntry = withVals.find((x) => x.val === best);
+
+    return { metric: m, best, bestDate: bestEntry?.date ?? null };
   }).filter((x): x is NonNullable<typeof x> => x !== null);
 
   return (
@@ -485,23 +652,7 @@ export default function Dashboard() {
         <div className="absolute inset-0 bg-gradient-to-br from-card via-card to-primary/5 pointer-events-none" />
         <div className="absolute top-0 right-0 w-48 h-48 bg-primary/5 rounded-full blur-3xl pointer-events-none" />
 
-        {/*
-         * Permanent 2-column layout at every viewport width:
-         *
-         *   LEFT (flex-1 min-w-0):
-         *     Row A — avatar (56 px) | name
-         *     Row B — school  (full left-col width, line-clamp-2)
-         *     Row C — position • grad class • state
-         *     Row D — verified badge  (only for eligible tiers)
-         *
-         *   RIGHT (flex-shrink-0):
-         *     ScoreRing (110 × 110 px)
-         *
-         * Rows B–D are siblings of Row A, so they span the full left-col
-         * width and are never squeezed by the avatar.
-         */}
         <div className="relative p-5 flex items-start gap-4">
-
           {/* ── LEFT: identity info ── */}
           <div className="flex-1 min-w-0">
             {isLoading ? (
@@ -516,7 +667,7 @@ export default function Dashboard() {
               </div>
             ) : (
               <>
-                {/* Row A — avatar + name (flex row) */}
+                {/* Row A — avatar + name */}
                 <div className="flex items-start gap-3">
                   <div className="w-14 h-14 rounded-full overflow-hidden flex-shrink-0 ring-2 ring-border">
                     <AvatarCell
@@ -538,12 +689,12 @@ export default function Dashboard() {
                   </div>
                 </div>
 
-                {/* Row B — school: full left-col width, wraps up to 2 lines */}
+                {/* Row B — school */}
                 <p className="mt-2 text-sm text-muted-foreground/80 leading-snug line-clamp-2">
                   {athlete?.school ?? "No school set"}
                 </p>
 
-                {/* Row C — metadata: position • grad class • state */}
+                {/* Row C — position · grad class · state */}
                 {(athlete?.position || athlete?.gradClass || athlete?.state) && (
                   <p className="mt-1 text-[11px] text-muted-foreground/55 leading-snug font-mono">
                     {[
@@ -556,7 +707,7 @@ export default function Dashboard() {
                   </p>
                 )}
 
-                {/* Row D — verified badge: below metadata, supportive not dominant */}
+                {/* Row D — verified badge */}
                 {athlete?.verificationTier &&
                   athlete.verificationTier !== "self_reported" &&
                   athlete.verificationTier !== "photo_verified" && (
@@ -566,23 +717,38 @@ export default function Dashboard() {
                         size="sm"
                       />
                     </div>
-                )}
+                  )}
               </>
             )}
           </div>
 
-          {/* ── RIGHT: AthleteIQ score ring ── */}
-          <div className="flex-shrink-0 flex items-start justify-center">
+          {/* ── RIGHT: AthleteIQ score ring (tappable) ── */}
+          <div className="flex-shrink-0 flex items-start justify-center pt-6">
             {isLoading ? (
               <Skeleton className="w-[110px] h-[110px] rounded-full" />
             ) : (
-              <ScoreRing score={dashboard?.athleteIQ} tier={dashboard?.tier} />
+              <ScoreRing
+                score={dashboard?.athleteIQ}
+                tier={dashboard?.tier}
+                onClick={dashboard?.athleteIQ != null ? () => setScoreModalOpen(true) : undefined}
+              />
             )}
           </div>
         </div>
       </div>
 
-      {/* ── Score breakdown ── */}
+      {/* ── Score detail modal ── */}
+      <ScoreDetailModal
+        open={scoreModalOpen}
+        onClose={() => setScoreModalOpen(false)}
+        score={dashboard?.athleteIQ}
+        tier={dashboard?.tier}
+        categoryScores={
+          dashboard?.categoryScores as Record<CategoryKey, number | null> | null | undefined
+        }
+      />
+
+      {/* ── Score breakdown card ── */}
       {!isLoading && dashboard?.athleteIQ != null && (
         <ScoreBreakdown
           score={dashboard.athleteIQ}
@@ -620,45 +786,68 @@ export default function Dashboard() {
 
       {/* ── Stat pills ── */}
       <div className="grid grid-cols-2 gap-3 animate-fade-up delay-100">
-        {[
-          { label: "Sessions", value: String(dashboard?.sessionCount ?? 0), sub: "Logged", highlight: false },
-          {
-            label: "Status",
-            ...(TIER_STAT[athlete?.verificationTier ?? "self_reported"] ?? TIER_STAT.self_reported),
-          },
-        ].map(({ label, value, sub, highlight }) => (
-          <div
-            key={label}
-            className={cn(
-              "rounded-xl p-4 border transition-colors",
-              highlight
-                ? "bg-primary/8 border-primary/25 card-glow-primary"
-                : "bg-card border-border card-glow",
-            )}
-          >
-            {isLoading ? (
-              <div className="space-y-1.5">
-                <Skeleton className="h-2.5 w-16" />
-                <Skeleton className="h-7 w-12" />
-              </div>
-            ) : (
-              <>
-                <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">
-                  {label}
-                </p>
-                <p
-                  className={cn(
-                    "font-display font-bold text-2xl mt-1 leading-tight",
-                    highlight ? "text-primary" : "text-foreground",
-                  )}
-                >
-                  {value}
-                </p>
-                <p className="text-[11px] text-muted-foreground mt-0.5">{sub}</p>
-              </>
-            )}
-          </div>
-        ))}
+        {/* Sessions Logged */}
+        <div className="rounded-xl p-4 border bg-card border-border card-glow">
+          {isLoading ? (
+            <div className="space-y-1.5">
+              <Skeleton className="h-2.5 w-16" />
+              <Skeleton className="h-7 w-12" />
+              <Skeleton className="h-2.5 w-20" />
+            </div>
+          ) : (
+            <>
+              <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">
+                Sessions Logged
+              </p>
+              <p className="font-display font-bold text-2xl mt-1 leading-tight text-foreground">
+                {dashboard?.sessionCount ?? 0}
+              </p>
+              <p className="text-[11px] text-muted-foreground mt-0.5">
+                {lastAnySession
+                  ? `Last: ${formatShortDate(lastAnySession.date as string)}`
+                  : "No sessions yet"}
+              </p>
+            </>
+          )}
+        </div>
+
+        {/* Verification Status */}
+        {(() => {
+          const statCfg = TIER_STAT[athlete?.verificationTier ?? "self_reported"] ?? TIER_STAT.self_reported;
+          return (
+            <div
+              className={cn(
+                "rounded-xl p-4 border transition-colors",
+                statCfg.highlight
+                  ? "bg-primary/8 border-primary/25 card-glow-primary"
+                  : "bg-card border-border card-glow",
+              )}
+            >
+              {isLoading ? (
+                <div className="space-y-1.5">
+                  <Skeleton className="h-2.5 w-16" />
+                  <Skeleton className="h-7 w-12" />
+                  <Skeleton className="h-2.5 w-20" />
+                </div>
+              ) : (
+                <>
+                  <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">
+                    Status
+                  </p>
+                  <p
+                    className={cn(
+                      "font-display font-bold text-xl mt-1 leading-tight",
+                      statCfg.highlight ? "text-primary" : "text-foreground",
+                    )}
+                  >
+                    {statCfg.value}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground mt-0.5">{statCfg.sub}</p>
+                </>
+              )}
+            </div>
+          );
+        })()}
       </div>
 
       {/* ── Performance Trend chart ── */}
@@ -705,20 +894,12 @@ export default function Dashboard() {
                       </span>
                     </div>
                   )}
-                  {diff == null && (
-                    <p className="text-[9px] font-mono text-muted-foreground mt-0.5">
-                      1 session
-                    </p>
-                  )}
                 </div>
               )}
             </div>
 
-            {/* Metric pills — horizontal scroll */}
-            <div
-              className="flex gap-2 overflow-x-auto pb-3"
-              style={{ scrollbarWidth: "none" }}
-            >
+            {/* Metric pills */}
+            <div className="flex gap-2 overflow-x-auto pb-3 no-scrollbar">
               {availableMetrics.map((m) => (
                 <button
                   key={m.key}
@@ -738,8 +919,8 @@ export default function Dashboard() {
                 </button>
               ))}
 
-              {/* Overlay toggle */}
-              {availableMetrics.length > 1 && (
+              {/* Overlay toggle — only show if ≥2 sessions with metric */}
+              {availableMetrics.length > 1 && sessionsWithMetric.length >= 2 && (
                 <button
                   onClick={() => setShowOverlayPicker((v) => !v)}
                   className={cn(
@@ -756,10 +937,7 @@ export default function Dashboard() {
 
             {/* Overlay picker */}
             {showOverlayPicker && (
-              <div
-                className="flex gap-2 overflow-x-auto pb-3 -mt-1"
-                style={{ scrollbarWidth: "none" }}
-              >
+              <div className="flex gap-2 overflow-x-auto pb-3 -mt-1 no-scrollbar">
                 <button
                   onClick={() => setOverlayMetric(null)}
                   className={cn(
@@ -791,29 +969,77 @@ export default function Dashboard() {
             )}
           </div>
 
-          {/* Chart */}
+          {/* Chart or "need more sessions" message */}
           <div className="px-2 pt-1 pb-3">
-            <TrendChart
-              sessions={
-                (sessions ?? []) as unknown as Array<{
-                  date: string;
-                  metrics?: Record<string, number | null | undefined>;
-                }>
-              }
-              primaryKey={effectiveKey}
-              overlayKey={overlayMetric}
-              height={148}
-              showPercentile
-            />
+            {sessionsWithMetric.length >= 2 ? (
+              <TrendChart
+                sessions={
+                  (sessions ?? []) as unknown as Array<{
+                    date: string;
+                    metrics?: Record<string, number | null | undefined>;
+                  }>
+                }
+                primaryKey={effectiveKey}
+                overlayKey={overlayMetric}
+                height={148}
+                showPercentile
+              />
+            ) : (
+              <div className="py-8 px-4 text-center">
+                <p className="text-xs font-semibold text-foreground">
+                  Trend tracking locked
+                </p>
+                <p className="text-[11px] text-muted-foreground mt-1 leading-snug">
+                  Log additional performances to unlock trend tracking for{" "}
+                  <span className="text-primary">{primaryMeta?.label ?? effectiveKey}</span>.
+                </p>
+              </div>
+            )}
           </div>
 
-          {/* Percentile context */}
-          {percentileCtx && (
-            <div className="px-5 pb-4">
-              <p className="text-[10px] font-mono text-muted-foreground leading-relaxed">
-                <span className="text-muted-foreground/50 mr-1">—</span>
-                {percentileCtx}
-              </p>
+          {/* Benchmark comparison — plain English, no p50 jargon */}
+          {benchmarkComparison && sessionsWithMetric.length >= 1 && (
+            <div className="mx-4 mb-4 rounded-xl bg-surface border border-border/60 overflow-hidden">
+              <div className="grid grid-cols-3 divide-x divide-border/60">
+                <div className="px-3 py-2.5 text-center">
+                  <p className="text-[8px] font-mono uppercase tracking-widest text-muted-foreground/50 mb-1">
+                    Your Latest
+                  </p>
+                  <p className="font-mono font-bold text-sm text-foreground">
+                    {formatValue(effectiveKey, latestVal!)}
+                  </p>
+                </div>
+                <div className="px-3 py-2.5 text-center">
+                  <p className="text-[8px] font-mono uppercase tracking-widest text-muted-foreground/50 mb-1">
+                    HS Avg
+                  </p>
+                  <p className="font-mono font-bold text-sm text-muted-foreground">
+                    {benchmarkComparison.p50} {benchmarkComparison.unit}
+                  </p>
+                </div>
+                <div className="px-3 py-2.5 text-center">
+                  <p className="text-[8px] font-mono uppercase tracking-widest text-muted-foreground/50 mb-1">
+                    Difference
+                  </p>
+                  <p
+                    className={cn(
+                      "font-mono font-bold text-sm",
+                      benchmarkComparison.better === true
+                        ? "text-primary"
+                        : benchmarkComparison.better === false
+                          ? "text-destructive"
+                          : "text-muted-foreground",
+                    )}
+                  >
+                    {benchmarkComparison.absDiff}{" "}{benchmarkComparison.unit}
+                    {benchmarkComparison.better !== null && (
+                      <span className="text-[9px] font-mono font-normal ml-1">
+                        {benchmarkComparison.dirWord}
+                      </span>
+                    )}
+                  </p>
+                </div>
+              </div>
             </div>
           )}
         </div>
@@ -840,35 +1066,37 @@ export default function Dashboard() {
           </div>
 
           <div className="divide-y divide-border/60">
-            {bestMetrics.map(({ metric, best }, i) => {
+            {bestMetrics.map(({ metric, best, bestDate }, i) => {
               const allVals = (sessions ?? [])
                 .map((s) => {
-                  const v = (s.metrics as Record<string, number | null> | undefined)?.[
-                    metric.key
-                  ];
+                  const v = (s.metrics as Record<string, number | null> | undefined)?.[metric.key];
                   return v != null ? Number(v) : null;
                 })
                 .filter((v): v is number => v != null && !isNaN(v));
 
-              const latestForMetric = (sessions ?? [])
+              const latestForMetricVal = (sessions ?? [])
                 .slice()
                 .reverse()
                 .find(
                   (s) =>
-                    (s.metrics as Record<string, number | null> | undefined)?.[
-                      metric.key
-                    ] != null,
-                );
-              const latestForMetricVal = latestForMetric
+                    (s.metrics as Record<string, number | null> | undefined)?.[metric.key] != null,
+                )
                 ? Number(
-                    (latestForMetric.metrics as Record<string, number | null>)[
-                      metric.key
-                    ],
+                    (
+                      (sessions ?? [])
+                        .slice()
+                        .reverse()
+                        .find(
+                          (s) =>
+                            (s.metrics as Record<string, number | null> | undefined)?.[
+                              metric.key
+                            ] != null,
+                        )?.metrics as Record<string, number | null>
+                    )?.[metric.key],
                   )
                 : null;
 
-              const isLatestPR =
-                latestForMetricVal != null && latestForMetricVal === best;
+              const isLatestPR = latestForMetricVal != null && latestForMetricVal === best;
 
               const p50val = PERCENTILE_50[metric.key];
               let aboveAvg: boolean | null = null;
@@ -881,63 +1109,75 @@ export default function Dashboard() {
                       : null;
               }
 
-              // Category color dot
-              const catCfg = CATEGORY_CONFIG.find((c) =>
-                c.label.toLowerCase() === metric.category.toLowerCase()
+              const catCfg = CATEGORY_CONFIG.find(
+                (c) => c.label.toLowerCase() === metric.category.toLowerCase(),
               );
 
               return (
                 <div
                   key={metric.key}
-                  className="flex items-center justify-between px-5 py-3.5 hover:bg-surface/50 transition-colors"
+                  className="px-5 py-3.5 hover:bg-surface/50 transition-colors"
                   data-testid={`stat-${metric.key}`}
                   style={{ animationDelay: `${200 + i * 40}ms` }}
                 >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div
-                      className={cn(
-                        "w-1.5 h-1.5 rounded-full flex-shrink-0",
-                        catCfg ? catCfg.bar : "bg-primary/50",
-                      )}
-                    />
-                    <div className="min-w-0">
-                      <p className={cn(
-                        "text-[9px] font-mono uppercase tracking-widest",
-                        catCfg ? catCfg.text : "text-muted-foreground",
-                      )}>
-                        {metric.category}
-                      </p>
-                      <p className="text-sm font-semibold text-foreground mt-0.5 truncate">
-                        {metric.label}
-                      </p>
+                  <div className="flex items-start justify-between gap-3">
+                    {/* Left: category dot + label */}
+                    <div className="flex items-start gap-3 min-w-0">
+                      <div
+                        className={cn(
+                          "w-1.5 h-1.5 rounded-full flex-shrink-0 mt-1.5",
+                          catCfg ? catCfg.bar : "bg-primary/50",
+                        )}
+                      />
+                      <div className="min-w-0">
+                        <p
+                          className={cn(
+                            "text-[9px] font-mono uppercase tracking-widest",
+                            catCfg ? catCfg.text : "text-muted-foreground",
+                          )}
+                        >
+                          {metric.category}
+                        </p>
+                        <p className="text-sm font-semibold text-foreground mt-0.5 truncate">
+                          {metric.label}
+                        </p>
+                        {/* Date achieved */}
+                        {bestDate && (
+                          <p className="text-[9px] font-mono text-muted-foreground/40 mt-0.5">
+                            {formatShortDate(bestDate)}
+                          </p>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                  <div className="text-right flex-shrink-0 ml-3">
-                    <div className="flex items-center justify-end gap-1.5">
-                      <p className="font-display font-bold text-xl text-foreground tracking-wide leading-none">
-                        {formatValue(metric.key, best)}
-                      </p>
-                      {isLatestPR && allVals.length > 1 && (
-                        <span className="text-[8px] font-mono font-bold px-1 py-0.5 rounded bg-yellow-500/15 text-yellow-400 border border-yellow-500/25">
-                          PR
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex items-center justify-end gap-1 mt-0.5">
-                      {aboveAvg === true ? (
-                        <TrendingUp size={9} className="text-primary" />
-                      ) : aboveAvg === false ? (
-                        <TrendingDown size={9} className="text-muted-foreground/60" />
-                      ) : (
-                        <Minus size={9} className="text-muted-foreground/40" />
-                      )}
-                      <p className="text-[9px] font-mono text-muted-foreground">
-                        {aboveAvg === true
-                          ? "above avg"
-                          : aboveAvg === false
-                            ? "below avg"
-                            : "no benchmark"}
-                      </p>
+
+                    {/* Right: value + PR badge + avg comparison */}
+                    <div className="text-right flex-shrink-0 ml-3">
+                      <div className="flex items-center justify-end gap-1.5">
+                        <p className="font-display font-bold text-xl text-foreground tracking-wide leading-none">
+                          {formatValue(metric.key, best)}
+                        </p>
+                        {isLatestPR && allVals.length > 1 && (
+                          <span className="text-[8px] font-mono font-bold px-1 py-0.5 rounded bg-yellow-500/15 text-yellow-400 border border-yellow-500/25">
+                            PR
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center justify-end gap-1 mt-0.5">
+                        {aboveAvg === true ? (
+                          <TrendingUp size={9} className="text-primary" />
+                        ) : aboveAvg === false ? (
+                          <TrendingDown size={9} className="text-muted-foreground/60" />
+                        ) : (
+                          <Minus size={9} className="text-muted-foreground/40" />
+                        )}
+                        <p className="text-[9px] font-mono text-muted-foreground">
+                          {aboveAvg === true
+                            ? "above avg"
+                            : aboveAvg === false
+                              ? "below avg"
+                              : "no benchmark"}
+                        </p>
+                      </div>
                     </div>
                   </div>
                 </div>
