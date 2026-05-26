@@ -451,6 +451,50 @@ export interface NotificationEntry {
   createdAt: string;
 }
 
+export type VerifiedMetricSource = typeof VerifiedMetricSource[keyof typeof VerifiedMetricSource];
+
+
+export const VerifiedMetricSource = {
+  freelap: 'freelap',
+  laser: 'laser',
+  camp: 'camp',
+  combine: 'combine',
+  video: 'video',
+  other: 'other',
+} as const;
+
+export interface VerifiedMetric {
+  id: number;
+  metricKey: string;
+  value: number;
+  source: VerifiedMetricSource;
+  verifiedAt: string;
+  /** @nullable */
+  notes?: string | null;
+}
+
+export type CreateVerifiedMetricInputSource = typeof CreateVerifiedMetricInputSource[keyof typeof CreateVerifiedMetricInputSource];
+
+
+export const CreateVerifiedMetricInputSource = {
+  freelap: 'freelap',
+  laser: 'laser',
+  camp: 'camp',
+  combine: 'combine',
+  video: 'video',
+  other: 'other',
+} as const;
+
+export interface CreateVerifiedMetricInput {
+  athleteId: number;
+  metricKey: string;
+  value: number;
+  source: CreateVerifiedMetricInputSource;
+  verifiedAt: string;
+  /** @nullable */
+  notes?: string | null;
+}
+
 export interface ErrorResponse {
   error: string;
 }

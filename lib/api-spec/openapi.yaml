@@ -583,6 +583,71 @@ paths:
                   success:
                     type: boolean
 
+  /verified-metrics:
+    get:
+      operationId: getVerifiedMetrics
+      tags: [sessions]
+      summary: Get all verified metrics for the current athlete
+      responses:
+        "200":
+          description: List of verified metrics
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/VerifiedMetric"
+
+  /admin/verified-metrics:
+    post:
+      operationId: createVerifiedMetric
+      tags: [admin]
+      summary: "Admin — add a verified metric for an athlete"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateVerifiedMetricInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VerifiedMetric"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/verified-metrics/{id}:
+    delete:
+      operationId: deleteVerifiedMetric
+      tags: [admin]
+      summary: "Admin — delete a verified metric"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteResult"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -1040,6 +1105,44 @@ components:
           type: boolean
         createdAt:
           type: string
+
+    VerifiedMetric:
+      type: object
+      required: [id, metricKey, value, source, verifiedAt]
+      properties:
+        id:
+          type: integer
+        metricKey:
+          type: string
+        value:
+          type: number
+        source:
+          type: string
+          enum: [freelap, laser, camp, combine, video, other]
+        verifiedAt:
+          type: string
+          format: date
+        notes:
+          type: ["string", "null"]
+
+    CreateVerifiedMetricInput:
+      type: object
+      required: [athleteId, metricKey, value, source, verifiedAt]
+      properties:
+        athleteId:
+          type: integer
+        metricKey:
+          type: string
+        value:
+          type: number
+        source:
+          type: string
+          enum: [freelap, laser, camp, combine, video, other]
+        verifiedAt:
+          type: string
+          format: date
+        notes:
+          type: ["string", "null"]
 
     ErrorResponse:
       type: object

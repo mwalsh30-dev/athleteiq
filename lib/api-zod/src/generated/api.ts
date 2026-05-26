@@ -570,3 +570,42 @@ export const MarkAllNotificationsReadResponse = zod.object({
 })
 
 
+/**
+ * @summary Get all verified metrics for the current athlete
+ */
+export const GetVerifiedMetricsResponseItem = zod.object({
+  "id": zod.number(),
+  "metricKey": zod.string(),
+  "value": zod.number(),
+  "source": zod.enum(['freelap', 'laser', 'camp', 'combine', 'video', 'other']),
+  "verifiedAt": zod.coerce.date(),
+  "notes": zod.string().nullish()
+})
+export const GetVerifiedMetricsResponse = zod.array(GetVerifiedMetricsResponseItem)
+
+
+/**
+ * @summary Admin — add a verified metric for an athlete
+ */
+export const CreateVerifiedMetricBody = zod.object({
+  "athleteId": zod.number(),
+  "metricKey": zod.string(),
+  "value": zod.number(),
+  "source": zod.enum(['freelap', 'laser', 'camp', 'combine', 'video', 'other']),
+  "verifiedAt": zod.coerce.date(),
+  "notes": zod.string().nullish()
+})
+
+
+/**
+ * @summary Admin — delete a verified metric
+ */
+export const DeleteVerifiedMetricParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const DeleteVerifiedMetricResponse = zod.object({
+  "success": zod.boolean()
+})
+
+

@@ -1,10 +1,11 @@
 import { Router } from "express";
 import { eq, ne, and } from "drizzle-orm";
-import { db, athletesTable, uploadsTable } from "@workspace/db";
+import { db, athletesTable, uploadsTable, verifiedMetricsTable } from "@workspace/db";
 import { requireAdmin } from "../middleware/adminAuth";
 import { supabaseAdmin } from "../lib/supabaseAdmin";
 import { syncAthleteProfileToSupabase } from "../lib/syncAthleteProfile";
 import { computeVerificationTier } from "../lib/verification";
+import { parseCreateInput } from "./verified-metrics";
 
 const router = Router();
 // Scope the admin guard to /admin/* paths only.
@@ -124,6 +125,53 @@ router.delete("/admin/uploads/:id", async (req, res) => {
 
   await db.delete(uploadsTable).where(eq(uploadsTable.id, id));
 
+  return res.json({ success: true });
+});
+
+// POST /admin/verified-metrics — add a verified metric for any athlete
+router.post("/admin/verified-metrics", async (req, res) => {
+  const parsed = parseCreateInput(req.body);
+  if ("error" in parsed) {
+    return res.status(400).json({ error: parsed.error });
+  }
+  const { athleteId, metricKey, value, source, verifiedAt, notes } = parsed.data;
+
+  const athlete = await db
+    .select()
+    .from(athletesTable)
+    .where(eq(athletesTable.id, athleteId))
+    .limit(1);
+  if (!athlete.length) return res.status(404).json({ error: "Athlete not found" });
+
+  const inserted = await db
+    .insert(verifiedMetricsTable)
+    .values({ athleteId, metricKey, value, source, verifiedAt, notes: notes ?? null })
+    .returning();
+
+  const row = inserted[0];
+  return res.status(201).json({
+    id: row.id,
+    metricKey: row.metricKey,
+    value: row.value,
+    source: row.source,
+    verifiedAt: row.verifiedAt,
+    notes: row.notes ?? null,
+  });
+});
+
+// DELETE /admin/verified-metrics/:id — remove a verified metric
+router.delete("/admin/verified-metrics/:id", async (req, res) => {
+  const id = Number(req.params["id"]);
+  if (isNaN(id)) return res.status(400).json({ error: "Invalid id" });
+
+  const rows = await db
+    .select()
+    .from(verifiedMetricsTable)
+    .where(eq(verifiedMetricsTable.id, id))
+    .limit(1);
+  if (!rows.length) return res.status(404).json({ error: "Verified metric not found" });
+
+  await db.delete(verifiedMetricsTable).where(eq(verifiedMetricsTable.id, id));
   return res.json({ success: true });
 });
 

@@ -28,6 +28,7 @@ import type {
   CompareResult,
   CreateUploadInput,
   CreateUploadResponse,
+  CreateVerifiedMetricInput,
   DashboardSummary,
   DeleteResult,
   ErrorResponse,
@@ -41,7 +42,8 @@ import type {
   RankingEntry,
   SearchAthletesParams,
   Session,
-  SessionInput
+  SessionInput,
+  VerifiedMetric
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -2157,5 +2159,223 @@ export const useMarkAllNotificationsRead = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getMarkAllNotificationsReadMutationOptions(options));
+    }
+
+export const getGetVerifiedMetricsUrl = () => {
+
+
+
+
+  return `/api/verified-metrics`
+}
+
+/**
+ * @summary Get all verified metrics for the current athlete
+ */
+export const getVerifiedMetrics = async ( options?: RequestInit): Promise<VerifiedMetric[]> => {
+
+  return customFetch<VerifiedMetric[]>(getGetVerifiedMetricsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetVerifiedMetricsQueryKey = () => {
+    return [
+    `/api/verified-metrics`
+    ] as const;
+    }
+
+
+export const getGetVerifiedMetricsQueryOptions = <TData = Awaited<ReturnType<typeof getVerifiedMetrics>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getVerifiedMetrics>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetVerifiedMetricsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getVerifiedMetrics>>> = ({ signal }) => getVerifiedMetrics({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getVerifiedMetrics>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetVerifiedMetricsQueryResult = NonNullable<Awaited<ReturnType<typeof getVerifiedMetrics>>>
+export type GetVerifiedMetricsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get all verified metrics for the current athlete
+ */
+
+export function useGetVerifiedMetrics<TData = Awaited<ReturnType<typeof getVerifiedMetrics>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getVerifiedMetrics>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetVerifiedMetricsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCreateVerifiedMetricUrl = () => {
+
+
+
+
+  return `/api/admin/verified-metrics`
+}
+
+/**
+ * @summary Admin — add a verified metric for an athlete
+ */
+export const createVerifiedMetric = async (createVerifiedMetricInput: CreateVerifiedMetricInput, options?: RequestInit): Promise<VerifiedMetric> => {
+
+  return customFetch<VerifiedMetric>(getCreateVerifiedMetricUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      createVerifiedMetricInput,)
+  }
+);}
+
+
+
+
+export const getCreateVerifiedMetricMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createVerifiedMetric>>, TError,{data: BodyType<CreateVerifiedMetricInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createVerifiedMetric>>, TError,{data: BodyType<CreateVerifiedMetricInput>}, TContext> => {
+
+const mutationKey = ['createVerifiedMetric'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createVerifiedMetric>>, {data: BodyType<CreateVerifiedMetricInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createVerifiedMetric(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateVerifiedMetricMutationResult = NonNullable<Awaited<ReturnType<typeof createVerifiedMetric>>>
+    export type CreateVerifiedMetricMutationBody = BodyType<CreateVerifiedMetricInput>
+    export type CreateVerifiedMetricMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Admin — add a verified metric for an athlete
+ */
+export const useCreateVerifiedMetric = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createVerifiedMetric>>, TError,{data: BodyType<CreateVerifiedMetricInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createVerifiedMetric>>,
+        TError,
+        {data: BodyType<CreateVerifiedMetricInput>},
+        TContext
+      > => {
+      return useMutation(getCreateVerifiedMetricMutationOptions(options));
+    }
+
+export const getDeleteVerifiedMetricUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/verified-metrics/${id}`
+}
+
+/**
+ * @summary Admin — delete a verified metric
+ */
+export const deleteVerifiedMetric = async (id: number, options?: RequestInit): Promise<DeleteResult> => {
+
+  return customFetch<DeleteResult>(getDeleteVerifiedMetricUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getDeleteVerifiedMetricMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteVerifiedMetric>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteVerifiedMetric>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['deleteVerifiedMetric'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteVerifiedMetric>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteVerifiedMetric(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteVerifiedMetricMutationResult = NonNullable<Awaited<ReturnType<typeof deleteVerifiedMetric>>>
+
+    export type DeleteVerifiedMetricMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Admin — delete a verified metric
+ */
+export const useDeleteVerifiedMetric = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteVerifiedMetric>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteVerifiedMetric>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getDeleteVerifiedMetricMutationOptions(options));
     }
 

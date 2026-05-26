@@ -11,6 +11,7 @@ import adminRouter from "./admin";
 import followsRouter from "./follows";
 import notificationsRouter from "./notifications";
 import debugRouter from "./debug";
+import verifiedMetricsRouter from "./verified-metrics";
 
 const router: IRouter = Router();
 
@@ -30,5 +31,6 @@ router.use(adminRouter);
 router.use(followsRouter);
 router.use(notificationsRouter);
 router.use(debugRouter);
+router.use(verifiedMetricsRouter);
 
 export default router;
