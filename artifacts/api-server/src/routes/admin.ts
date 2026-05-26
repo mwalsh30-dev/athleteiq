@@ -128,6 +128,46 @@ router.delete("/admin/uploads/:id", async (req, res) => {
   return res.json({ success: true });
 });
 
+// GET /admin/athletes — list all athletes (for admin metric entry)
+router.get("/admin/athletes", async (_req, res) => {
+  const rows = await db
+    .select({
+      id: athletesTable.id,
+      name: athletesTable.name,
+      school: athletesTable.school,
+      position: athletesTable.position,
+      gradClass: athletesTable.gradClass,
+      username: athletesTable.username,
+    })
+    .from(athletesTable)
+    .orderBy(athletesTable.name);
+
+  return res.json(rows);
+});
+
+// GET /admin/athletes/:id/verified-metrics — get verified metrics for a specific athlete
+router.get("/admin/athletes/:id/verified-metrics", async (req, res) => {
+  const id = Number(req.params["id"]);
+  if (isNaN(id)) return res.status(400).json({ error: "Invalid id" });
+
+  const rows = await db
+    .select()
+    .from(verifiedMetricsTable)
+    .where(eq(verifiedMetricsTable.athleteId, id))
+    .orderBy(verifiedMetricsTable.verifiedAt);
+
+  return res.json(
+    rows.map((r) => ({
+      id: r.id,
+      metricKey: r.metricKey,
+      value: r.value,
+      source: r.source,
+      verifiedAt: r.verifiedAt,
+      notes: r.notes ?? null,
+    })),
+  );
+});
+
 // POST /admin/verified-metrics — add a verified metric for any athlete
 router.post("/admin/verified-metrics", async (req, res) => {
   const parsed = parseCreateInput(req.body);
