@@ -1,0 +1,1 @@
+- [API property casing](api-property-casing.md) — athleteIQ uses capital IQ in API responses; match OpenAPI spec exactly when referencing dashboard fields.

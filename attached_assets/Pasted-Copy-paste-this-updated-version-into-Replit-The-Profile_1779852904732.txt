@@ -1,0 +1,478 @@
+Copy/paste this updated version into Replit:
+
+The Profile page is visually attractive, but it still feels like a workout tracker rather than a recruiting profile.
+
+The goal of AthleteIQ is not simply to display data. The goal is to immediately communicate athletic ability, verified performance, recruiting value, athlete progression, and recruiting potential.
+
+Redesign the Profile page around that objective.
+
+1. Move Key Athletic Metrics Above Everything
+
+Currently visitors see:
+
+Name
+
+AthleteIQ Score
+
+Followers
+
+Following
+
+
+before seeing any athletic performance.
+
+This is backwards.
+
+The first thing a coach, recruiter, or parent should see is:
+
+40-Yard Dash
+
+10-Yard Split
+
+Vertical Jump
+
+Broad Jump
+
+
+Create a Hero Metrics section directly below the athlete name.
+
+Example:
+
+4.59 40-Yard Dash
+
+1.69 10-Yard Split
+
+30.6" Vertical
+
+107.4" Broad
+
+Display these in a clean 4-column layout.
+
+These should be the athlete's verified all-time best performances.
+
+2. Add Recruiting Information Under Name
+
+Directly below the athlete name display:
+
+Primary Position
+
+Secondary Position
+
+Graduation Class
+
+Height
+
+Weight
+
+
+Example:
+
+RB | ATH
+
+Class of 2029
+
+5'6" • 170 lbs
+
+This information should be visible without scrolling.
+
+3. Give AthleteIQ Score Meaning
+
+Currently "81" has no context.
+
+Add supporting context below the score.
+
+Examples:
+
+81 AthleteIQ Score
+
+Top 8% Nationally
+
+or
+
+81 AthleteIQ Score
+
+National Rank #432
+
+or
+
+81 AthleteIQ Score
+
+D1 Projection
+
+The score should communicate value, not just a number.
+
+4. Replace Followers/Following Cards
+
+The current cards:
+
+Followers
+
+Following
+
+
+provide little recruiting value.
+
+Replace these cards with recruiting-focused stats such as:
+
+Verified Metrics
+
+Sessions Logged
+
+Performance Updates
+
+
+or
+
+Profile Views
+
+Verified Metrics
+
+Sessions Logged
+
+
+These cards should reinforce athlete credibility.
+
+5. Completely Redesign Personal Bests
+
+The current Personal Best section is a long scrolling database table.
+
+It feels like a spreadsheet rather than a recruiting product.
+
+Replace the table with interactive metric cards inspired by the Home screen experience.
+
+The Home screen currently contains the strongest metric UI in the application.
+
+Bring that functionality into the Profile page.
+
+The Profile page should not simply display data.
+
+It should help recruiters consume and understand performance.
+
+6. Convert Metrics Into Interactive Cards
+
+Instead of:
+
+40-Yard Dash ........ 4.59
+
+Use cards such as:
+
+40-Yard Dash
+
+4.59 sec
+
+✓ Verified
+
+Freelap
+
+May 2026
+
+Top 12% Nationally
+
+↓ 0.18 sec improvement
+
+Tap for details
+
+Each metric card should immediately communicate:
+
+Current best
+
+Verification status
+
+Verification source
+
+Date achieved
+
+National percentile
+
+Ranking
+
+Improvement trend
+
+
+7. Add Expandable Performance Categories
+
+Rather than displaying 12+ metrics in one giant list, organize them into categories:
+
+Speed (4)
+
+Explosion (2)
+
+Agility (2)
+
+Strength (4)
+
+Each category should be expandable.
+
+Example:
+
+Speed
+
+40-Yard Dash
+
+10-Yard Split
+
+10-Yard Fly
+
+20-Yard Fly
+
+
+When expanded, show full metric cards and analytics.
+
+This significantly improves usability on mobile.
+
+8. Make Metric Cards Functional
+
+When a metric card is tapped, open a detailed metric modal similar to the Home screen experience.
+
+The modal should display:
+
+Current PR
+
+Verification status
+
+Verification source
+
+Historical performances
+
+Improvement chart
+
+Trend analysis
+
+National ranking
+
+Position ranking
+
+State ranking
+
+Performance history
+
+
+This creates a recruiting-focused athlete profile rather than a static data display.
+
+9. Add Verification Status To Every Metric
+
+Every metric shown should clearly indicate:
+
+Verified
+
+Elite Verified
+
+Self Reported
+
+
+Example:
+
+4.59 sec
+
+✓ Verified
+
+Freelap
+
+or
+
+⭐ Elite Verified
+
+Camp Verified
+
+Visitors should immediately know whether a performance can be trusted.
+
+10. Add Performance Dates
+
+Every metric should display:
+
+Date achieved
+
+Verification source
+
+
+Example:
+
+4.59 sec
+
+✓ Verified
+
+Freelap
+
+May 2026
+
+Recruiters care how recent a performance is.
+
+11. Add Improvement Trends
+
+For each metric, calculate and display improvement over time.
+
+Examples:
+
+4.59 sec
+
+↓ 0.09 sec in last 90 days
+
+30.6 in
+
+↑ 2.1 inches this year
+
+This allows visitors to see development, not just current performance.
+
+Athlete progression is one of the strongest differentiators of AthleteIQ.
+
+12. Add Rankings and Percentiles Everywhere
+
+One of the biggest missing pieces is context.
+
+A recruiter should never have to ask:
+
+"Is this good?"
+
+The app already knows.
+
+Display:
+
+Top 7% Nationally
+
+#18 Pennsylvania RB
+
+#312 National RB
+
+or similar ranking information.
+
+Every key metric should have context.
+
+13. Add Progress Summary Card
+
+Create a card called:
+
+Athlete Progress
+
+Example:
+
+Improved 40-Yard Dash by 0.18 sec
+
+Improved Broad Jump by 8 inches
+
+Added 35 lbs to Squat
+
+Verified at 3 events
+
+This card should automatically summarize meaningful athlete development.
+
+This is one of the most valuable recruiting features on the platform.
+
+14. Move Film Above Performance Metrics
+
+Current order:
+
+Profile
+
+Personal Bests
+
+Instead:
+
+Profile
+
+Film
+
+Performance Metrics
+
+Performance History
+
+Recruiters watch film before reviewing testing metrics.
+
+Film should be highly visible and require minimal scrolling.
+
+15. Reduce Initial Vertical Space
+
+Do not immediately display all 12 metrics.
+
+Display:
+
+Top Recruiting Metrics
+
+40
+
+10 Split
+
+Vertical
+
+Broad
+
+
+Then provide:
+
+View All Metrics
+
+This improves first impressions and reduces scrolling.
+
+16. Improve Share Section
+
+The current raw URL displayed above the Share button looks unfinished.
+
+Remove the visible URL.
+
+Replace with actions:
+
+Share Profile
+
+Copy Recruiting Link
+
+Generate Recruiting Card
+
+
+The experience should feel polished and intentional.
+
+17. Make The Entire Profile Tell A Story
+
+Every section should answer:
+
+Who is this athlete?
+
+What position do they play?
+
+What class are they?
+
+How athletic are they?
+
+Are the performances verified?
+
+How have they improved?
+
+How do they rank?
+
+Where is the film?
+
+What makes them recruitable?
+
+
+The profile should feel like a recruiting resume, athlete showcase, and verified performance portfolio.
+
+Not a workout log.
+
+Desired Outcome
+
+When a coach lands on an AthleteIQ profile, they should immediately understand:
+
+Athlete identity
+
+Position
+
+Graduation year
+
+Size
+
+Verified athleticism
+
+Development trajectory
+
+Rankings
+
+Percentiles
+
+Film availability
+
+Recruiting potential
+
+
+within the first few seconds without scrolling.
+
+The Home page should remain the athlete management experience.
+
+The Profile page should become the recruiter consumption experience.
