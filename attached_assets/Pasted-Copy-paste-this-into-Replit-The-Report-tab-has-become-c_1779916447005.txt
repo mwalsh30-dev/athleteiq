@@ -1,0 +1,364 @@
+Copy/paste this into Replit:
+
+The Report tab has become cluttered with too many statistics, cards, and sections. I want to simplify it dramatically and turn it into a clean, professional, recruiter-focused report that can also be exported and shared.
+
+The guiding principle is:
+
+Less information, better presentation.
+
+If a metric or section does not directly help a coach evaluate an athlete, remove it.
+
+
+---
+
+Redesign Goal
+
+The Report tab should answer only four questions:
+
+1. Who is this athlete?
+
+
+2. What are their best verified performances?
+
+
+3. How have they improved?
+
+
+4. Is the data trustworthy?
+
+
+
+Everything else should be simplified or removed.
+
+
+---
+
+1. Simplify the Header
+
+Remove:
+
+Elite Verified badges
+
+Verification status pills
+
+Sessions logged
+
+PR count
+
+Miscellaneous app statistics
+
+
+Keep only:
+
+Athlete photo
+
+Athlete name
+
+AthleteIQ verification checkmark
+
+Position
+
+Graduation year
+
+AthleteIQ Rating
+
+Example:
+
+Matt Walsh ✓
+
+RB / ATH
+
+Class of 2029
+
+AthleteIQ Rating: 81
+
+Clean. Simple. Professional.
+
+
+---
+
+2. Best Performances Becomes the Main Section
+
+This should be the centerpiece of the report.
+
+Show only:
+
+Best Verified Performances
+
+40-Yard Dash
+
+10-Yd Split
+
+10-Yd Fly
+
+Vertical Jump
+
+Broad Jump
+
+5-10-5 Shuttle
+
+L-Drill
+
+Bench Press
+
+Power Clean
+
+Only display metrics that actually have values.
+
+Do not show empty categories.
+
+Do not show placeholder data.
+
+Group metrics under:
+
+SPEED
+
+EXPLOSION
+
+AGILITY
+
+STRENGTH
+
+Use simple clean spacing.
+
+No excessive card nesting.
+
+
+---
+
+3. Simplify Progression
+
+Keep progression but make it concise.
+
+Example:
+
+40-Yard Dash
+
+4.68 → 4.59
+
+Improvement: -0.09 sec
+
+Jan 2026 → May 2026
+
+Only show the athlete's most meaningful improvements.
+
+Maximum 3–5 progression items.
+
+Do not create an endless list.
+
+
+---
+
+4. Simplify Trend Charts
+
+Keep a single chart section.
+
+Allow the athlete to switch metrics.
+
+Above the chart show:
+
+Current
+
+Best
+
+Change
+
+Example:
+
+Current: 4.59
+
+Best: 4.59
+
+Change: -0.09
+
+Then show the chart.
+
+Reduce chart height slightly.
+
+Eliminate unnecessary whitespace.
+
+
+---
+
+5. Simplify Verification
+
+Remove:
+
+Verification Rate %
+
+Metrics Tested
+
+Sessions Logged
+
+Verification status labels
+
+
+Replace with:
+
+Verified Data
+
+Verified Athlete ✓
+
+Verification Sources
+
+• Freelap
+
+• Camp Testing
+
+• Coach Verified
+
+Show only sources actually used.
+
+This section should be small and confidence-building.
+
+
+---
+
+6. Simplify Rankings
+
+Do not show:
+
+#4 of 4
+
+#3 of 3
+
+or rankings with tiny sample sizes.
+
+If rankings are meaningful:
+
+Show:
+
+State Rank
+
+Position Rank
+
+Class Rank
+
+If rankings are not meaningful:
+
+Hide the section entirely.
+
+Do not display placeholder rankings.
+
+
+---
+
+7. Remove Anything That Feels Like Analytics For Analytics' Sake
+
+Remove:
+
+Sessions logged
+
+PR counts
+
+Verification percentages
+
+Category grades
+
+Average / Above Average / Elite labels
+
+Internal scoring explanations
+
+Generic insight cards
+
+Decorative statistics
+
+
+Keep only information useful to recruiters.
+
+
+---
+
+8. Add Export Functionality
+
+This is a priority.
+
+Add:
+
+Export Recruiting Report
+
+Options:
+
+Export as Image (PNG)
+
+Export as Story Image
+
+Export as PDF
+
+Share Profile Link
+
+
+The exported version should be clean and formatted like a recruiting profile.
+
+
+---
+
+9. Export Layout
+
+The exported report should contain only:
+
+Athlete photo
+
+Athlete name
+
+Verification checkmark
+
+Position
+
+Graduation year
+
+AthleteIQ Rating
+
+Best Verified Performances
+
+Top Improvements
+
+Verification Sources
+
+AthleteIQ branding
+
+No app analytics.
+
+No unnecessary cards.
+
+No internal platform metrics.
+
+The export should be something an athlete would proudly post to:
+
+Instagram
+
+X
+
+Facebook
+
+Recruiting group chats
+
+Coach DMs
+
+
+
+---
+
+10. Final Design Philosophy
+
+The final Report tab should feel like:
+
+A recruiting profile
+
+A combine report
+
+A player card
+
+
+Not:
+
+A fitness tracker
+
+A workout log
+
+A data dashboard
+
+
+The page should be cleaner, shorter, easier to scan, and significantly more shareable.
+
+When a coach opens the report, they should understand the athlete within 10 seconds.

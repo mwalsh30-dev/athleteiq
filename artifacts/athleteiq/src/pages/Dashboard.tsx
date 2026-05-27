@@ -231,12 +231,14 @@ function ScoreDetailModal({
 // ── Score breakdown card ─────────────────────────────────────────────────────
 
 function ScoreBreakdown({
-  score, tier, categoryScores, nextTier,
+  score, tier, categoryScores, nextTier, verifiedCount, fortyPercentile,
 }: {
   score: number;
   tier: string | null | undefined;
   categoryScores: Record<CategoryKey, number | null> | null | undefined;
   nextTier?: { label: string; threshold: number; pointsNeeded: number } | null;
+  verifiedCount?: number;
+  fortyPercentile?: number | null;
 }) {
   const tierCfg = tier ? (TIER_CONFIG[tier] ?? TIER_CONFIG.Developing) : null;
   const tierProgressPct = nextTier ? Math.max(5, Math.round(((10 - nextTier.pointsNeeded) / 10) * 100)) : null;
@@ -290,9 +292,6 @@ function ScoreBreakdown({
                     </ul>
                   </div>
                 )}
-                {topTraits.length === 0 && devAreas.length === 0 && tierCfg && (
-                  <p className="text-xs text-muted-foreground leading-relaxed max-w-[220px]">{tierCfg.desc}</p>
-                )}
               </div>
             )}
           </div>
@@ -302,6 +301,23 @@ function ScoreBreakdown({
             </span>
           )}
         </div>
+
+        {/* Fact chips — verified count + 40-yard percentile */}
+        {((verifiedCount != null && verifiedCount > 0) || fortyPercentile != null) && (
+          <div className="flex gap-2 flex-wrap mt-3">
+            {verifiedCount != null && verifiedCount > 0 && (
+              <span className="inline-flex items-center gap-1 text-[9px] font-mono font-bold px-2.5 py-1 rounded-md bg-primary/10 text-primary border border-primary/20">
+                <BadgeCheck size={8} />
+                Verified Across {verifiedCount} Metric{verifiedCount !== 1 ? "s" : ""}
+              </span>
+            )}
+            {fortyPercentile != null && (
+              <span className="inline-flex items-center gap-1 text-[9px] font-mono font-bold px-2.5 py-1 rounded-md bg-surface border border-border/80 text-muted-foreground">
+                Top {100 - fortyPercentile}% · 40-Yard Dash
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="px-5 pt-4 pb-2 space-y-4">
@@ -510,6 +526,25 @@ export default function Dashboard() {
     selfReported: selfReportedBests[m.key] ?? null,
   }));
 
+  // Metric progressions: metrics where the athlete genuinely improved first → latest session
+  const metricProgressions = METRICS.filter((m) => m.weight > 0).map((m) => {
+    const vals = (sessions ?? [])
+      .map((s) => {
+        const v = (s.metrics as Record<string, number | null> | undefined)?.[m.key];
+        return v != null ? Number(v) : null;
+      })
+      .filter((v): v is number => v !== null && !isNaN(v));
+    if (vals.length < 2) return null;
+    const firstVal = vals[0];
+    const latestVal = vals[vals.length - 1];
+    const rawDiff = latestVal - firstVal;
+    const improved =
+      m.lowerIsBetter === true  ? rawDiff < 0 :
+      m.lowerIsBetter === false ? rawDiff > 0 : null;
+    if (!improved || rawDiff === 0) return null;
+    return { metric: m, firstVal, latestVal, absDiff: Math.abs(rawDiff) };
+  }).filter((x): x is NonNullable<typeof x> => x !== null).slice(0, 5);
+
   return (
     <div className="px-4 py-5 space-y-4">
       {/* ── Hero card ── */}
@@ -589,39 +624,26 @@ export default function Dashboard() {
           tier={dashboard.tier}
           categoryScores={dashboard.categoryScores as Record<CategoryKey, number | null> | null | undefined}
           nextTier={dashboard.nextTier}
+          verifiedCount={verifiedMetrics?.length ?? 0}
+          fortyPercentile={dashboard.fortyPercentile ?? null}
         />
-        </div>
-      )}
-
-      {/* ── Commentary ── */}
-      {!isLoading && dashboard?.commentary && dashboard.commentary.length > 0 && (
-        <div className="rounded-2xl bg-card border border-border overflow-hidden card-glow animate-fade-up delay-100">
-          <div className="px-5 pt-4 pb-1 border-b border-border/60">
-            <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">AthleteIQ · Analysis</p>
-          </div>
-          <ul className="px-5 py-3 space-y-2.5">
-            {dashboard.commentary.map((line, i) => (
-              <li key={i} className="flex items-start gap-2.5">
-                <span className="mt-1 w-1.5 h-1.5 rounded-full flex-shrink-0 bg-primary" style={{ boxShadow: "0 0 6px hsl(75 100% 50% / 0.5)" }} />
-                <p className="text-[11px] font-mono text-muted-foreground leading-relaxed">{line}</p>
-              </li>
-            ))}
-          </ul>
         </div>
       )}
 
       {/* ── Stat pills ── */}
       <div className="grid grid-cols-2 gap-3 animate-fade-up delay-100">
-        {/* Sessions Logged */}
-        <div className="rounded-xl p-4 border bg-card border-border card-glow">
+        {/* Verified Metrics */}
+        <div className={cn("rounded-xl p-4 border card-glow transition-colors", (verifiedMetrics?.length ?? 0) > 0 ? "bg-primary/8 border-primary/25 card-glow-primary" : "bg-card border-border")}>
           {isLoading ? (
             <div className="space-y-1.5"><Skeleton className="h-2.5 w-16" /><Skeleton className="h-7 w-12" /><Skeleton className="h-2.5 w-20" /></div>
           ) : (
             <>
-              <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">Sessions Logged</p>
-              <p className="font-display font-bold text-2xl mt-1 leading-tight text-foreground">{dashboard?.sessionCount ?? 0}</p>
+              <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">Verified Metrics</p>
+              <p className={cn("font-display font-bold text-2xl mt-1 leading-tight", (verifiedMetrics?.length ?? 0) > 0 ? "text-primary" : "text-foreground")}>{verifiedMetrics?.length ?? 0}</p>
               <p className="text-[11px] text-muted-foreground mt-0.5">
-                {lastAnySession ? `Last: ${formatShortDate(lastAnySession.date as string)}` : "No sessions yet"}
+                {(verifiedMetrics?.length ?? 0) > 0
+                  ? `of ${dashboard?.sessionCount ?? 0} session${(dashboard?.sessionCount ?? 0) !== 1 ? "s" : ""} logged`
+                  : "Submit evidence to verify"}
               </p>
             </>
           )}
@@ -645,6 +667,34 @@ export default function Dashboard() {
           );
         })()}
       </div>
+
+      {/* ── Athlete Progress ── */}
+      {!isLoading && metricProgressions.length > 0 && (
+        <div className="rounded-2xl bg-card border border-border overflow-hidden card-glow animate-fade-up delay-150">
+          <div className="px-5 pt-4 pb-3 border-b border-border/60">
+            <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">Development</p>
+            <h3 className="font-display font-bold text-lg text-foreground tracking-wide mt-0.5">Athlete Progress</h3>
+          </div>
+          <div className="divide-y divide-border/40">
+            {metricProgressions.map(({ metric, firstVal, latestVal, absDiff }) => (
+              <div key={metric.key} className="px-5 py-3 flex items-center justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-foreground leading-tight">{metric.label}</p>
+                  <p className="text-[10px] font-mono text-muted-foreground/60 mt-0.5">
+                    {formatValue(metric.key, firstVal)} → {formatValue(metric.key, latestVal)}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1 flex-shrink-0">
+                  <TrendingUp size={11} className="text-primary" />
+                  <span className="text-[11px] font-mono font-bold text-primary whitespace-nowrap">
+                    {metric.lowerIsBetter === true ? "↓" : "↑"} {absDiff.toFixed(metric.decimals ?? 2)} {metric.unit}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* ── Performance Trend ── */}
       {availableMetrics.length > 0 && (

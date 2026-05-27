@@ -1,0 +1,310 @@
+Copy/paste this directly into Replit:
+
+
+---
+
+The profile experience is now very close to production quality. At this stage I am not looking for major redesigns. I want a refinement pass focused on usability, recruiting value, and visual polish.
+
+1. Replace Generic AthleteIQ Marketing Copy With Real Data
+
+Current examples:
+
+"Division I prospect. Strong all-around combine profile."
+
+"Top 5% nationally. Multiple D1 offers expected."
+
+These feel generic and speculative.
+
+Replace with factual, measurable data.
+
+Examples:
+
+Top 12% Nationally
+
+Verified in 4 Performance Categories
+
+Elite Speed Score
+
+or
+
+Pennsylvania ATH Rank #87
+
+National ATH Rank #1,246
+
+Verified Across 8 Metrics
+
+The AthleteIQ score card should present objective information rather than predictions.
+
+2. Remove Duplicate Session Information
+
+Currently Sessions are displayed:
+
+In the recruiting snapshot
+
+Again inside the AthleteIQ score card
+
+
+This is duplicate information.
+
+Remove Sessions Logged from the AthleteIQ Score card.
+
+Reserve the score card for:
+
+AthleteIQ Score
+
+National Percentile
+
+State Rank
+
+Position Rank
+
+Verification Status
+
+Performance Classification
+
+
+3. Improve Recruiting Snapshot Layout
+
+Current snapshot feels incomplete and contains unused space.
+
+Replace:
+
+Size 40 Vertical Sessions
+
+with a more recruiting-focused layout.
+
+Preferred:
+
+Size 40-Yard Dash Vertical Verified Metrics
+
+or
+
+Size 40-Yard Dash Vertical Broad Jump
+
+Every tile should communicate recruiting value.
+
+Avoid empty or underutilized space.
+
+4. Replace Sessions With Verified Metrics
+
+Recruiters care far more about verified performance than session count.
+
+Preferred card:
+
+Verified Metrics
+
+8
+
+instead of:
+
+Sessions
+
+5
+
+Verification is one of AthleteIQ's biggest differentiators and should be emphasized.
+
+5. Improve Verification Badge Placement Under Hero Metrics
+
+Current verification icons beneath:
+
+40
+
+10 Split
+
+Vertical
+
+Broad
+
+
+feel slightly cramped.
+
+Refine spacing and alignment.
+
+Options:
+
+A)
+
+4.59
+
+40 Yard
+
+✓ Verified
+
+or
+
+B)
+
+Maintain current layout but improve spacing and centering.
+
+Goal:
+
+Cleaner visual hierarchy and easier readability.
+
+6. Enhance Metric Detail Modals
+
+Current metric modal contains:
+
+Metric name
+
+Best result
+
+Verified Performance
+
+
+This is not enough information.
+
+Add:
+
+Verification Source
+
+Date Achieved
+
+State Rank
+
+Position Rank
+
+National Rank
+
+Percentile
+
+Improvement Since First Recorded Result
+
+
+Example:
+
+4.59 sec
+
+✓ Verified via Freelap
+
+May 2026
+
+Top 12%
+
+#18 Pennsylvania RB
+
+#346 National RB
+
+Improved 0.09 sec
+
+The modal should provide meaningful recruiting context.
+
+7. Add Usernames To Social Buttons
+
+Current:
+
+Instagram
+
+X
+
+This feels incomplete.
+
+Display usernames when available.
+
+Examples:
+
+Instagram
+
+@mattthecreator
+
+X
+
+@mwalsh30
+
+or
+
+Instagram • @mattthecreator
+
+X • @mwalsh30
+
+This makes the profile feel more personal and complete.
+
+8. Improve Film Presentation
+
+Film is one of the most important recruiting assets.
+
+Ensure the Watch Film button remains highly visible.
+
+The button should remain one of the most prominent actions on the profile.
+
+Potential enhancements:
+
+Show platform badge (YouTube, Hudl, Vimeo)
+
+Show "Primary Film"
+
+Increase visual emphasis slightly
+
+
+Do not bury film below performance data.
+
+9. Improve AthleteIQ Score Presentation
+
+The current score card is good, but it can become more valuable.
+
+Consider displaying:
+
+AthleteIQ Score
+
+81
+
+D1 Prospect
+
+Top 12% Nationally
+
+Verified Across 8 Metrics
+
+rather than generic descriptions.
+
+The score should explain why the athlete earned the score.
+
+10. Add Progression Context
+
+One of AthleteIQ's biggest differentiators is athlete development over time.
+
+Add progression information near the top of the profile.
+
+Examples:
+
+Athlete Progress
+
+40-Yard Dash Improved 0.09 sec
+
+Vertical Improved 1.0 in
+
+Broad Jump Improved 6.4 in
+
+Verified at 3 Events
+
+This helps coaches understand development trajectory rather than just current performance.
+
+11. Future-Proof Rankings Architecture
+
+Whenever rankings data becomes available, design cards and modals so they can easily display:
+
+National Rank
+
+State Rank
+
+Position Rank
+
+Percentile
+
+
+without requiring future redesigns.
+
+Desired Outcome
+
+The profile should communicate:
+
+Athletic ability
+
+Verification credibility
+
+Recruiting value
+
+Progression over time
+
+Ranking context
+
+
+The profile should feel like a premium recruiting platform rather than simply a performance database.

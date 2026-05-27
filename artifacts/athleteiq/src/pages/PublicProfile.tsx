@@ -75,6 +75,15 @@ function detectPlatform(url: string): { name: string } {
   return { name: "Highlight Film" };
 }
 
+function extractHandle(url: string): string | null {
+  try {
+    const path = new URL(url).pathname.replace(/\/$/, "");
+    const parts = path.split("/").filter(Boolean);
+    const handle = parts[parts.length - 1];
+    return handle ? `@${handle}` : null;
+  } catch { return null; }
+}
+
 // ── Tier config ───────────────────────────────────────────────────────────────
 const TIER_CONFIG: Record<string, { color: string; bg: string; border: string; desc: string }> = {
   Elite:         { color: "text-yellow-400",       bg: "bg-yellow-500/10",  border: "border-yellow-500/25",  desc: "Top 5% nationally. Multiple D1 offers expected."                      },
@@ -386,8 +395,12 @@ function HeroMetricTile({ label, value, isVerified, onClick }: { label: string; 
       <p className={cn("font-display font-bold text-xl leading-none tabular-nums", value ? "text-foreground" : "text-muted-foreground/25")}>
         {value ?? "—"}
       </p>
-      {value && isVerified && <BadgeCheck size={8} className="text-primary flex-shrink-0" />}
-      <p className="text-[8px] font-mono uppercase tracking-wider text-muted-foreground/50 text-center leading-tight mt-0.5 px-1">{label}</p>
+      <p className="text-[8px] font-mono uppercase tracking-wider text-muted-foreground/50 text-center leading-tight mt-1 px-1">{label}</p>
+      {value && isVerified && (
+        <span className="flex items-center gap-0.5 text-[7px] font-mono text-primary font-bold mt-0.5">
+          <BadgeCheck size={7} /> Verified
+        </span>
+      )}
     </button>
   );
 }
@@ -417,13 +430,15 @@ function RecruitingSnapshot({
     weightVal ? `${Math.round(weightVal)} lb` : null,
   ].filter(Boolean).join(" / ");
 
+  const broadJumpBest = bests["broadJump"] != null ? formatValue("broadJump", bests["broadJump"]!) : null;
+
   const snapshotItems = [
-    sizeStr       ? { icon: Ruler,         label: "Size",     value: sizeStr }                          : null,
-    fortyBest     ? { icon: Timer,         label: "40 Yard",  value: fortyBest }                        : null,
-    vertBest      ? { icon: Zap,           label: "Vertical", value: vertBest }                         : null,
-    profile.state ? { icon: MapPin,        label: "State",    value: profile.state }                    : null,
-    profile.gradClass ? { icon: GraduationCap, label: "Class", value: `'${profile.gradClass.slice(-2)}` } : null,
-    (profile.sessionCount ?? 0) > 0 ? { icon: TrendingUp, label: "Sessions", value: String(profile.sessionCount) } : null,
+    sizeStr          ? { icon: Ruler,         label: "Size",       value: sizeStr }                            : null,
+    fortyBest        ? { icon: Timer,         label: "40 Yard",    value: fortyBest }                          : null,
+    vertBest         ? { icon: Zap,           label: "Vertical",   value: vertBest }                           : null,
+    broadJumpBest    ? { icon: TrendingUp,    label: "Broad Jump", value: broadJumpBest }                      : null,
+    profile.state    ? { icon: MapPin,        label: "State",      value: profile.state }                      : null,
+    profile.gradClass ? { icon: GraduationCap, label: "Class",    value: `'${profile.gradClass.slice(-2)}` }  : null,
   ].filter(Boolean) as { icon: React.ComponentType<{ size?: number; className?: string }>; label: string; value: string }[];
 
   if (snapshotItems.length === 0) return null;
@@ -653,13 +668,16 @@ export default function PublicProfile() {
                   href={filmUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center justify-between w-full px-4 py-3 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
+                  className="flex items-center justify-between w-full px-4 py-3.5 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 active:bg-primary/95 transition-colors"
                 >
-                  <span className="flex items-center gap-2 text-sm font-bold">
-                    <Film size={15} />
-                    Watch Film
-                  </span>
-                  <span className="flex items-center gap-1.5 text-[10px] font-mono font-semibold opacity-80">
+                  <div className="flex items-center gap-3">
+                    <Film size={16} className="flex-shrink-0" />
+                    <div>
+                      <p className="text-sm font-bold leading-tight">Watch Film</p>
+                      <p className="text-[10px] font-mono opacity-70 leading-none mt-0.5">Primary Highlight Reel</p>
+                    </div>
+                  </div>
+                  <span className="flex items-center gap-1.5 text-[10px] font-mono font-semibold opacity-80 flex-shrink-0">
                     {filmPlatform?.name} <ExternalLink size={11} />
                   </span>
                 </a>
@@ -673,9 +691,15 @@ export default function PublicProfile() {
                       href={profile.instagramUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-surface border border-border text-foreground hover:border-primary/35 hover:bg-primary/5 transition-all text-sm font-semibold"
+                      className="flex-1 flex flex-col items-center justify-center gap-0.5 py-2.5 rounded-xl bg-surface border border-border text-foreground hover:border-primary/35 hover:bg-primary/5 transition-all"
                     >
-                      <InstagramIcon size={14} className="text-muted-foreground" /> Instagram
+                      <div className="flex items-center gap-1.5">
+                        <InstagramIcon size={13} className="text-muted-foreground" />
+                        <span className="text-sm font-semibold">Instagram</span>
+                      </div>
+                      {extractHandle(profile.instagramUrl) && (
+                        <p className="text-[9px] font-mono text-muted-foreground/55">{extractHandle(profile.instagramUrl)}</p>
+                      )}
                     </a>
                   )}
                   {profile.twitterUrl && (
@@ -683,9 +707,15 @@ export default function PublicProfile() {
                       href={profile.twitterUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-surface border border-border text-foreground hover:border-primary/35 hover:bg-primary/5 transition-all text-sm font-semibold"
+                      className="flex-1 flex flex-col items-center justify-center gap-0.5 py-2.5 rounded-xl bg-surface border border-border text-foreground hover:border-primary/35 hover:bg-primary/5 transition-all"
                     >
-                      <XIcon size={13} className="text-muted-foreground" /> X
+                      <div className="flex items-center gap-1.5">
+                        <XIcon size={13} className="text-muted-foreground" />
+                        <span className="text-sm font-semibold">X</span>
+                      </div>
+                      {extractHandle(profile.twitterUrl) && (
+                        <p className="text-[9px] font-mono text-muted-foreground/55">{extractHandle(profile.twitterUrl)}</p>
+                      )}
                     </a>
                   )}
                 </div>
