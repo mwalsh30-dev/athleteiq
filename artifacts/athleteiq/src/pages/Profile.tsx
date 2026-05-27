@@ -12,7 +12,8 @@ import {
   useGetFollowFollowers,
   useGetFollowIncoming,
 } from "@workspace/api-client-react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/lib/auth";
 import { POSITIONS, GRAD_CLASSES, US_STATES } from "@/lib/metrics";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -36,7 +37,7 @@ import { useToast } from "@/hooks/use-toast";
 import VerifiedBadge, { VerificationTier } from "@/components/VerifiedBadge";
 import UploadsSection from "@/components/UploadsSection";
 import PhotoCropModal from "@/components/PhotoCropModal";
-import { UserCircle, Save, Camera, Share2, Globe, Lock, ExternalLink, Users, ChevronRight, Search, UserCheck, Instagram, Twitter, Youtube, Film, Video } from "lucide-react";
+import { UserCircle, Save, Camera, Share2, Globe, Lock, ExternalLink, Users, ChevronRight, Search, UserCheck, Instagram, Twitter, Youtube, Film, Video, ShieldCheck } from "lucide-react";
 
 // ── Social link normalizers ─────────────────────────────────────────────
 function normalizeHandle(val: string | undefined, baseUrl: string): string | null {
@@ -330,7 +331,23 @@ export default function Profile() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [, navigate] = useLocation();
+  const { session } = useAuth();
+  const token = session?.access_token ?? "";
   const { data: athlete, isLoading } = useGetAthlete();
+
+  const adminCheck = useQuery({
+    queryKey: ["admin-check"],
+    queryFn: async () => {
+      const res = await fetch("/api/admin/check", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) throw new Error("not admin");
+      return res.json() as Promise<{ isAdmin: boolean }>;
+    },
+    enabled: !!token,
+    retry: false,
+    staleTime: 5 * 60 * 1000,
+  });
   const updateAthlete = useUpdateAthlete();
   const { data: following = [] } = useGetFollowFollowing();
   const { data: followers = [] } = useGetFollowFollowers();
@@ -1026,6 +1043,17 @@ export default function Profile() {
                   )}
                   {updateAthlete.isPending ? "Saving..." : "Save Profile"}
                 </Button>
+
+                {adminCheck.data?.isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => navigate("/admin")}
+                    className="w-full rounded-xl h-11 font-mono font-bold text-[11px] uppercase tracking-wider flex items-center justify-center gap-2 bg-card border border-border text-muted-foreground hover:text-foreground hover:border-primary/40 hover:bg-primary/5 transition-all"
+                  >
+                    <ShieldCheck size={14} className="text-primary" />
+                    Admin Panel
+                  </button>
+                )}
               </form>
             </Form>
           </div>
