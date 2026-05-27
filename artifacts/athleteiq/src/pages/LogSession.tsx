@@ -47,17 +47,29 @@ const CATEGORY_CFG: Record<string, { color: string; dot: string; display: string
   Profile:   { color: "text-green-400",  dot: "bg-green-400",   display: "Body Metrics" },
 };
 
-// ── Auto-format decimal on blur ───────────────────────────────────────────────
-// Timing: user types "468" → "4.68"; jump: "315" → "31.5"; whole-num: no change
-function autoFormatDecimal(key: string, raw: string): string {
-  const metric = METRICS.find((m) => m.key === key);
-  if (!metric || metric.decimals === 0 || !raw.trim()) return raw;
-  if (/^\d+$/.test(raw.trim())) {
-    const n = parseInt(raw.trim(), 10);
-    const divisor = metric.decimals === 2 ? 100 : 10;
-    return (n / divisor).toFixed(metric.decimals);
-  }
-  return raw;
+// ── Real-time decimal auto-format ────────────────────────────────────────────
+// Uses metric.decimals to determine placement:
+//   decimals=2  (timing):   444 → 4.44,  156 → 1.56
+//   decimals=1  (jump/wt):  1212 → 121.2, 1855 → 185.5
+//   decimals=0  (strength): 315 → 315  (no insertion)
+//
+// The user types digits only; the decimal is right-aligned automatically.
+// Backspacing removes the rightmost digit exactly as expected.
+
+function digitsToFormatted(digits: string, decimals: number): string {
+  if (!digits) return "";
+  if (decimals === 0) return digits;
+  const n = parseInt(digits, 10);
+  if (isNaN(n) || n === 0) return "";
+  return (n / Math.pow(10, decimals)).toFixed(decimals);
+}
+
+function valueToDigits(value: string, decimals: number): string {
+  if (!value || !value.trim()) return "";
+  const n = parseFloat(value);
+  if (isNaN(n) || n === 0) return "";
+  if (decimals > 0) return Math.round(n * Math.pow(10, decimals)).toString();
+  return Math.round(n).toString();
 }
 
 // ── String ↔ number converters ────────────────────────────────────────────────
@@ -216,7 +228,19 @@ function HeightInput({ value, onChange }: { value: string; onChange: (v: string)
   );
 }
 
-// ── Metric input with blur auto-format ────────────────────────────────────────
+// ── Metric input with real-time decimal formatting ────────────────────────────
+// Strategy: track a "raw digit buffer" in a ref. On every change event, extract
+// only the digit characters, strip leading zeros, then right-align the decimal.
+// The input's displayed value is always the formatted string derived from the
+// digit buffer, so the user sees the decimal appear immediately as they type.
+//
+// Backspace correctness: the browser removes one character from the formatted
+// string (e.g. "4.44" → "4.4"), we re-extract digits ("44"), and reformat
+// ("0.44"). This removes exactly the rightmost significant digit. ✓
+//
+// Sync from parent: on each render we check whether the parent `value` matches
+// what the digit buffer would produce. If not (form reset, edit-mode load), we
+// re-seed the buffer from the parent value.
 function MetricInput({ metricKey, value, onChange, placeholder, unit, compact = false }: {
   metricKey: string;
   value: string;
@@ -225,6 +249,39 @@ function MetricInput({ metricKey, value, onChange, placeholder, unit, compact = 
   unit: string;
   compact?: boolean;
 }) {
+  const metric   = METRICS.find((m) => m.key === metricKey);
+  const decimals = metric?.decimals ?? 0;
+
+  // Mutable digit buffer — does not drive renders on its own (parent `value`
+  // drives the re-render via onChange; the ref just remembers the digit string).
+  const rawRef = useRef<string>(valueToDigits(value, decimals));
+
+  // Keep display value derived from the buffer
+  const displayFromRef = () => digitsToFormatted(rawRef.current, decimals);
+
+  // Sync buffer when the parent value changes from outside (form reset, edit load)
+  const currentDisplay = displayFromRef();
+  if (value !== currentDisplay) {
+    rawRef.current = valueToDigits(value, decimals);
+  }
+
+  function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
+    // Strip everything that isn't a digit, then strip leading zeros
+    const digits = e.target.value.replace(/\D/g, "").replace(/^0+/, "");
+    rawRef.current = digits;
+
+    if (!digits) {
+      onChange("");
+      return;
+    }
+
+    if (decimals > 0) {
+      onChange((parseInt(digits, 10) / Math.pow(10, decimals)).toFixed(decimals));
+    } else {
+      onChange(digits);
+    }
+  }
+
   return (
     <div className="relative">
       <input
@@ -232,12 +289,8 @@ function MetricInput({ metricKey, value, onChange, placeholder, unit, compact = 
         data-testid={`input-metric-${metricKey}`}
         inputMode="numeric"
         placeholder={placeholder}
-        value={value}
-        onChange={(e) => onChange(e.target.value.replace(/[^\d.]/g, ""))}
-        onBlur={(e) => {
-          const formatted = autoFormatDecimal(metricKey, e.target.value);
-          if (formatted !== e.target.value) onChange(formatted);
-        }}
+        value={displayFromRef()}
+        onChange={handleChange}
         className={cn(
           "w-full bg-background border border-border rounded-xl px-3 pr-10 text-sm font-mono text-foreground placeholder:text-muted-foreground/30 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all",
           compact ? "py-2" : "py-2.5",
