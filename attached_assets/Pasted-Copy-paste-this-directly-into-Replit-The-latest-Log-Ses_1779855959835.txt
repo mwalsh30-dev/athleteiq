@@ -1,0 +1,109 @@
+Copy/paste this directly into Replit:
+
+> The latest Log Session update improved functionality, but there are still two significant UX/UI issues that need to be addressed.
+
+1. Remove the Quick Templates Section
+
+The current Quick Templates implementation feels redundant and visually distracting.
+
+Current problem:
+
+The template buttons duplicate the purpose of Session Type.
+
+Users are effectively choosing the same thing twice.
+
+The buttons create unnecessary visual clutter.
+
+Even after redesigning them, they still pull attention away from the actual form.
+
+They do not match the clean, premium AthleteIQ aesthetic.
+
+
+Requirements:
+
+Remove the entire Quick Templates section.
+
+Remove all template buttons (Speed, Testing, Strength, Body).
+
+Begin the form immediately below the Log Session header.
+
+Use Session Type as the sole control mechanism.
+
+
+Desired behavior:
+
+Selecting "Speed Session" automatically shows speed metrics only.
+
+Selecting "Strength Session" automatically shows strength metrics only.
+
+Selecting "Body Measurements" automatically shows body metrics only.
+
+Selecting "Testing Day" shows all metrics.
+
+
+This creates the same functionality with a much cleaner UI.
+
+The goal is to reduce visual noise and make the page feel more professional and recruiting-focused.
+
+
+---
+
+2. Fix the Date / Source Mobile Layout
+
+The Date / Source row is still broken on mobile.
+
+The issue was not resolved in the last update.
+
+Current issue:
+
+The Date field is wider than its container.
+
+The Source dropdown is overlapping/crowding the Date field.
+
+The row does not align with the Session Type / Surface row beneath it.
+
+The layout looks visually broken on smaller screens.
+
+
+Requirements:
+
+Date and Source must use the exact same responsive grid structure as Session Type and Surface.
+
+Each field should occupy 50% of the available width.
+
+The Date picker component must respect container boundaries.
+
+No overflow.
+
+No overlap.
+
+No clipping.
+
+Apply proper flex/grid constraints and width restrictions so the Date picker cannot exceed its container.
+
+Match the spacing, sizing, and alignment used by the Session Type / Surface row.
+
+
+Please inspect the actual rendered DOM and CSS because the issue appears to be caused by the Date picker component ignoring container constraints rather than a simple spacing problem.
+
+
+---
+
+Overall Goal
+
+The Log Session page should feel clean, premium, and mobile-first.
+
+Priorities:
+
+Remove duplicate functionality.
+
+Reduce visual clutter.
+
+Fix the broken mobile layout.
+
+Maintain AthleteIQ's premium recruiting-platform aesthetic.
+
+Make the form the primary focus of the page rather than auxiliary controls.
+
+
+The final design should feel closer to a professional recruiting database and less like a fitness tracking app.

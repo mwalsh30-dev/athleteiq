@@ -107,6 +107,7 @@ router.get("/athlete", async (req, res) => {
     hudlUrl: athlete.hudlUrl ?? null,
     youtubeUrl: athlete.youtubeUrl ?? null,
     highlightUrl: athlete.highlightUrl ?? null,
+    bio: athlete.bio ?? null,
   });
   if (!parsed.success) {
     return res.status(500).json({ error: "Internal server error" });
@@ -135,6 +136,7 @@ router.put("/athlete", async (req, res) => {
       hudlUrl: bodyResult.data.hudlUrl ?? null,
       youtubeUrl: bodyResult.data.youtubeUrl ?? null,
       highlightUrl: bodyResult.data.highlightUrl ?? null,
+      bio: bodyResult.data.bio ?? null,
     })
     .where(eq(athletesTable.id, athlete.id))
     .returning();
@@ -174,6 +176,7 @@ router.put("/athlete", async (req, res) => {
     hudlUrl: row.hudlUrl ?? null,
     youtubeUrl: row.youtubeUrl ?? null,
     highlightUrl: row.highlightUrl ?? null,
+    bio: row.bio ?? null,
   });
   if (!parsed.success) {
     return res.status(500).json({ error: "Internal server error" });

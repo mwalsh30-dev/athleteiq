@@ -29,29 +29,60 @@ import {
   GitCompare,
   X,
   CheckCircle2,
-  Instagram,
-  Twitter,
   Film,
-  Video,
-  Youtube,
   ArrowRight,
   BadgeCheck,
   ExternalLink,
   Copy,
+  GraduationCap,
+  MapPin,
+  Ruler,
+  Zap,
+  Timer,
 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { useQueryClient } from "@tanstack/react-query";
 
+// ── X logo SVG ─────────────────────────────────────────────────────────────────
+function XIcon({ size = 14, className = "" }: { size?: number; className?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" className={className}>
+      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.747l7.73-8.835L1.254 2.25H8.08l4.259 5.63L18.244 2.25zm-1.161 17.52h1.833L7.084 4.126H5.117L17.083 19.77z" />
+    </svg>
+  );
+}
+
+function InstagramIcon({ size = 14, className = "" }: { size?: number; className?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className={className}>
+      <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+      <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+    </svg>
+  );
+}
+
+// ── Platform detection ────────────────────────────────────────────────────────
+function detectPlatform(url: string): { name: string } {
+  const lower = url.toLowerCase();
+  if (lower.includes("hudl.com")) return { name: "Hudl" };
+  if (lower.includes("youtube.com") || lower.includes("youtu.be")) return { name: "YouTube" };
+  if (lower.includes("vimeo.com")) return { name: "Vimeo" };
+  if (lower.includes("sportsrecruits.com")) return { name: "SportsRecruits" };
+  if (lower.includes("ncsa")) return { name: "NCSA" };
+  return { name: "Highlight Film" };
+}
+
 // ── Tier config ───────────────────────────────────────────────────────────────
 const TIER_CONFIG: Record<string, { color: string; bg: string; border: string; desc: string }> = {
-  Elite:         { color: "text-yellow-400",      bg: "bg-yellow-500/10",  border: "border-yellow-500/25",  desc: "Top 5% nationally. Multiple D1 offers expected."                      },
-  "D1 Prospect": { color: "text-primary",         bg: "bg-primary/10",     border: "border-primary/25",     desc: "Division I prospect. Strong all-around combine profile."              },
-  Varsity:       { color: "text-sky-400",         bg: "bg-sky-500/10",     border: "border-sky-500/25",     desc: "Quality varsity performer. Recruitable at D2/D3 level."               },
-  Developmental: { color: "text-amber-400",       bg: "bg-amber-500/10",   border: "border-amber-500/25",   desc: "Solid foundation with room to grow."                                  },
-  Beginner:      { color: "text-violet-400",      bg: "bg-violet-500/10",  border: "border-violet-500/25",  desc: "Building the athletic foundation. Early training drives rapid gains." },
-  Developing:    { color: "text-muted-foreground", bg: "bg-muted/20",      border: "border-border",         desc: "Early in development. Log sessions to unlock your score."             },
+  Elite:         { color: "text-yellow-400",       bg: "bg-yellow-500/10",  border: "border-yellow-500/25",  desc: "Top 5% nationally. Multiple D1 offers expected."                      },
+  "D1 Prospect": { color: "text-primary",          bg: "bg-primary/10",     border: "border-primary/25",     desc: "Division I prospect. Strong all-around combine profile."              },
+  Varsity:       { color: "text-sky-400",          bg: "bg-sky-500/10",     border: "border-sky-500/25",     desc: "Quality varsity performer. Recruitable at D2/D3 level."               },
+  Developmental: { color: "text-amber-400",        bg: "bg-amber-500/10",   border: "border-amber-500/25",   desc: "Solid foundation with room to grow."                                  },
+  Beginner:      { color: "text-violet-400",       bg: "bg-violet-500/10",  border: "border-violet-500/25",  desc: "Building the athletic foundation. Early training drives rapid gains." },
+  Developing:    { color: "text-muted-foreground", bg: "bg-muted/20",       border: "border-border",         desc: "Early in development. Log sessions to unlock your score."             },
 };
 
 // ── Performance categories ─────────────────────────────────────────────────────
@@ -142,15 +173,6 @@ function CompareSection({ athleteId, myName, theirName }: { athleteId: number; m
       </div>
     </div>
   );
-}
-
-// ── Handle extractor ──────────────────────────────────────────────────────────
-function extractHandle(url: string): string {
-  try {
-    const { pathname } = new URL(url);
-    const seg = pathname.replace(/^\//, "").split("/")[0];
-    return seg ? `@${seg}` : url;
-  } catch { return url; }
 }
 
 // ── Mini athlete row ──────────────────────────────────────────────────────────
@@ -314,14 +336,12 @@ function MetricDetailModal({
               <DialogTitle className="font-display font-bold text-xl text-foreground">{metric.label}</DialogTitle>
             </DialogHeader>
             <div className="p-5 space-y-4">
-              {/* PR value */}
               <div className="rounded-xl bg-surface/60 border border-border/60 p-4 text-center">
                 <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground mb-1">All-Time Best</p>
                 <p className="font-display font-bold text-5xl text-primary tabular-nums leading-none">{formatValue(metric.key, value)}</p>
                 {metric.unit && <p className="text-xs font-mono text-muted-foreground/60 mt-1">{metric.unit}</p>}
               </div>
 
-              {/* Verification */}
               <div className={cn(
                 "rounded-xl p-3 flex items-center gap-3 border",
                 isVerified ? "bg-primary/8 border-primary/25" : "bg-surface border-border/50",
@@ -341,7 +361,6 @@ function MetricDetailModal({
                 </div>
               </div>
 
-              {/* Lower/higher context */}
               {metric.lowerIsBetter != null && (
                 <p className="text-[10px] font-mono text-muted-foreground/60 text-center">
                   {metric.lowerIsBetter ? "Lower is better for this metric" : "Higher is better for this metric"}
@@ -370,6 +389,61 @@ function HeroMetricTile({ label, value, isVerified, onClick }: { label: string; 
       {value && isVerified && <BadgeCheck size={8} className="text-primary flex-shrink-0" />}
       <p className="text-[8px] font-mono uppercase tracking-wider text-muted-foreground/50 text-center leading-tight mt-0.5 px-1">{label}</p>
     </button>
+  );
+}
+
+// ── Recruiting Snapshot card ──────────────────────────────────────────────────
+function RecruitingSnapshot({
+  profile,
+  bests,
+}: {
+  profile: {
+    name: string;
+    position?: string | null;
+    gradClass?: string | null;
+    state?: string | null;
+    age?: number | null;
+    sessionCount?: number;
+    verificationTier?: string | null;
+  };
+  bests: Record<string, number>;
+}) {
+  const fortyBest = bests["forty"] != null ? formatValue("forty", bests["forty"]!) : null;
+  const vertBest = bests["vertical"] != null ? formatValue("vertical", bests["vertical"]!) : null;
+  const heightVal = bests["height"];
+  const weightVal = bests["weight"];
+  const sizeStr = [
+    heightVal ? formatHeight(heightVal) : null,
+    weightVal ? `${Math.round(weightVal)} lb` : null,
+  ].filter(Boolean).join(" / ");
+
+  const snapshotItems = [
+    sizeStr       ? { icon: Ruler,         label: "Size",     value: sizeStr }                          : null,
+    fortyBest     ? { icon: Timer,         label: "40 Yard",  value: fortyBest }                        : null,
+    vertBest      ? { icon: Zap,           label: "Vertical", value: vertBest }                         : null,
+    profile.state ? { icon: MapPin,        label: "State",    value: profile.state }                    : null,
+    profile.gradClass ? { icon: GraduationCap, label: "Class", value: `'${profile.gradClass.slice(-2)}` } : null,
+    (profile.sessionCount ?? 0) > 0 ? { icon: TrendingUp, label: "Sessions", value: String(profile.sessionCount) } : null,
+  ].filter(Boolean) as { icon: React.ComponentType<{ size?: number; className?: string }>; label: string; value: string }[];
+
+  if (snapshotItems.length === 0) return null;
+
+  return (
+    <div className="rounded-2xl bg-card border border-border overflow-hidden card-glow">
+      <div className="px-5 py-4 border-b border-border/60">
+        <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">At a Glance</p>
+        <h2 className="font-display font-bold text-lg text-foreground tracking-wide leading-tight mt-0.5">Recruiting Snapshot</h2>
+      </div>
+      <div className="p-4 grid grid-cols-3 gap-2">
+        {snapshotItems.map(({ icon: Icon, label, value }) => (
+          <div key={label} className="flex flex-col items-center gap-1.5 py-3 rounded-xl bg-surface/60 border border-border/50">
+            <Icon size={13} className="text-primary flex-shrink-0" />
+            <p className="font-display font-bold text-base text-foreground leading-none tabular-nums">{value}</p>
+            <p className="text-[8px] font-mono uppercase tracking-wider text-muted-foreground/50">{label}</p>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -450,6 +524,10 @@ export default function PublicProfile() {
     weightVal ? `${Math.round(weightVal)} lb` : null,
   ].filter(Boolean).join(" · ");
 
+  // Primary film link (prefer hudlUrl, fallback to youtubeUrl, highlightUrl for legacy data)
+  const filmUrl = profile?.hudlUrl ?? profile?.youtubeUrl ?? profile?.highlightUrl ?? null;
+  const filmPlatform = filmUrl ? detectPlatform(filmUrl) : null;
+
   // Hero metrics
   const HERO_KEYS = ["forty", "tenYdSplit", "vertical", "broadJump"] as const;
   const heroMetrics = HERO_KEYS.map((key) => ({
@@ -459,13 +537,6 @@ export default function PublicProfile() {
   }));
   const hasHeroMetrics = heroMetrics.some((h) => h.value != null);
 
-  // Film links
-  const filmLinks = [
-    { label: "Hudl",      url: profile?.hudlUrl ?? null,      icon: Film   },
-    { label: "Highlight", url: profile?.highlightUrl ?? null, icon: Video  },
-    { label: "YouTube",   url: profile?.youtubeUrl ?? null,   icon: Youtube },
-  ].filter((f) => !!f.url);
-
   // Has any performance data
   const hasPerfData = PERF_CATEGORIES.some((cat) =>
     METRICS.some((m) => m.category === cat.metricCategory && bests[m.key] != null)
@@ -473,6 +544,7 @@ export default function PublicProfile() {
 
   return (
     <div className="px-4 py-5 space-y-4 animate-fade-up">
+
       {/* ── Navigation bar ────────────────────────────────────────────── */}
       <div className="flex items-center justify-between">
         <Link href="/rankings" className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors font-mono font-semibold">
@@ -493,6 +565,7 @@ export default function PublicProfile() {
       <div className="relative rounded-2xl bg-card border border-border overflow-hidden card-glow">
         <div className="h-0.5 w-full bg-gradient-to-r from-primary/30 via-primary to-primary/30" />
         <div className="p-5 space-y-4">
+
           {/* Identity row */}
           <div className="flex items-start gap-4">
             {/* Avatar */}
@@ -518,7 +591,7 @@ export default function PublicProfile() {
                   <h1 className="font-display font-bold text-2xl text-foreground leading-tight tracking-wide">{profile.name}</h1>
                   {profile.school && <p className="text-sm text-muted-foreground/80 mt-0.5 truncate">{profile.school}</p>}
 
-                  {/* Recruiting tags */}
+                  {/* Recruiting tags — position, class, state as badges */}
                   <div className="flex flex-wrap gap-1.5 mt-2">
                     {profile.position && (
                       <span className="text-[11px] font-mono font-bold text-foreground px-2 py-0.5 bg-surface border border-border rounded-md">{profile.position}</span>
@@ -527,7 +600,9 @@ export default function PublicProfile() {
                       <span className="text-[11px] font-mono text-muted-foreground px-2 py-0.5 rounded-md border border-border/50">Class of {profile.gradClass}</span>
                     )}
                     {profile.state && (
-                      <span className="text-[11px] font-mono text-muted-foreground/60">{profile.state}</span>
+                      <span className="flex items-center gap-1 text-[11px] font-mono text-muted-foreground/70 px-2 py-0.5 rounded-md border border-border/40 bg-surface/40">
+                        <MapPin size={9} className="flex-shrink-0" />{profile.state}
+                      </span>
                     )}
                   </div>
 
@@ -544,6 +619,11 @@ export default function PublicProfile() {
               ) : null}
             </div>
           </div>
+
+          {/* Bio */}
+          {!isLoading && profile?.bio && (
+            <p className="text-sm text-muted-foreground/80 leading-relaxed border-t border-border/30 pt-3">{profile.bio}</p>
+          )}
 
           {/* Hero metric tiles — 4-col */}
           {isLoading ? (
@@ -564,18 +644,51 @@ export default function PublicProfile() {
             </div>
           ) : null}
 
-          {/* Social links (below hero, inline) */}
-          {!isLoading && profile && (profile.instagramUrl || profile.twitterUrl) && (
-            <div className="flex items-center gap-3 pt-1">
-              {profile.instagramUrl && (
-                <a href={profile.instagramUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-[10px] font-mono text-muted-foreground hover:text-foreground transition-colors truncate max-w-[130px]">
-                  <Instagram size={11} className="flex-shrink-0" /><span className="truncate">{extractHandle(profile.instagramUrl)}</span>
+          {/* Social + Watch Film buttons */}
+          {!isLoading && profile && (profile.instagramUrl || profile.twitterUrl || filmUrl) && (
+            <div className="space-y-2">
+              {/* Watch Film — full width primary CTA */}
+              {filmUrl && (
+                <a
+                  href={filmUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-between w-full px-4 py-3 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
+                >
+                  <span className="flex items-center gap-2 text-sm font-bold">
+                    <Film size={15} />
+                    Watch Film
+                  </span>
+                  <span className="flex items-center gap-1.5 text-[10px] font-mono font-semibold opacity-80">
+                    {filmPlatform?.name} <ExternalLink size={11} />
+                  </span>
                 </a>
               )}
-              {profile.twitterUrl && (
-                <a href={profile.twitterUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-[10px] font-mono text-muted-foreground hover:text-foreground transition-colors truncate max-w-[130px]">
-                  <Twitter size={11} className="flex-shrink-0" /><span className="truncate">{extractHandle(profile.twitterUrl)}</span>
-                </a>
+
+              {/* Social links — pill buttons */}
+              {(profile.instagramUrl || profile.twitterUrl) && (
+                <div className="flex gap-2">
+                  {profile.instagramUrl && (
+                    <a
+                      href={profile.instagramUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-surface border border-border text-foreground hover:border-primary/35 hover:bg-primary/5 transition-all text-sm font-semibold"
+                    >
+                      <InstagramIcon size={14} className="text-muted-foreground" /> Instagram
+                    </a>
+                  )}
+                  {profile.twitterUrl && (
+                    <a
+                      href={profile.twitterUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-surface border border-border text-foreground hover:border-primary/35 hover:bg-primary/5 transition-all text-sm font-semibold"
+                    >
+                      <XIcon size={13} className="text-muted-foreground" /> X
+                    </a>
+                  )}
+                </div>
               )}
             </div>
           )}
@@ -584,7 +697,7 @@ export default function PublicProfile() {
           {!isLoading && profile && !isMyProfile && followStatus && (
             <div className="pt-1 border-t border-border/30">
               {status === "none" && (
-                <button onClick={() => sendRequest({ athleteId })} disabled={sending} className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors disabled:opacity-60">
+                <button onClick={() => sendRequest({ athleteId })} disabled={sending} className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-surface border border-border text-sm font-semibold text-foreground hover:border-primary/35 hover:bg-primary/5 transition-all disabled:opacity-60">
                   <UserPlus size={15} />{sending ? "Following…" : "Follow"}
                 </button>
               )}
@@ -619,7 +732,36 @@ export default function PublicProfile() {
         </div>
       </div>
 
-      {/* ── 2. ATHLETEIQ SCORE ──────────────────────────────────────────── */}
+      {/* ── 2. CONNECTIONS — above AthleteIQ ────────────────────────────── */}
+      {!isLoading && profile && (
+        <div className="flex gap-2">
+          <button
+            onClick={() => setDrawerType("followers")}
+            className="flex-1 flex flex-col items-center py-3 rounded-xl bg-surface border border-border hover:border-primary/25 transition-all"
+          >
+            <span className="font-display font-bold text-xl text-foreground leading-none">{profile.followerCount ?? 0}</span>
+            <span className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground mt-0.5 flex items-center gap-1"><Users size={9} /> Followers</span>
+          </button>
+          <button
+            onClick={() => setDrawerType("following")}
+            className="flex-1 flex flex-col items-center py-3 rounded-xl bg-surface border border-border hover:border-primary/25 transition-all"
+          >
+            <span className="font-display font-bold text-xl text-foreground leading-none">{profile.followingCount ?? 0}</span>
+            <span className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground mt-0.5 flex items-center gap-1"><UserCheck size={9} /> Following</span>
+          </button>
+          {isMyProfile && (
+            <button
+              onClick={() => navigate("/profile")}
+              className="flex-1 flex flex-col items-center justify-center py-3 rounded-xl bg-primary/8 border border-primary/20 hover:border-primary/40 transition-all"
+            >
+              <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-primary">Edit Profile</span>
+            </button>
+          )}
+        </div>
+      )}
+      {isLoading && <Skeleton className="h-14 rounded-xl" />}
+
+      {/* ── 3. ATHLETEIQ SCORE ──────────────────────────────────────────── */}
       {!isLoading && profile?.athleteIQ != null && (
         <div className="rounded-2xl bg-card border border-border overflow-hidden card-glow">
           <div className="px-5 py-4">
@@ -641,7 +783,6 @@ export default function PublicProfile() {
               )}
             </div>
 
-            {/* Session count stat */}
             {(profile.sessionCount ?? 0) > 0 && (
               <div className="mt-4 pt-3 border-t border-border/40 flex items-center gap-3">
                 <div className="flex items-center gap-1.5">
@@ -656,36 +797,12 @@ export default function PublicProfile() {
       )}
       {isLoading && <Skeleton className="h-28 rounded-2xl" />}
 
-      {/* ── 3. FILM ─────────────────────────────────────────────────────── */}
-      {!isLoading && filmLinks.length > 0 && (
-        <div className="rounded-2xl bg-card border border-border overflow-hidden card-glow">
-          <div className="px-5 py-4 border-b border-border/60 flex items-center gap-3">
-            <Film size={15} className="text-primary flex-shrink-0" />
-            <div>
-              <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">Film Room</p>
-              <h2 className="font-display font-bold text-lg text-foreground tracking-wide leading-tight">Highlight Film</h2>
-            </div>
-          </div>
-          <div className="p-3 space-y-2">
-            {filmLinks.map(({ label, url, icon: Icon }) => (
-              <a
-                key={label}
-                href={url!}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-between px-4 py-3 rounded-xl bg-surface border border-border hover:border-primary/35 hover:bg-primary/5 transition-all group"
-              >
-                <span className="flex items-center gap-2.5 text-sm font-semibold text-foreground">
-                  <Icon size={15} className="text-primary flex-shrink-0" />{label}
-                </span>
-                <ExternalLink size={13} className="text-muted-foreground/40 group-hover:text-primary transition-colors" />
-              </a>
-            ))}
-          </div>
-        </div>
+      {/* ── 4. RECRUITING SNAPSHOT ──────────────────────────────────────── */}
+      {!isLoading && profile && (
+        <RecruitingSnapshot profile={profile} bests={bests} />
       )}
 
-      {/* ── 4. PERFORMANCE METRICS ──────────────────────────────────────── */}
+      {/* ── 5. PERFORMANCE METRICS ──────────────────────────────────────── */}
       {isLoading ? (
         <Skeleton className="h-48 rounded-2xl" />
       ) : hasPerfData ? (
@@ -708,37 +825,9 @@ export default function PublicProfile() {
         </div>
       ) : null}
 
-      {/* ── 5. COMPARE ──────────────────────────────────────────────────── */}
+      {/* ── 6. COMPARE ──────────────────────────────────────────────────── */}
       {status === "friends" && showCompare && profile && (
         <CompareSection athleteId={athleteId} myName={myAthlete?.name ?? "You"} theirName={profile.name} />
-      )}
-
-      {/* ── 6. FOLLOWERS / FOLLOWING (deemphasized) ─────────────────────── */}
-      {!isLoading && profile && (
-        <div className="flex gap-2">
-          <button
-            onClick={() => setDrawerType("followers")}
-            className="flex-1 flex flex-col items-center py-3 rounded-xl bg-surface border border-border hover:border-primary/25 transition-all"
-          >
-            <span className="font-display font-bold text-xl text-foreground leading-none">{profile.followerCount ?? 0}</span>
-            <span className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground mt-0.5 flex items-center gap-1"><Users size={9} /> Followers</span>
-          </button>
-          <button
-            onClick={() => setDrawerType("following")}
-            className="flex-1 flex flex-col items-center py-3 rounded-xl bg-surface border border-border hover:border-primary/25 transition-all"
-          >
-            <span className="font-display font-bold text-xl text-foreground leading-none">{profile.followingCount ?? 0}</span>
-            <span className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground mt-0.5 flex items-center gap-1"><UserCheck size={9} /> Following</span>
-          </button>
-          {isMyProfile && (
-            <button
-              onClick={() => navigate("/profile")}
-              className="flex-1 flex flex-col items-center py-3 rounded-xl bg-primary/8 border border-primary/20 hover:border-primary/40 transition-all"
-            >
-              <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-primary">Edit Profile</span>
-            </button>
-          )}
-        </div>
       )}
 
       {/* ── 7. SHARE STRIP ──────────────────────────────────────────────── */}

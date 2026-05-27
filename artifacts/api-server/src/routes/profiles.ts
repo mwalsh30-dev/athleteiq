@@ -119,6 +119,7 @@ router.get("/athletes/:username", async (req, res, next) => {
     hudlUrl: athlete.hudlUrl ?? null,
     youtubeUrl: athlete.youtubeUrl ?? null,
     highlightUrl: athlete.highlightUrl ?? null,
+    bio: athlete.bio ?? null,
   });
 });
 

@@ -17,6 +17,7 @@ import { useAuth } from "@/lib/auth";
 import { POSITIONS, GRAD_CLASSES, US_STATES } from "@/lib/metrics";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Form,
   FormField,
@@ -49,11 +50,7 @@ import {
   ChevronRight,
   Search,
   UserCheck,
-  Instagram,
-  Twitter,
-  Youtube,
   Film,
-  Video,
   ShieldCheck,
   ArrowRight,
   BadgeCheck,
@@ -62,7 +59,27 @@ import {
   Share2,
 } from "lucide-react";
 
-// ── Social link normalizers ────────────────────────────────────────────────────
+// ── X logo SVG ─────────────────────────────────────────────────────────────────
+function XIcon({ size = 14, className = "" }: { size?: number; className?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" className={className}>
+      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.747l7.73-8.835L1.254 2.25H8.08l4.259 5.63L18.244 2.25zm-1.161 17.52h1.833L7.084 4.126H5.117L17.083 19.77z" />
+    </svg>
+  );
+}
+
+// ── Instagram icon (inline) ────────────────────────────────────────────────────
+function InstagramIcon({ size = 14, className = "" }: { size?: number; className?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className={className}>
+      <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+      <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+    </svg>
+  );
+}
+
+// ── Normalizers ────────────────────────────────────────────────────────────────
 function normalizeHandle(val: string | undefined, baseUrl: string): string | null {
   if (!val) return null;
   const trimmed = val.trim();
@@ -79,7 +96,7 @@ function normalizeUrl(val: string | undefined): string | null {
   return trimmed;
 }
 
-// ── Profile form schema ─────────────────────────────────────────────────────────
+// ── Form schema ────────────────────────────────────────────────────────────────
 const profileSchema = z.object({
   name:         z.string().min(1, "Name is required"),
   school:       z.string().optional(),
@@ -87,11 +104,10 @@ const profileSchema = z.object({
   gradClass:    z.string().optional(),
   state:        z.string().optional(),
   age:          z.string().optional(),
+  bio:          z.string().max(400, "Bio must be 400 characters or less").optional(),
+  filmUrl:      z.string().optional(),
   instagramUrl: z.string().optional(),
   twitterUrl:   z.string().optional(),
-  hudlUrl:      z.string().optional(),
-  youtubeUrl:   z.string().optional(),
-  highlightUrl: z.string().optional(),
 });
 type ProfileFormValues = z.infer<typeof profileSchema>;
 
@@ -190,13 +206,14 @@ function ShareSection({ athlete }: { athlete: { username?: string | null; profil
               : "bg-surface border-border text-muted-foreground hover:text-foreground",
           )}
         >
-          {savingVisibility ? <div className="w-3 h-3 border border-current border-t-transparent rounded-full animate-spin" /> : isPublic ? <Globe size={11} /> : <Lock size={11} />}
+          {savingVisibility
+            ? <div className="w-3 h-3 border border-current border-t-transparent rounded-full animate-spin" />
+            : isPublic ? <Globe size={11} /> : <Lock size={11} />}
           {isPublic ? "Public" : "Private"}
         </button>
       </div>
 
       <div className="p-5 space-y-4">
-        {/* Username */}
         <div>
           <div className="flex items-center justify-between mb-1.5">
             <label className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">Username</label>
@@ -207,10 +224,7 @@ function ShareSection({ athlete }: { athlete: { username?: string | null; profil
             )}
           </div>
           <div className="flex gap-2">
-            <div className={cn(
-              "flex-1 flex items-center rounded-xl border overflow-hidden transition-all",
-              editingUsername ? "border-primary/50 bg-background" : "border-border/50 bg-surface/60",
-            )}>
+            <div className={cn("flex-1 flex items-center rounded-xl border overflow-hidden transition-all", editingUsername ? "border-primary/50 bg-background" : "border-border/50 bg-surface/60")}>
               <span className={cn("pl-3 text-sm font-mono select-none", editingUsername ? "text-primary/70" : "text-muted-foreground/40")}>@</span>
               <input
                 type="text"
@@ -220,10 +234,7 @@ function ShareSection({ athlete }: { athlete: { username?: string | null; profil
                 onKeyDown={(e) => e.key === "Enter" && handleSaveUsername()}
                 placeholder="your_username"
                 maxLength={24}
-                className={cn(
-                  "flex-1 px-2 py-2.5 text-sm bg-transparent outline-none font-mono",
-                  editingUsername ? "text-foreground placeholder:text-muted-foreground/40" : "text-foreground/60 cursor-default select-none",
-                )}
+                className={cn("flex-1 px-2 py-2.5 text-sm bg-transparent outline-none font-mono", editingUsername ? "text-foreground placeholder:text-muted-foreground/40" : "text-foreground/60 cursor-default select-none")}
               />
             </div>
             {editingUsername && (
@@ -240,30 +251,18 @@ function ShareSection({ athlete }: { athlete: { username?: string | null; profil
           {editingUsername && <p className="text-[10px] text-muted-foreground/50 mt-1.5 font-mono">Letters, numbers, underscores · 3–24 characters</p>}
         </div>
 
-        {/* Share actions */}
         {username && isPublic ? (
           <div className="space-y-2">
-            <button
-              onClick={handleShare}
-              className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
-            >
+            <button onClick={handleShare} className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-colors">
               <span className="flex items-center gap-2 text-sm font-semibold"><Share2 size={15} /> Share Recruiting Profile</span>
               <ArrowRight size={15} />
             </button>
             <div className="grid grid-cols-2 gap-2">
-              <button
-                onClick={handleCopy}
-                className="flex items-center justify-center gap-2 py-2.5 rounded-xl border border-border bg-surface text-sm font-semibold text-foreground hover:border-primary/30 hover:bg-primary/5 transition-all"
-              >
+              <button onClick={handleCopy} className="flex items-center justify-center gap-2 py-2.5 rounded-xl border border-border bg-surface text-sm font-semibold text-foreground hover:border-primary/30 hover:bg-primary/5 transition-all">
                 <Copy size={13} className="text-muted-foreground" />
                 {copied ? "Copied!" : "Copy Link"}
               </button>
-              <a
-                href={profileUrl ?? "#"}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-center gap-2 py-2.5 rounded-xl border border-border bg-surface text-sm font-semibold text-foreground hover:border-primary/30 hover:bg-primary/5 transition-all"
-              >
+              <a href={profileUrl ?? "#"} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 py-2.5 rounded-xl border border-border bg-surface text-sm font-semibold text-foreground hover:border-primary/30 hover:bg-primary/5 transition-all">
                 <ExternalLink size={13} className="text-muted-foreground" />
                 Preview Profile
               </a>
@@ -285,7 +284,7 @@ function ShareSection({ athlete }: { athlete: { username?: string | null; profil
   );
 }
 
-// ── Main Profile component ──────────────────────────────────────────────────────
+// ── Main Profile page ──────────────────────────────────────────────────────────
 export default function Profile() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -328,7 +327,7 @@ export default function Profile() {
 
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchema),
-    defaultValues: { name: "", school: "", position: "", gradClass: "", state: "", age: "" },
+    defaultValues: { name: "", school: "", position: "", gradClass: "", state: "", age: "", bio: "", filmUrl: "", instagramUrl: "", twitterUrl: "" },
   });
   const { reset } = form;
   const updateAthlete = useUpdateAthlete();
@@ -344,11 +343,10 @@ export default function Profile() {
       gradClass:    athlete.gradClass ?? "",
       state:        athlete.state ?? "",
       age:          athlete.age != null ? String(athlete.age) : "",
+      bio:          athlete.bio ?? "",
+      filmUrl:      athlete.hudlUrl ?? athlete.youtubeUrl ?? athlete.highlightUrl ?? "",
       instagramUrl: athlete.instagramUrl ?? "",
       twitterUrl:   athlete.twitterUrl ?? "",
-      hudlUrl:      athlete.hudlUrl ?? "",
-      youtubeUrl:   athlete.youtubeUrl ?? "",
-      highlightUrl: athlete.highlightUrl ?? "",
     });
   }, [athlete, reset]);
 
@@ -387,6 +385,7 @@ export default function Profile() {
   }
 
   function onSubmit(values: ProfileFormValues) {
+    const filmUrl = normalizeUrl(values.filmUrl);
     updateAthlete.mutate(
       {
         data: {
@@ -396,11 +395,12 @@ export default function Profile() {
           gradClass:    values.gradClass || null,
           state:        values.state || null,
           age:          values.age ? parseInt(values.age, 10) : null,
+          bio:          values.bio || null,
+          hudlUrl:      filmUrl,
+          youtubeUrl:   null,
+          highlightUrl: null,
           instagramUrl: normalizeHandle(values.instagramUrl, "https://instagram.com"),
           twitterUrl:   normalizeHandle(values.twitterUrl, "https://x.com"),
-          hudlUrl:      normalizeUrl(values.hudlUrl),
-          youtubeUrl:   normalizeUrl(values.youtubeUrl),
-          highlightUrl: normalizeUrl(values.highlightUrl),
         },
       },
       {
@@ -435,10 +435,9 @@ export default function Profile() {
 
       <div className="px-4 py-5 space-y-4 animate-fade-up" data-testid="profile-page">
 
-        {/* ── IDENTITY HEADER ─────────────────────────────────────────────── */}
+        {/* ── IDENTITY HEADER ───────────────────────────────────────────── */}
         <div className="rounded-2xl bg-card border border-border overflow-hidden card-glow">
           <div className="p-5 flex items-center gap-4">
-            {/* Avatar */}
             <label
               htmlFor="avatar-file-input"
               className="relative w-16 h-16 rounded-full overflow-hidden ring-2 ring-border cursor-pointer group flex-shrink-0 block active:scale-95 transition-transform"
@@ -476,7 +475,6 @@ export default function Profile() {
               className="hidden"
               onChange={handleAvatarFileChange}
             />
-
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-wrap">
                 <p className="font-display font-bold text-xl text-foreground tracking-wide truncate leading-tight">{athlete?.name ?? "—"}</p>
@@ -495,7 +493,7 @@ export default function Profile() {
           </div>
         </div>
 
-        {/* ── ADMIN TOOLS ──────────────────────────────────────────────────── */}
+        {/* ── ADMIN TOOLS ───────────────────────────────────────────────── */}
         {adminCheck.data?.isAdmin && (
           <button
             type="button"
@@ -524,9 +522,7 @@ export default function Profile() {
                   <p className="text-[8px] font-mono uppercase tracking-wider text-muted-foreground/50 mt-1">Pending</p>
                 </div>
                 <div className="rounded-xl bg-background/60 border border-border/60 px-3 py-2.5 text-center">
-                  <p className="font-display font-bold text-xl text-foreground leading-none">
-                    {adminStats.isLoading ? "—" : (adminStats.data?.totalAthletes ?? 0)}
-                  </p>
+                  <p className="font-display font-bold text-xl text-foreground leading-none">{adminStats.isLoading ? "—" : (adminStats.data?.totalAthletes ?? 0)}</p>
                   <p className="text-[8px] font-mono uppercase tracking-wider text-muted-foreground/50 mt-1">Athletes</p>
                 </div>
                 <div className="rounded-xl bg-background/60 border border-border/60 px-3 py-2.5 text-center">
@@ -541,10 +537,10 @@ export default function Profile() {
           </button>
         )}
 
-        {/* ── SHARING / PUBLIC PROFILE ──────────────────────────────────────── */}
+        {/* ── SHARING ───────────────────────────────────────────────────── */}
         <ShareSection athlete={athlete} />
 
-        {/* ── CONNECTIONS ──────────────────────────────────────────────────── */}
+        {/* ── CONNECTIONS ───────────────────────────────────────────────── */}
         <div className="rounded-2xl bg-card border border-border overflow-hidden card-glow">
           <div className="px-5 py-4 border-b border-border flex items-center gap-3">
             <Users size={15} className="text-primary flex-shrink-0" />
@@ -553,10 +549,7 @@ export default function Profile() {
               <h2 className="font-display font-bold text-lg text-foreground tracking-wide leading-tight">Connections</h2>
             </div>
             {incoming.length > 0 && (
-              <button
-                onClick={() => navigate("/friends")}
-                className="flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase px-2.5 py-1.5 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
-              >
+              <button onClick={() => navigate("/friends")} className="flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase px-2.5 py-1.5 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors">
                 {incoming.length} Request{incoming.length !== 1 ? "s" : ""}
               </button>
             )}
@@ -579,7 +572,7 @@ export default function Profile() {
           </div>
         </div>
 
-        {/* ── VERIFICATION STATUS ───────────────────────────────────────────── */}
+        {/* ── VERIFICATION STATUS ───────────────────────────────────────── */}
         {athlete && (
           <div className="rounded-2xl bg-card border border-border overflow-hidden card-glow">
             <div className="px-5 py-4 border-b border-border">
@@ -587,28 +580,21 @@ export default function Profile() {
               <h2 className="font-display font-bold text-xl text-foreground tracking-wide mt-0.5">Verification</h2>
             </div>
             <div className="p-5">
-              <VerifiedBadge
-                tier={(athlete.verificationTier as VerificationTier) ?? "self_reported"}
-                size="lg"
-                showLabel
-                showDescription
-              />
+              <VerifiedBadge tier={(athlete.verificationTier as VerificationTier) ?? "self_reported"} size="lg" showLabel showDescription />
             </div>
           </div>
         )}
 
-        {/* ── VERIFIED UPLOADS ─────────────────────────────────────────────── */}
+        {/* ── VERIFIED UPLOADS ──────────────────────────────────────────── */}
         <div className="rounded-2xl bg-card border border-border overflow-hidden card-glow">
           <div className="px-5 py-4 border-b border-border">
             <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">Evidence</p>
             <h2 className="font-display font-bold text-xl text-foreground tracking-wide mt-0.5">Verified Uploads</h2>
           </div>
-          <div className="p-5">
-            <UploadsSection />
-          </div>
+          <div className="p-5"><UploadsSection /></div>
         </div>
 
-        {/* ── EDIT PROFILE ─────────────────────────────────────────────────── */}
+        {/* ── EDIT PROFILE ──────────────────────────────────────────────── */}
         <div className="rounded-2xl bg-card border border-border overflow-hidden card-glow">
           <div className="px-5 py-4 border-b border-border">
             <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">Account</p>
@@ -618,6 +604,7 @@ export default function Profile() {
           <div className="p-5">
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+
                 <FormField control={form.control} name="name" render={({ field }) => (
                   <FormItem>
                     <FormLabel className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">Full Name</FormLabel>
@@ -703,48 +690,69 @@ export default function Profile() {
                   )} />
                 </div>
 
-                {/* Social & Film Links */}
+                {/* Bio */}
+                <FormField control={form.control} name="bio" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">Recruiting Bio</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        placeholder="Brief intro for coaches and recruiters — position, GPA, goals, multi-sport, etc."
+                        maxLength={400}
+                        rows={3}
+                        {...field}
+                        className="bg-background border-border rounded-xl focus-visible:ring-primary/30 resize-none text-sm"
+                      />
+                    </FormControl>
+                    <div className="flex justify-between items-center mt-0.5">
+                      <FormMessage />
+                      <p className="text-[9px] font-mono text-muted-foreground/40 ml-auto">{(field.value ?? "").length}/400</p>
+                    </div>
+                  </FormItem>
+                )} />
+
+                {/* Film & Social */}
                 <div className="pt-3 border-t border-border/50 space-y-3">
                   <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground flex items-center gap-1.5">
-                    <ExternalLink size={10} /> Film & Social Links
+                    <ExternalLink size={10} /> Film & Social
                   </p>
 
-                  <FormField control={form.control} name="hudlUrl" render={({ field }) => (
+                  <FormField control={form.control} name="filmUrl" render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground flex items-center gap-1"><Film size={10} className="text-primary" /> Hudl</FormLabel>
-                      <FormControl><Input placeholder="https://hudl.com/video/..." {...field} className="bg-background border-border rounded-xl focus-visible:ring-primary/30 font-mono text-xs" /></FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )} />
-
-                  <FormField control={form.control} name="highlightUrl" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground flex items-center gap-1"><Video size={10} className="text-primary" /> Highlight Film</FormLabel>
-                      <FormControl><Input placeholder="https://..." {...field} className="bg-background border-border rounded-xl focus-visible:ring-primary/30 font-mono text-xs" /></FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )} />
-
-                  <FormField control={form.control} name="youtubeUrl" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground flex items-center gap-1"><Youtube size={10} className="text-primary" /> YouTube</FormLabel>
-                      <FormControl><Input placeholder="https://youtube.com/..." {...field} className="bg-background border-border rounded-xl focus-visible:ring-primary/30 font-mono text-xs" /></FormControl>
+                      <FormLabel className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground flex items-center gap-1">
+                        <Film size={10} className="text-primary" /> Primary Film Link
+                      </FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="Hudl, YouTube, Vimeo, SportsRecruits, NCSA…"
+                          {...field}
+                          className="bg-background border-border rounded-xl focus-visible:ring-primary/30 font-mono text-xs"
+                        />
+                      </FormControl>
+                      <p className="text-[9px] text-muted-foreground/50 mt-0.5">Any highlight film URL — Hudl, YouTube, Vimeo, SportsRecruits, NCSA, etc.</p>
                       <FormMessage />
                     </FormItem>
                   )} />
 
                   <FormField control={form.control} name="instagramUrl" render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground flex items-center gap-1"><Instagram size={10} className="text-primary" /> Instagram</FormLabel>
-                      <FormControl><Input placeholder="@handle or URL" {...field} className="bg-background border-border rounded-xl focus-visible:ring-primary/30 font-mono text-xs" /></FormControl>
+                      <FormLabel className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground flex items-center gap-1">
+                        <InstagramIcon size={10} className="text-primary" /> Instagram
+                      </FormLabel>
+                      <FormControl>
+                        <Input placeholder="@handle or URL" {...field} className="bg-background border-border rounded-xl focus-visible:ring-primary/30 font-mono text-xs" />
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )} />
 
                   <FormField control={form.control} name="twitterUrl" render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground flex items-center gap-1"><Twitter size={10} className="text-primary" /> X / Twitter</FormLabel>
-                      <FormControl><Input placeholder="@handle or URL" {...field} className="bg-background border-border rounded-xl focus-visible:ring-primary/30 font-mono text-xs" /></FormControl>
+                      <FormLabel className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground flex items-center gap-1">
+                        <XIcon size={10} className="text-primary" /> X
+                      </FormLabel>
+                      <FormControl>
+                        <Input placeholder="@handle or URL" {...field} className="bg-background border-border rounded-xl focus-visible:ring-primary/30 font-mono text-xs" />
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )} />
