@@ -39,10 +39,10 @@ const TESTING_SOURCES = [
 const SURFACES = ["Turf", "Grass", "Track", "Indoor", "Weight Room"] as const;
 
 const TEMPLATES = [
-  { id: "speed",    label: "Speed",    emoji: "🟨", sessionType: "Speed Session",    categories: ["Speed"]                        },
-  { id: "testing",  label: "Testing",  emoji: "🟦", sessionType: "Testing Day",      categories: ["Speed", "Explosion", "Agility"] },
-  { id: "strength", label: "Strength", emoji: "🟥", sessionType: "Strength Session", categories: ["Strength"]                      },
-  { id: "body",     label: "Body",     emoji: "🟩", sessionType: "Body Measurements",categories: ["Profile"]                       },
+  { id: "speed",    label: "Speed",    dot: "bg-yellow-400", sessionType: "Speed Session",     categories: ["Speed"]                        },
+  { id: "testing",  label: "Testing",  dot: "bg-blue-400",   sessionType: "Testing Day",       categories: ["Speed", "Explosion", "Agility"] },
+  { id: "strength", label: "Strength", dot: "bg-red-400",    sessionType: "Strength Session",  categories: ["Strength"]                      },
+  { id: "body",     label: "Body",     dot: "bg-green-400",  sessionType: "Body Measurements", categories: ["Profile"]                       },
 ] as const;
 
 type TemplateId = (typeof TEMPLATES)[number]["id"] | "all";
@@ -553,34 +553,32 @@ export default function LogSession() {
             <p className="text-[9px] font-mono font-semibold uppercase tracking-widest text-muted-foreground mb-2">
               Quick Templates
             </p>
-            <div className="grid grid-cols-4 gap-1.5">
-              {TEMPLATES.map((tpl) => (
-                <button
-                  key={tpl.id}
-                  type="button"
-                  onClick={() => selectTemplate(tpl)}
-                  className={cn(
-                    "flex flex-col items-center gap-1 py-2 px-1 rounded-xl border text-center transition-all",
-                    activeTemplate === tpl.id
-                      ? "border-primary/50 bg-primary/10"
-                      : "border-border bg-surface hover:border-border/80 hover:bg-surface/80",
-                  )}
-                >
-                  <span className="text-base leading-none">{tpl.emoji}</span>
-                  <span className={cn(
-                    "text-[9px] font-mono font-bold leading-none",
-                    activeTemplate === tpl.id ? "text-primary" : "text-muted-foreground",
-                  )}>
+            <div className="flex flex-wrap gap-2">
+              {TEMPLATES.map((tpl) => {
+                const active = activeTemplate === tpl.id;
+                return (
+                  <button
+                    key={tpl.id}
+                    type="button"
+                    onClick={() => selectTemplate(tpl)}
+                    className={cn(
+                      "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-[11px] font-mono font-semibold whitespace-nowrap transition-all duration-150",
+                      active
+                        ? "border-primary/60 bg-primary/10 text-primary shadow-sm shadow-primary/10"
+                        : "border-border bg-surface text-muted-foreground hover:border-primary/25 hover:text-foreground",
+                    )}
+                  >
+                    <span className={cn("w-1.5 h-1.5 rounded-full flex-shrink-0", tpl.dot)} />
                     {tpl.label}
-                  </span>
-                </button>
-              ))}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
           {/* ── Date | Source ── */}
           <div className="grid grid-cols-2 gap-3">
-            <div>
+            <div className="min-w-0">
               <label className="block text-[9px] font-mono font-semibold uppercase tracking-widest text-muted-foreground mb-1.5">
                 Date
               </label>
@@ -591,10 +589,10 @@ export default function LogSession() {
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
                 required
-                className={fieldCls}
+                className={cn(fieldCls, "w-full")}
               />
             </div>
-            <div>
+            <div className="min-w-0">
               <label className="block text-[9px] font-mono font-semibold uppercase tracking-widest text-muted-foreground mb-1.5">
                 Source
               </label>
@@ -609,7 +607,7 @@ export default function LogSession() {
 
           {/* ── Session Type | Surface ── */}
           <div className="grid grid-cols-2 gap-3">
-            <div>
+            <div className="min-w-0">
               <label className="block text-[9px] font-mono font-semibold uppercase tracking-widest text-muted-foreground mb-1.5">
                 Session Type
               </label>
@@ -620,7 +618,7 @@ export default function LogSession() {
                 placeholder="Select…"
               />
             </div>
-            <div>
+            <div className="min-w-0">
               <label className="block text-[9px] font-mono font-semibold uppercase tracking-widest text-muted-foreground mb-1.5">
                 Surface
               </label>

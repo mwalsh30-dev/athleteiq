@@ -1,0 +1,112 @@
+Copy/paste this into Replit:
+
+> The recent Log Session update is a major improvement functionally, but I have two UI issues that need to be addressed to maintain a premium AthleteIQ aesthetic.
+
+1. Redesign the Template Selector
+
+The current template buttons use large colored blocks (yellow, blue, red, green).
+
+While functional, they feel visually distracting and do not match the rest of the AthleteIQ design language.
+
+The app's aesthetic is:
+
+Dark
+
+Minimal
+
+Premium
+
+Recruiting-focused
+
+
+The colored squares make the interface feel more like a youth fitness app than a serious athlete recruiting platform.
+
+Requirements:
+
+Remove the large colored squares.
+
+Keep category identification, but make it much more subtle.
+
+Use one of the following approaches:
+
+
+Option A (preferred):
+
+Monochrome pill buttons.
+
+Small colored dot beside label.
+
+Selected state uses AthleteIQ green border and glow.
+
+
+Example:
+
+[ ● Speed ] [ ● Testing ] [ ● Strength ] [ ● Body ]
+
+Option B:
+
+Fully monochrome buttons.
+
+Selected state highlighted with AthleteIQ green.
+
+
+Requirements:
+
+Templates should feel secondary to the form.
+
+Log Session should remain the visual focal point.
+
+Match the design style used throughout Home, Rankings, Reports, and Profile.
+
+
+Goal:
+
+Make the template selector feel like a premium recruiting product rather than a fitness tracker.
+
+
+---
+
+2. Fix Mobile Layout Issue (Date / Source Row)
+
+On mobile devices, the Date and Source fields are overlapping and do not align properly.
+
+Current issue:
+
+Date field width is larger than Source.
+
+Source overlaps or crowds the Date field.
+
+Layout appears broken on smaller screens.
+
+
+Requirements:
+
+Make the Date row use the exact same responsive layout structure as the Session Type / Surface row beneath it.
+
+Date and Source should each consume 50% of the available width.
+
+Consistent spacing and alignment between both rows.
+
+No overlap at any mobile viewport width.
+
+Fields should stack vertically only if absolutely necessary on very small screens.
+
+
+Desired layout:
+
+Date | Source
+
+Session Type | Surface
+
+Both rows should use identical sizing, spacing, responsiveness, and alignment behavior.
+
+The Date/Source row should visually mirror the Session Type/Surface row below it.
+
+
+---
+
+Goal
+
+Preserve all existing functionality while improving polish and visual consistency.
+
+The Log tab should feel production-ready, mobile-first, and consistent with the premium AthleteIQ brand.
