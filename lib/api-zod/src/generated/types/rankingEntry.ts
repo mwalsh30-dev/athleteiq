@@ -34,4 +34,6 @@ export interface RankingEntry {
   athleteId?: number | null;
   /** @nullable */
   followStatus?: string | null;
+  /** @nullable */
+  username?: string | null;
 }

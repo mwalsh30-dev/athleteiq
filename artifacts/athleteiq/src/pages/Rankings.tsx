@@ -6,6 +6,7 @@ import {
 } from "@workspace/api-client-react";
 import { METRICS, POSITIONS, GRAD_CLASSES, formatValue } from "@/lib/metrics";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useToast } from "@/hooks/use-toast";
 import {
   Select,
   SelectContent,
@@ -15,7 +16,7 @@ import {
 } from "@/components/ui/select";
 import VerifiedBadge, { VerificationTier } from "@/components/VerifiedBadge";
 import { useLocation } from "wouter";
-import { UserCircle, UserPlus, UserCheck, Clock, ShieldCheck } from "lucide-react";
+import { UserPlus, UserCheck, Clock, ShieldCheck, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const RANK_METRICS = [
@@ -177,6 +178,7 @@ function Avatar({
 export default function Rankings() {
   const { data: rankings, isLoading } = useGetRankings();
   const [, navigate] = useLocation();
+  const { toast } = useToast();
 
   const [metricKey, setMetricKey] = useState("athleteIQ");
   const [position, setPosition] = useState("ALL");
@@ -209,10 +211,16 @@ export default function Rankings() {
   const myRank = filtered.findIndex((r) => r.isMe);
 
   const handleRowClick = useCallback(
-    (username: string | undefined | null) => {
-      if (username) navigate(`/athlete/${username}`);
+    (username: string | null | undefined, isMe: boolean) => {
+      if (isMe) {
+        navigate("/profile");
+      } else if (username) {
+        navigate(`/athlete/${username}`);
+      } else {
+        toast({ title: "Profile unavailable", description: "This athlete's profile is not publicly accessible." });
+      }
     },
-    [navigate],
+    [navigate, toast],
   );
 
   return (
@@ -340,54 +348,25 @@ export default function Rankings() {
             const rankStyle = RANK_STYLES[idx] ?? null;
             const val =
               metricKey === "athleteIQ"
-                ? row.athleteIQ != null
-                  ? String(row.athleteIQ)
-                  : "—"
-                : formatValue(
-                    metricKey,
-                    (row as unknown as Record<string, number | null>)[metricKey],
-                  );
-
-            const username = (row as unknown as Record<string, unknown>).username as
-              | string
-              | undefined;
-            const isClickable = !!username && !isMe;
-
-            const profilePhotoUrl = (row as unknown as Record<string, unknown>)
-              .profilePhotoUrl as string | null | undefined;
-            const school = (row as unknown as Record<string, unknown>).school as
-              | string
-              | null
-              | undefined;
-            const athleteId = (row as unknown as Record<string, unknown>).athleteId as
-              | number
-              | null
-              | undefined;
-            const followStatus = (row as unknown as Record<string, unknown>).followStatus as
-              | string
-              | null
-              | undefined;
+                ? row.athleteIQ != null ? String(row.athleteIQ) : "—"
+                : formatValue(metricKey, (row as unknown as Record<string, number | null>)[metricKey]);
 
             const verTier = row.verificationTier as VerificationTier;
-            const showBadge =
-              verTier &&
-              verTier !== "self_reported" &&
-              verTier !== "photo_verified";
+            const showBadge = verTier && verTier !== "self_reported" && verTier !== "photo_verified";
 
             return (
               <div
                 key={`${row.name}-${idx}`}
                 data-testid={`rank-row-${idx}`}
-                onClick={isClickable ? () => handleRowClick(username) : undefined}
+                onClick={() => handleRowClick(row.username, isMe)}
                 className={cn(
                   "rounded-xl border p-3.5 flex items-center gap-3 transition-all duration-200 animate-fade-up card-glow",
+                  "cursor-pointer active:scale-[0.985]",
                   isMe
-                    ? "bg-primary/8 border-primary/30 card-glow-primary"
+                    ? "bg-primary/8 border-primary/30 card-glow-primary hover:border-primary/50"
                     : rankStyle
-                      ? rankStyle.bg
-                      : "bg-card border-border",
-                  isClickable &&
-                    "cursor-pointer hover:border-primary/40 hover:shadow-sm active:scale-[0.985]",
+                      ? cn(rankStyle.bg, "hover:border-primary/30")
+                      : "bg-card border-border hover:border-primary/30",
                 )}
                 style={{ animationDelay: `${idx * 30}ms` }}
               >
@@ -396,33 +375,19 @@ export default function Rankings() {
                   {rank <= 3 ? (
                     <span className="text-lg leading-none">{RANK_STYLES[idx].medal}</span>
                   ) : (
-                    <span
-                      className={cn(
-                        "font-display font-bold text-base",
-                        isMe ? "text-primary" : "text-muted-foreground",
-                      )}
-                    >
+                    <span className={cn("font-display font-bold text-base", isMe ? "text-primary" : "text-muted-foreground")}>
                       {rank}
                     </span>
                   )}
                 </div>
 
                 {/* Avatar */}
-                <Avatar
-                  name={row.name}
-                  photoUrl={profilePhotoUrl}
-                  isMe={isMe}
-                />
+                <Avatar name={row.name} photoUrl={row.profilePhotoUrl} isMe={isMe} />
 
                 {/* Info */}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <p
-                      className={cn(
-                        "font-semibold text-sm truncate leading-tight",
-                        isMe ? "text-primary" : "text-foreground",
-                      )}
-                    >
+                    <p className={cn("font-semibold text-sm truncate leading-tight", isMe ? "text-primary" : "text-foreground")}>
                       {row.name}
                     </p>
                     {isMe && (
@@ -432,9 +397,9 @@ export default function Rankings() {
                     )}
                     {showBadge && <VerifiedBadge tier={verTier} size="sm" showLabel={false} />}
                   </div>
-                  {school && (
+                  {row.school && (
                     <p className="text-[10px] text-muted-foreground truncate leading-tight mt-0.5">
-                      {school}
+                      {row.school}
                     </p>
                   )}
                   <p className="text-[10px] text-muted-foreground/70 mt-0.5 font-mono">
@@ -444,15 +409,10 @@ export default function Rankings() {
                   </p>
                 </div>
 
-                {/* Score + follow */}
+                {/* Score + follow + chevron */}
                 <div className="flex flex-col items-end gap-1.5 flex-shrink-0">
                   <div className="text-right">
-                    <p
-                      className={cn(
-                        "font-display font-bold text-xl tracking-wide leading-none",
-                        isMe ? "text-primary" : "text-foreground",
-                      )}
-                    >
+                    <p className={cn("font-display font-bold text-xl tracking-wide leading-none", isMe ? "text-primary" : "text-foreground")}>
                       {val}
                     </p>
                     <p className="text-[8px] font-mono text-muted-foreground mt-0.5">
@@ -461,17 +421,20 @@ export default function Rankings() {
                   </div>
 
                   {/* Follow button — only for other athletes with a local ID */}
-                  {!isMe && athleteId != null && followStatus != null && (
+                  {!isMe && row.athleteId != null && row.followStatus != null && (
                     <FollowButton
-                      athleteId={athleteId}
+                      athleteId={row.athleteId}
                       initialStatus={
-                        followStatus === "accepted"
-                          ? "accepted"
-                          : followStatus === "pending"
-                            ? "pending"
-                            : "none"
+                        row.followStatus === "accepted" ? "accepted"
+                        : row.followStatus === "pending" ? "pending"
+                        : "none"
                       }
                     />
+                  )}
+
+                  {/* Chevron — shown on non-isMe cards with no follow button */}
+                  {!isMe && (row.athleteId == null || row.followStatus == null) && (
+                    <ChevronRight size={14} className="text-muted-foreground/40" />
                   )}
                 </div>
               </div>
@@ -488,8 +451,8 @@ export default function Rankings() {
         </div>
       )}
 
-      <p className="text-[9px] font-mono text-muted-foreground/50 text-center pb-2">
-        Tap any athlete to view their full profile · Verified results marked with shield
+      <p className="text-[9px] font-mono text-muted-foreground/40 text-center pb-2">
+        Verified results marked with shield
       </p>
     </div>
   );

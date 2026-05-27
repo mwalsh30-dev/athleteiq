@@ -254,7 +254,8 @@ export const GetRankingsResponseItem = zod.object({
   "broadJump": zod.number().nullish(),
   "profilePhotoUrl": zod.string().nullish(),
   "athleteId": zod.number().nullish(),
-  "followStatus": zod.string().nullish()
+  "followStatus": zod.string().nullish(),
+  "username": zod.string().nullish()
 })
 export const GetRankingsResponse = zod.array(GetRankingsResponseItem)
 

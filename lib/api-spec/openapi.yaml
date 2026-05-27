@@ -834,6 +834,8 @@ components:
           type: ["integer", "null"]
         followStatus:
           type: ["string", "null"]
+        username:
+          type: ["string", "null"]
 
     CategoryScores:
       type: object
