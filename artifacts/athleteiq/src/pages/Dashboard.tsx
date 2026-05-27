@@ -750,6 +750,7 @@ export default function Dashboard() {
       {/* ── Personal Bests ── */}
       {personalBestMetrics.length > 0 && (
         <div className="rounded-2xl bg-card border border-border overflow-hidden card-glow animate-fade-up delay-200" data-testid="stats-grid">
+          {/* Header */}
           <div className="px-5 py-4 border-b border-border flex items-center justify-between">
             <div>
               <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">All-time</p>
@@ -757,92 +758,144 @@ export default function Dashboard() {
             </div>
             <div className="flex items-center gap-2">
               {Object.keys(verifiedByMetricKey).length > 0 && (
-                <span className="inline-flex items-center gap-1 text-[8px] font-mono font-bold px-1.5 py-0.5 rounded bg-primary/15 text-primary border border-primary/30">
+                <span className="inline-flex items-center gap-1 text-[8px] font-mono font-bold px-2 py-1 rounded-md bg-primary/15 text-primary border border-primary/30">
                   <BadgeCheck size={8} />
-                  {Object.keys(verifiedByMetricKey).length} Verified
+                  {Object.keys(verifiedByMetricKey).length} Verified PR{Object.keys(verifiedByMetricKey).length !== 1 ? "s" : ""}
                 </span>
               )}
-              <span className="text-[10px] font-mono text-muted-foreground bg-surface px-2 py-1 rounded-md border border-border">
-                {personalBestMetrics.length} metrics
-              </span>
             </div>
           </div>
 
-          <div className="divide-y divide-border/60">
+          <div className="divide-y divide-border/50">
             {personalBestMetrics.map(({ metric, verified, selfReported }, i) => {
               const catCfg = CATEGORY_CONFIG.find((c) => c.label.toLowerCase() === metric.category.toLowerCase());
               const p50val = PERCENTILE_50[metric.key];
-              const primaryVal = verified ? verified.value : selfReported?.value;
-              let aboveAvg: boolean | null = null;
-              if (p50val != null && primaryVal != null) {
-                aboveAvg = metric.lowerIsBetter === true ? primaryVal < p50val : metric.lowerIsBetter === false ? primaryVal > p50val : null;
+
+              // ── Determine true best ──────────────────────────────────────
+              // Compare verified vs self-reported and always show the actual best as primary.
+              type PrimaryKind = "verified" | "self-reported";
+              let primaryValue: number;
+              let primaryKind: PrimaryKind;
+              let secondaryVerified: VerifiedMetric | null = null;
+
+              if (verified && selfReported) {
+                const selfIsBetter =
+                  metric.lowerIsBetter === true  ? selfReported.value < verified.value :
+                  metric.lowerIsBetter === false ? selfReported.value > verified.value :
+                  false;
+                if (selfIsBetter) {
+                  primaryValue = selfReported.value;
+                  primaryKind  = "self-reported";
+                  secondaryVerified = verified; // show as secondary "Verified PR"
+                } else {
+                  primaryValue = verified.value;
+                  primaryKind  = "verified";
+                  // slower self-reported is not shown
+                }
+              } else if (verified) {
+                primaryValue = verified.value;
+                primaryKind  = "verified";
+              } else {
+                primaryValue = selfReported!.value;
+                primaryKind  = "self-reported";
               }
+
+              // Benchmark vs HS average (use primary value)
+              let aboveAvg: boolean | null = null;
+              if (p50val != null) {
+                aboveAvg = metric.lowerIsBetter === true  ? primaryValue < p50val :
+                           metric.lowerIsBetter === false ? primaryValue > p50val : null;
+              }
+
+              // Date label
+              const dateLabel = primaryKind === "verified" && verified
+                ? `Verified ${formatShortDate(verified.verifiedAt)}`
+                : selfReported
+                ? `Logged ${formatShortDate(selfReported.date)}`
+                : null;
 
               return (
                 <div
                   key={metric.key}
-                  className="px-5 py-3.5 hover:bg-surface/50 transition-colors"
+                  className="px-5 py-4 hover:bg-surface/30 transition-colors"
                   data-testid={`stat-${metric.key}`}
                   style={{ animationDelay: `${200 + i * 40}ms` }}
                 >
-                  <div className="flex items-start gap-3">
-                    {/* Left: dot + category + metric name */}
-                    <div className="flex items-start gap-3 min-w-0 flex-1">
-                      <div className={cn("w-1.5 h-1.5 rounded-full flex-shrink-0 mt-1.5", catCfg ? catCfg.bar : "bg-primary/50")} />
+                  <div className="flex items-center gap-4">
+                    {/* Left: category dot + metric name */}
+                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                      <div className={cn("w-1.5 h-1.5 rounded-full flex-shrink-0", catCfg ? catCfg.bar : "bg-primary/50")} />
                       <div className="min-w-0">
-                        <p className={cn("text-[9px] font-mono uppercase tracking-widest", catCfg ? catCfg.text : "text-muted-foreground")}>
+                        <p className={cn("text-[9px] font-mono uppercase tracking-widest leading-none", catCfg ? catCfg.text : "text-muted-foreground")}>
                           {metric.category}
                         </p>
-                        <p className="text-sm font-semibold text-foreground mt-0.5 truncate">{metric.label}</p>
+                        <p className="text-[13px] font-semibold text-foreground mt-0.5 truncate leading-tight">
+                          {metric.label}
+                        </p>
                       </div>
                     </div>
 
-                    {/* Right: verified + self-reported values */}
-                    <div className="flex-shrink-0 text-right ml-2">
-                      {/* Verified result — tappable */}
-                      {verified && (
+                    {/* Right: value block — always consistent alignment */}
+                    <div className="flex-shrink-0 text-right">
+                      {/* Primary value — always the true best */}
+                      <div className="flex items-baseline justify-end gap-1.5">
+                        {primaryKind === "verified" ? (
+                          <button
+                            onClick={() => setSelectedVerified(verified!)}
+                            className="flex items-baseline gap-1.5 active:opacity-70 group"
+                          >
+                            <span className="font-display font-bold text-2xl text-foreground leading-none tabular-nums">
+                              {formatValue(metric.key, primaryValue)}
+                            </span>
+                            <span className="inline-flex items-center gap-0.5 text-[8px] font-mono font-bold px-1.5 py-0.5 rounded bg-primary/15 text-primary border border-primary/30 whitespace-nowrap self-center">
+                              <BadgeCheck size={7} />
+                              Verified
+                            </span>
+                          </button>
+                        ) : (
+                          <>
+                            <span className="font-display font-bold text-2xl text-foreground leading-none tabular-nums">
+                              {formatValue(metric.key, primaryValue)}
+                            </span>
+                            <span className="inline-flex items-center text-[8px] font-mono px-1.5 py-0.5 rounded bg-surface border border-border/60 text-muted-foreground whitespace-nowrap self-center">
+                              Self Reported
+                            </span>
+                          </>
+                        )}
+                      </div>
+
+                      {/* Secondary verified PR (only when self-reported is the best) */}
+                      {secondaryVerified && (
                         <button
-                          onClick={() => setSelectedVerified(verified)}
-                          className="flex items-center justify-end gap-1.5 mb-1 active:opacity-70"
+                          onClick={() => setSelectedVerified(secondaryVerified!)}
+                          className="flex items-center justify-end gap-1 mt-1.5 active:opacity-70"
                         >
-                          <span className="font-display font-bold text-xl text-foreground leading-none">
-                            {formatValue(metric.key, verified.value)}
+                          <span className="text-[10px] font-mono text-muted-foreground">
+                            Verified PR: {formatValue(metric.key, secondaryVerified.value)}
                           </span>
-                          <span className="inline-flex items-center gap-0.5 text-[8px] font-mono font-bold px-1.5 py-0.5 rounded bg-primary/15 text-primary border border-primary/30 whitespace-nowrap">
-                            <BadgeCheck size={8} />
-                            Verified
-                          </span>
+                          <BadgeCheck size={9} className="text-primary flex-shrink-0" />
                         </button>
                       )}
 
-                      {/* Self-reported result */}
-                      {selfReported && (
-                        <div className={cn("flex items-center justify-end gap-1.5", verified && "mt-0.5")}>
-                          <span className={cn("leading-none", verified ? "font-mono text-sm text-muted-foreground/60" : "font-display font-bold text-xl text-foreground")}>
-                            {formatValue(metric.key, selfReported.value)}
+                      {/* Date + benchmark — same row, always present */}
+                      <div className="flex items-center justify-end gap-2 mt-1.5">
+                        {dateLabel && (
+                          <p className="text-[9px] font-mono text-muted-foreground/50 leading-none">
+                            {dateLabel}
+                          </p>
+                        )}
+                        {aboveAvg !== null && (
+                          <span className={cn(
+                            "inline-flex items-center gap-0.5 text-[8px] font-mono leading-none",
+                            aboveAvg ? "text-primary/70" : "text-muted-foreground/40",
+                          )}>
+                            {aboveAvg
+                              ? <><TrendingUp size={8} /> above avg</>
+                              : <><TrendingDown size={8} /> below avg</>
+                            }
                           </span>
-                          <span className="text-[8px] font-mono text-muted-foreground/50 px-1.5 py-0.5 rounded bg-surface border border-border/50 whitespace-nowrap">
-                            Self Reported
-                          </span>
-                        </div>
-                      )}
-
-                      {/* Avg comparison */}
-                      <div className="flex items-center justify-end gap-1 mt-1">
-                        {aboveAvg === true ? <TrendingUp size={9} className="text-primary" />
-                          : aboveAvg === false ? <TrendingDown size={9} className="text-muted-foreground/60" />
-                          : <Minus size={9} className="text-muted-foreground/40" />}
-                        <p className="text-[9px] font-mono text-muted-foreground">
-                          {aboveAvg === true ? "above avg" : aboveAvg === false ? "below avg" : "no benchmark"}
-                        </p>
+                        )}
                       </div>
-
-                      {/* Date — show verified date if exists, else self-reported */}
-                      {(verified?.verifiedAt || selfReported?.date) && (
-                        <p className="text-[9px] font-mono text-muted-foreground/40 mt-0.5">
-                          {formatShortDate(verified ? verified.verifiedAt : selfReported!.date)}
-                        </p>
-                      )}
                     </div>
                   </div>
                 </div>

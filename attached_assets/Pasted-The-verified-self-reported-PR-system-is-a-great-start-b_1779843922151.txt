@@ -1,0 +1,130 @@
+The verified/self-reported PR system is a great start, but the formatting and information hierarchy need refinement before release.
+
+Current Issues:
+
+1. Verified and self-reported results are visually misaligned and staggered.
+2. The larger text is currently showing the verified result even when a self-reported result is faster.
+3. It is not immediately obvious which number is the athlete's true best performance.
+4. Dates, badges, and benchmark text are competing with the actual metric value.
+5. The section feels more like a database record than a premium recruiting profile.
+
+Please redesign the Personal Best cards using the following rules:
+
+--------------------------------------------------
+PRIMARY DISPLAY LOGIC
+--------------------------------------------------
+
+The athlete's BEST result should always be the largest and most prominent number.
+
+Example:
+
+40-Yard Dash
+
+4.59 sec
+Current Best
+
+Verified PR: 4.68 sec ✓
+
+Logged May 16, 2026
+
+If the verified result is also the athlete's best result:
+
+40-Yard Dash
+
+4.68 sec ✓ Verified
+
+Verified Apr 26, 2026
+
+Do not display duplicate self-reported data if it is slower than the verified PR.
+
+--------------------------------------------------
+LAYOUT & ALIGNMENT
+--------------------------------------------------
+
+Every metric row should use the exact same structure and alignment.
+
+Metric Name
+
+Primary Result (largest text)
+Status Badge
+
+Secondary Information
+
+Date
+
+Benchmark Status
+
+Nothing should float independently.
+Nothing should appear staggered.
+Dates and badges should align consistently across all metrics.
+
+The metric value should always be the visual focal point.
+
+--------------------------------------------------
+BADGE SYSTEM
+--------------------------------------------------
+
+Verified = AthleteIQ Green
+
+Self Reported = Neutral Gray
+
+Pending Verification = Amber/Gold
+
+Rejected = Red
+
+Badges should be smaller than the metric value and should not dominate the card.
+
+--------------------------------------------------
+DATE DISPLAY
+--------------------------------------------------
+
+Do not show separate dates for verified and self-reported performances on the main Personal Best screen.
+
+Show only one date:
+
+If displaying a self-reported best:
+"Logged May 16, 2026"
+
+If displaying a verified best:
+"Verified Apr 26, 2026"
+
+Future performance history can be shown when a user taps a metric.
+
+--------------------------------------------------
+HEADER IMPROVEMENTS
+--------------------------------------------------
+
+Replace:
+
+"1 Verified"
+
+With:
+
+"1 Verified PR"
+
+or
+
+"Verified Metrics: 1"
+
+which is clearer to athletes and coaches.
+
+--------------------------------------------------
+ADDITIONAL UX IMPROVEMENTS
+--------------------------------------------------
+
+1. Make the Personal Best section feel like a recruiting profile, not a spreadsheet.
+
+2. Add subtle spacing between:
+   - Performance Value
+   - Status Badge
+   - Date
+   - Benchmark
+
+3. Improve mobile readability.
+
+4. Ensure the fastest result immediately stands out when a coach opens the profile.
+
+5. The entire section should be scannable by a recruiter in under 5 seconds.
+
+Goal:
+Create a premium recruiting-profile experience where verified performances add credibility without creating confusion about the athlete's actual best marks.
