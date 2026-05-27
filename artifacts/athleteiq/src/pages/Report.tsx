@@ -3,13 +3,7 @@ import { useGetSessions, useGetAthlete, useGetDashboard } from "@workspace/api-c
 import { METRICS, PERCENTILE_50, formatValue, improvement } from "@/lib/metrics";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { AppSelect } from "@/components/ui/app-select";
 import {
   TrendingUp,
   TrendingDown,
@@ -629,38 +623,27 @@ export default function Report() {
             </div>
 
             <div className="flex items-center gap-2 flex-wrap">
-              <Select value={effectiveKey} onValueChange={setMetricKey}>
-                <SelectTrigger
-                  data-testid="select-report-metric"
-                  className="h-8 text-xs w-36 bg-background border-border rounded-xl"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {filteredTestedMetrics.map((m) => (
-                    <SelectItem key={m.key} value={m.key}>
-                      {m.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <AppSelect
+                data-testid="select-report-metric"
+                value={effectiveKey}
+                onChange={setMetricKey}
+                options={filteredTestedMetrics.map((m) => ({ value: m.key, label: m.label }))}
+                className="text-xs py-1.5 w-36"
+              />
 
               {filteredTestedMetrics.length > 1 && (
-                <Select value={overlayKey} onValueChange={setOverlayKey}>
-                  <SelectTrigger className="h-8 text-xs w-36 bg-background border-border rounded-xl">
-                    <SelectValue placeholder="Compare with…" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">No comparison</SelectItem>
-                    {filteredTestedMetrics
+                <AppSelect
+                  value={overlayKey}
+                  onChange={setOverlayKey}
+                  options={[
+                    { value: "none", label: "No comparison" },
+                    ...filteredTestedMetrics
                       .filter((m) => m.key !== effectiveKey)
-                      .map((m) => (
-                        <SelectItem key={m.key} value={m.key}>
-                          {m.label}
-                        </SelectItem>
-                      ))}
-                  </SelectContent>
-                </Select>
+                      .map((m) => ({ value: m.key, label: m.label })),
+                  ]}
+                  placeholder="Compare with…"
+                  className="text-xs py-1.5 w-36"
+                />
               )}
             </div>
           </div>

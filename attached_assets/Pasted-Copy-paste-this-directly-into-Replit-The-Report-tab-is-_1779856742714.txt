@@ -1,0 +1,212 @@
+Copy/paste this directly into Replit:
+
+
+---
+
+The Report tab is moving in the right direction, but it still feels slightly like a fitness app instead of a premium recruiting and performance analytics platform.
+
+I want to refine the visual design and information hierarchy to feel more like Hudl, Opendorse, Catapult, or a professional scouting report.
+
+1. Remove Emojis from Category Progress
+
+Current:
+
+⚡ Speed
+
+💥 Explosion
+
+🔄 Agility
+
+
+These feel juvenile and reduce the premium feel.
+
+Replace with one of the following:
+
+Option A (preferred):
+
+SPEED
+
+EXPLOSION
+
+AGILITY
+
+
+Option B: Use subtle monochrome Lucide/Heroicons that match the existing design language.
+
+Requirements:
+
+No colorful emojis
+
+No cartoon styling
+
+Icons should be muted gray
+
+Maintain clean, professional appearance
+
+
+
+---
+
+2. Remove Empty Progress Bars
+
+The progress bars currently add visual clutter and communicate no useful information.
+
+Remove the bars entirely.
+
+Instead display:
+
+SPEED ................................ +1.9%
+
+EXPLOSION ............................ +2.0%
+
+AGILITY .............................. +4.9%
+
+or similar clean KPI rows.
+
+Focus on simplicity and readability.
+
+
+---
+
+3. Replace "Insights" With "Athlete Snapshot"
+
+Current Insights feel auto-generated and generic.
+
+Replace the entire section with:
+
+Athlete Snapshot
+
+AthleteIQ Rating: 81
+
+Strongest Metric: 40-Yard Dash (4.59)
+
+Largest Improvement: 5-10-5 Shuttle (+4.9%)
+
+Sessions Logged: 5
+
+Metrics Improved: 3
+
+Use the existing card style but present the information in a cleaner executive-summary format.
+
+This should feel like a recruiting profile summary rather than AI-generated notes.
+
+
+---
+
+4. Add Recruiting Summary Section
+
+Directly below Athlete Snapshot add:
+
+Recruiting Summary
+
+Verified Metrics: X
+
+Personal Records: X
+
+Last Performance Update: <Date>
+
+Data Sources: Freelap, Camp Testing, Coach Verified, etc.
+
+Purpose:
+
+This section should instantly communicate credibility and data quality to recruiters.
+
+
+---
+
+5. Simplify Color Usage
+
+Current report page uses:
+
+Green
+
+Orange
+
+Blue
+
+Purple
+
+Red
+
+
+This is too many accent colors.
+
+New rules:
+
+AthleteIQ Green = positive/improvement
+
+Red = decline
+
+White = primary text
+
+Gray = secondary text
+
+
+Remove unnecessary blue, orange, and purple accent usage from report analytics.
+
+The page should feel cleaner and more premium.
+
+
+---
+
+6. Improve Category Progress Naming
+
+Rename:
+
+"Category Progress"
+
+to either:
+
+"Performance Categories"
+
+or
+
+"Athletic Profile"
+
+Preferred: Athletic Profile
+
+Example:
+
+ATHLETIC PROFILE
+
+Speed ............... Elite
+
+Explosion ........... Above Average
+
+Agility ............. Elite
+
+Overall Rating ...... 81
+
+This is easier for athletes, parents, and recruiters to understand than percentage-only reporting.
+
+
+---
+
+7. Make Report Feel Recruiter-Focused
+
+Review every section and ask:
+
+"Would a recruiter care about this?"
+
+If not, simplify or remove it.
+
+The Report tab should prioritize:
+
+Best performances
+
+Verified performances
+
+Improvement over time
+
+Personal records
+
+Athletic rating
+
+Data credibility
+
+Recruiting value
+
+
+Over raw analytics and decorative UI elements.
+
+Goal: Transform the Report tab from a workout-tracking report into a professional recruiting and athlete evaluation report that feels premium, credible, and worthy of sharing with college coaches.

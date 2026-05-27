@@ -10,6 +10,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { METRICS, formatValue } from "@/lib/metrics";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { AppSelect } from "@/components/ui/app-select";
 import {
   Trash2, ChevronDown, ChevronUp, Plus, Pencil, X, Check, Trophy, ChevronRight,
 } from "lucide-react";
@@ -249,29 +250,6 @@ function MetricInput({ metricKey, value, onChange, placeholder, unit, compact = 
   );
 }
 
-// ── Native select ─────────────────────────────────────────────────────────────
-function NativeSelect({ value, onChange, options, placeholder, compact = false }: {
-  value: string;
-  onChange: (v: string) => void;
-  options: readonly string[];
-  placeholder?: string;
-  compact?: boolean;
-}) {
-  return (
-    <select
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      className={cn(
-        "w-full bg-background border border-border rounded-xl px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all appearance-none",
-        compact ? "py-2" : "py-2.5",
-        !value && "text-muted-foreground/40",
-      )}
-    >
-      {placeholder && <option value="">{placeholder}</option>}
-      {options.map((o) => <option key={o} value={o}>{o}</option>)}
-    </select>
-  );
-}
 
 // ── Category divider ──────────────────────────────────────────────────────────
 function CategoryDivider({ category }: { category: string }) {
@@ -557,7 +535,7 @@ export default function LogSession() {
               <label className="block text-[9px] font-mono font-semibold uppercase tracking-widest text-muted-foreground mb-1.5">
                 Source
               </label>
-              <NativeSelect
+              <AppSelect
                 value={source}
                 onChange={setSource}
                 options={TESTING_SOURCES}
@@ -572,7 +550,7 @@ export default function LogSession() {
               <label className="block text-[9px] font-mono font-semibold uppercase tracking-widest text-muted-foreground mb-1.5">
                 Session Type
               </label>
-              <NativeSelect
+              <AppSelect
                 value={sessionType}
                 onChange={(v) => { setSessionType(v); setShowAllMetrics(false); }}
                 options={SESSION_TYPES}
@@ -583,7 +561,7 @@ export default function LogSession() {
               <label className="block text-[9px] font-mono font-semibold uppercase tracking-widest text-muted-foreground mb-1.5">
                 Surface
               </label>
-              <NativeSelect
+              <AppSelect
                 value={surface}
                 onChange={setSurface}
                 options={SURFACES}
@@ -763,17 +741,17 @@ export default function LogSession() {
                         </div>
                         <div>
                           <label className="block text-[9px] font-mono font-semibold uppercase tracking-widest text-muted-foreground mb-1">Source</label>
-                          <NativeSelect value={editSource} onChange={setEditSource} options={TESTING_SOURCES} placeholder="Select…" compact />
+                          <AppSelect value={editSource} onChange={setEditSource} options={TESTING_SOURCES} placeholder="Select…" compact />
                         </div>
                       </div>
                       <div className="grid grid-cols-2 gap-2">
                         <div>
                           <label className="block text-[9px] font-mono font-semibold uppercase tracking-widest text-muted-foreground mb-1">Session Type</label>
-                          <NativeSelect value={editSessionType} onChange={setEditSessionType} options={SESSION_TYPES} placeholder="Select…" compact />
+                          <AppSelect value={editSessionType} onChange={setEditSessionType} options={SESSION_TYPES} placeholder="Select…" compact />
                         </div>
                         <div>
                           <label className="block text-[9px] font-mono font-semibold uppercase tracking-widest text-muted-foreground mb-1">Surface</label>
-                          <NativeSelect value={editSurface} onChange={setEditSurface} options={SURFACES} placeholder="Select…" compact />
+                          <AppSelect value={editSurface} onChange={setEditSurface} options={SURFACES} placeholder="Select…" compact />
                         </div>
                       </div>
 

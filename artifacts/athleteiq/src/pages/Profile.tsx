@@ -26,13 +26,7 @@ import {
   FormControl,
   FormMessage,
 } from "@/components/ui/form";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { AppSelect } from "@/components/ui/app-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import VerifiedBadge, { VerificationTier } from "@/components/VerifiedBadge";
@@ -629,16 +623,15 @@ export default function Profile() {
                   <FormField control={form.control} name="position" render={({ field }) => (
                     <FormItem>
                       <FormLabel className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">Position</FormLabel>
-                      <Select value={field.value || ""} onValueChange={field.onChange}>
-                        <FormControl>
-                          <SelectTrigger data-testid="select-position" className="bg-background border-border rounded-xl">
-                            <SelectValue placeholder="Select" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {POSITIONS.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
+                      <FormControl>
+                        <AppSelect
+                          data-testid="select-position"
+                          value={field.value || ""}
+                          onChange={field.onChange}
+                          options={POSITIONS}
+                          placeholder="Select"
+                        />
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )} />
@@ -646,16 +639,15 @@ export default function Profile() {
                   <FormField control={form.control} name="gradClass" render={({ field }) => (
                     <FormItem>
                       <FormLabel className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">Grad Class</FormLabel>
-                      <Select value={field.value || ""} onValueChange={field.onChange}>
-                        <FormControl>
-                          <SelectTrigger data-testid="select-grad-class" className="bg-background border-border rounded-xl">
-                            <SelectValue placeholder="Year" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {GRAD_CLASSES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
+                      <FormControl>
+                        <AppSelect
+                          data-testid="select-grad-class"
+                          value={field.value || ""}
+                          onChange={field.onChange}
+                          options={GRAD_CLASSES}
+                          placeholder="Year"
+                        />
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )} />
@@ -665,16 +657,15 @@ export default function Profile() {
                   <FormField control={form.control} name="state" render={({ field }) => (
                     <FormItem>
                       <FormLabel className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">State</FormLabel>
-                      <Select value={field.value || ""} onValueChange={field.onChange}>
-                        <FormControl>
-                          <SelectTrigger data-testid="select-state" className="bg-background border-border rounded-xl">
-                            <SelectValue placeholder="State" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {US_STATES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
+                      <FormControl>
+                        <AppSelect
+                          data-testid="select-state"
+                          value={field.value || ""}
+                          onChange={field.onChange}
+                          options={US_STATES}
+                          placeholder="State"
+                        />
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )} />

@@ -7,13 +7,7 @@ import {
 import { METRICS, POSITIONS, GRAD_CLASSES, formatValue } from "@/lib/metrics";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { AppSelect } from "@/components/ui/app-select";
 import VerifiedBadge, { VerificationTier } from "@/components/VerifiedBadge";
 import { useLocation } from "wouter";
 import { UserPlus, UserCheck, Clock, ShieldCheck, ChevronRight } from "lucide-react";
@@ -245,72 +239,37 @@ export default function Rankings() {
       {/* Filters */}
       <div className="space-y-2 animate-fade-up delay-50">
         <div className="grid grid-cols-2 gap-2">
-          <Select value={metricKey} onValueChange={setMetricKey}>
-            <SelectTrigger
-              data-testid="select-metric"
-              className="bg-card border-border text-xs h-9 rounded-xl"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {RANK_METRICS.map((m) => (
-                <SelectItem key={m.key} value={m.key}>
-                  {m.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <AppSelect
+            data-testid="select-metric"
+            value={metricKey}
+            onChange={setMetricKey}
+            options={RANK_METRICS.map((m) => ({ value: m.key, label: m.label }))}
+            className="bg-card border-border text-xs py-2"
+          />
 
-          <Select value={position} onValueChange={setPosition}>
-            <SelectTrigger
-              data-testid="select-position"
-              className="bg-card border-border text-xs h-9 rounded-xl"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">All Positions</SelectItem>
-              {POSITIONS.map((p) => (
-                <SelectItem key={p} value={p}>
-                  {p}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <AppSelect
+            data-testid="select-position"
+            value={position}
+            onChange={setPosition}
+            options={[{ value: "ALL", label: "All Positions" }, ...POSITIONS.map((p) => ({ value: p, label: p }))]}
+            className="bg-card border-border text-xs py-2"
+          />
 
-          <Select value={gradClass} onValueChange={setGradClass}>
-            <SelectTrigger
-              data-testid="select-grad-class"
-              className="bg-card border-border text-xs h-9 rounded-xl"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">All Classes</SelectItem>
-              {GRAD_CLASSES.map((c) => (
-                <SelectItem key={c} value={c}>
-                  {c}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <AppSelect
+            data-testid="select-grad-class"
+            value={gradClass}
+            onChange={setGradClass}
+            options={[{ value: "ALL", label: "All Classes" }, ...GRAD_CLASSES.map((c) => ({ value: c, label: c }))]}
+            className="bg-card border-border text-xs py-2"
+          />
 
-          <Select value={stateFilter} onValueChange={setStateFilter}>
-            <SelectTrigger
-              data-testid="select-state"
-              className="bg-card border-border text-xs h-9 rounded-xl"
-            >
-              <SelectValue placeholder="All States" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">All States</SelectItem>
-              {availableStates.map((s) => (
-                <SelectItem key={s} value={s}>
-                  {s}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <AppSelect
+            data-testid="select-state"
+            value={stateFilter}
+            onChange={setStateFilter}
+            options={[{ value: "ALL", label: "All States" }, ...availableStates.map((s) => ({ value: s, label: s }))]}
+            className="bg-card border-border text-xs py-2"
+          />
         </div>
 
         {/* Verified-only chip */}
