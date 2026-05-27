@@ -1,0 +1,432 @@
+Copy/paste this directly into Replit:
+
+⸻
+
+The Report tab is close, but I want to simplify it further and make it more recruiter-focused, cleaner, and more shareable.
+
+The guiding principle:
+
+The report should showcase the athlete, not the app.
+
+Everything on this page should answer:
+
+1. Who is this athlete?
+2. What are their best performances?
+3. Which performances are verified?
+4. How have they improved?
+5. Can this be easily shared with coaches and on social media?
+
+If a section does not help answer those questions, simplify it or remove it.
+
+⸻
+
+1. Simplify Verification
+
+Remove all references to:
+
+* Elite Verified
+* Verification Status
+* Verification Rate %
+* Verification score labels
+* Purple verification badges
+
+Use a single AthleteIQ verification checkmark throughout the platform.
+
+Example:
+
+Kingston Hayes ✓
+
+The checkmark should be the universal symbol for AthleteIQ verification.
+
+No other status labels are needed.
+
+⸻
+
+2. Keep One Best Performances Card
+
+Do NOT create separate:
+
+* Verified Metrics cards
+* Personal Best cards
+
+This creates duplication.
+
+Keep a single:
+
+Best Performances
+
+section.
+
+This should be the source of truth for all athlete PRs.
+
+⸻
+
+3. Add Metric Filter
+
+At the top of Best Performances add a toggle:
+
+Option A
+
+All Metrics | Verified Only
+
+or
+
+Option B
+
+☑ Show Verified Only
+
+Preferred: segmented toggle.
+
+Behavior:
+
+All Metrics
+
+Show every tracked personal best.
+
+Verified metrics receive a green AthleteIQ verification checkmark.
+
+Example:
+
+40-Yard Dash ✓
+
+4.21 sec
+
+10-Yd Split
+
+1.58 sec
+
+Vertical Jump
+
+35.2 in
+
+Broad Jump
+
+121.1 in
+
+5-10-5 Shuttle
+
+4.25 sec
+
+Bench Press
+
+255 lb
+
+Power Clean
+
+185 lb
+
+⸻
+
+Verified Only
+
+Hide all non-verified metrics.
+
+Only display metrics that have verification.
+
+Example:
+
+40-Yard Dash ✓
+
+4.21 sec
+
+This instantly creates a credibility filter for coaches.
+
+⸻
+
+4. Remove “1 Verified” Counter
+
+Current:
+
+1 Verified
+
+in the top right of the card.
+
+Remove this.
+
+Replace with the filter itself.
+
+The action is more valuable than the statistic.
+
+⸻
+
+5. Improve Best Performance Layout
+
+Keep categories:
+
+SPEED
+
+EXPLOSION
+
+AGILITY
+
+STRENGTH
+
+Increase spacing between categories.
+
+Improve visual separation.
+
+Make category labels more visible.
+
+Allow coaches to scan quickly.
+
+Only show categories containing metrics.
+
+Hide empty categories.
+
+⸻
+
+6. Export Controls
+
+When generating reports, provide:
+
+Export Options
+
+☑ Include Verified Metrics Only
+
+☐ Include All Personal Bests
+
+This allows athletes to choose:
+
+* Recruiter-focused verified report
+* Full athletic performance report
+
+⸻
+
+7. Improve Recruiting Card
+
+Current recruiting card is strong but needs refinement.
+
+Athlete Name Should Be The Largest Element
+
+Current focus is:
+
+86
+
+Instead focus on:
+
+Kingston Hayes ✓
+
+ATH • Class of 2028
+
+River Valley High School
+
+The athlete should be the hero.
+
+Not the rating.
+
+⸻
+
+8. Remove “/100”
+
+Current:
+
+86 /100
+
+Remove “/100”
+
+Display:
+
+86
+
+AthleteIQ Rating
+
+Cleaner.
+
+More premium.
+
+⸻
+
+9. Improve School Visibility
+
+Increase prominence of:
+
+River Valley High School
+
+It should be easier to read.
+
+School information is important recruiting context.
+
+⸻
+
+10. Improve Share Card Footer
+
+Replace:
+
+athleteiq.app
+
+with:
+
+Verified by AthleteIQ
+
+athleteiq.app
+
+or
+
+Verified Performance Data
+
+Powered by AthleteIQ
+
+The footer should feel intentional and professional.
+
+⸻
+
+11. Export Real Images
+
+Do not rely on screenshots.
+
+Generate actual image files.
+
+Provide:
+
+Export Recruiting Report
+
+Options:
+
+* Save Image
+* Share Image
+* Save PDF
+* Share Link
+
+Images should be generated automatically.
+
+⸻
+
+12. Export Formats
+
+Support:
+
+Square
+
+1080 x 1080
+
+Instagram Posts
+
+Facebook
+
+X
+
+⸻
+
+Story
+
+1080 x 1920
+
+Instagram Stories
+
+Snapchat
+
+TikTok Stories
+
+⸻
+
+PDF
+
+Recruiting Report
+
+Email to Coaches
+
+Printable
+
+⸻
+
+13. Multiple Export Templates
+
+Create different export types.
+
+Recruiting Card
+
+Athlete summary
+
+Key metrics
+
+Verification
+
+Rating
+
+Most commonly shared.
+
+⸻
+
+Personal Record Card
+
+NEW PERSONAL RECORD
+
+40-Yard Dash
+
+4.68 → 4.59
+
+Improvement: -0.09 sec
+
+Verified by AthleteIQ
+
+⸻
+
+Progress Card
+
+Shows athletic development over time.
+
+Example:
+
+January 2026
+
+4.68
+
+↓
+
+May 2026
+
+4.59
+
+⸻
+
+Full Recruiting Report
+
+All personal bests
+
+Verification
+
+Progression
+
+AthleteIQ Rating
+
+Profile information
+
+Exported as PDF or image.
+
+⸻
+
+14. Mobile Design Philosophy
+
+Reduce clutter.
+
+Reduce unnecessary statistics.
+
+Reduce app-centric metrics.
+
+Increase athlete-centric information.
+
+The report should feel like:
+
+* A recruiting profile
+* A player card
+* A combine report
+
+Not:
+
+* A fitness tracker
+* An analytics dashboard
+* A workout log
+
+⸻
+
+Final Goal
+
+When a coach, parent, or athlete opens the Report tab they should immediately understand:
+
+* Who the athlete is
+* What their best performances are
+* Which performances are verified
+* How they have improved
+* How to share or export the report
+
+The page should be simple, premium, recruiter-friendly, and optimized for sharing.

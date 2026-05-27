@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { toPng } from "html-to-image";
 import {
   useGetSessions,
   useGetAthlete,
@@ -16,11 +17,14 @@ import {
   UserCircle,
   Smartphone,
   Printer,
+  Download,
   X,
   Trophy,
   ChevronRight,
+  Loader2,
 } from "lucide-react";
 import TrendChart from "@/components/TrendChart";
+import { SquareExportCard, StoryExportCard } from "@/components/ExportCards";
 import { cn } from "@/lib/utils";
 import { useLocation } from "wouter";
 
@@ -102,9 +106,10 @@ const SOURCE_LABELS: Record<string, string> = {
 };
 
 // ── Story Card overlay ────────────────────────────────────────────────────────
+// Visual preview modal. Athlete name is the hero — rating is secondary.
 
 function StoryCard({
-  name, position, gradClass, school, score, isVerified, photoUrl, topMetrics, onClose,
+  name, position, gradClass, school, score, isVerified, photoUrl, topMetrics, onClose, onDownload, downloading,
 }: {
   name: string;
   position?: string | null;
@@ -115,19 +120,24 @@ function StoryCard({
   photoUrl?: string | null;
   topMetrics: Array<{ label: string; value: string; verified: boolean }>;
   onClose: () => void;
+  onDownload: () => void;
+  downloading: boolean;
 }) {
   return (
     <div
       className="fixed inset-0 z-50 bg-black/95 flex flex-col items-center justify-center gap-4 px-6"
       onClick={onClose}
     >
+      {/* Card */}
       <div
         onClick={(e) => e.stopPropagation()}
         className="w-full max-w-[300px] rounded-3xl overflow-hidden shadow-2xl"
-        style={{ background: "linear-gradient(160deg, #0d1a00 0%, #080808 60%, #0d1a00 100%)" }}
+        style={{ background: "linear-gradient(160deg, #0d1a00 0%, #080808 50%, #0d1a00 100%)" }}
       >
         <div className="h-0.5 bg-gradient-to-r from-transparent via-primary to-transparent" />
         <div className="px-7 pt-7 pb-8 flex flex-col gap-5">
+
+          {/* Branding */}
           <div className="flex items-center gap-2">
             <div className="w-7 h-7 rounded-lg bg-primary flex items-center justify-center flex-shrink-0">
               <span className="text-[11px] font-display font-bold text-primary-foreground leading-none">IQ</span>
@@ -135,40 +145,39 @@ function StoryCard({
             <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-white/35">AthleteIQ</span>
           </div>
 
-          <div className="flex items-start gap-3">
-            <div className="w-14 h-14 rounded-full overflow-hidden flex-shrink-0 ring-2 ring-primary/25 bg-white/5">
-              {photoUrl ? (
-                <img src={photoUrl} alt={name} className="w-full h-full object-cover" />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center">
-                  <UserCircle size={24} className="text-white/20" />
-                </div>
-              )}
-            </div>
-            <div className="min-w-0 flex-1 pt-0.5">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <h2 className="font-display font-bold text-xl text-white leading-tight">{name}</h2>
-                {isVerified && <BadgeCheck size={13} className="text-primary flex-shrink-0" />}
-              </div>
-              {(position || gradClass) && (
-                <p className="text-[11px] font-mono text-white/45 mt-0.5">
-                  {[position, gradClass ? `Class of ${gradClass}` : null].filter(Boolean).join(" · ")}
-                </p>
-              )}
-              {school && <p className="text-[10px] text-white/25 mt-0.5 truncate">{school}</p>}
-            </div>
-          </div>
-
-          {score != null && (
-            <div>
-              <p className="text-[8px] font-mono uppercase tracking-[0.2em] text-primary/40 mb-1">AthleteIQ Rating</p>
-              <div className="flex items-baseline gap-2">
-                <span className="font-display font-bold text-6xl text-primary leading-none">{score}</span>
-                <span className="text-base font-mono text-white/20">/100</span>
-              </div>
+          {/* Photo */}
+          {photoUrl && (
+            <div className="w-16 h-16 rounded-full overflow-hidden ring-2 ring-primary/25 bg-white/5">
+              <img src={photoUrl} alt={name} className="w-full h-full object-cover" />
             </div>
           )}
 
+          {/* ── Name as hero ── */}
+          <div>
+            <div className="flex items-baseline gap-2 flex-wrap">
+              <h2 className="font-display font-bold text-[28px] text-white leading-tight">{name}</h2>
+              {isVerified && <BadgeCheck size={17} className="text-primary flex-shrink-0 mb-0.5" />}
+            </div>
+            {(position || gradClass) && (
+              <p className="text-[12px] font-mono text-white/50 mt-1">
+                {[position, gradClass ? `Class of ${gradClass}` : null].filter(Boolean).join(" · ")}
+              </p>
+            )}
+            {/* School — more visible */}
+            {school && (
+              <p className="text-[13px] text-white/65 mt-0.5">{school}</p>
+            )}
+          </div>
+
+          {/* AthleteIQ Score — secondary, not the hero */}
+          {score != null && (
+            <div>
+              <p className="text-[8px] font-mono uppercase tracking-[0.2em] text-primary/45 mb-1">AthleteIQ Rating</p>
+              <span className="font-display font-bold text-5xl text-primary leading-none">{score}</span>
+            </div>
+          )}
+
+          {/* Key metrics */}
           {topMetrics.length > 0 && (
             <div className="border-t border-white/8 pt-4 space-y-2.5">
               <p className="text-[8px] font-mono uppercase tracking-[0.15em] text-white/25 mb-3">Best Performances</p>
@@ -187,8 +196,12 @@ function StoryCard({
             </div>
           )}
 
+          {/* Footer */}
           <div className="flex items-center justify-between pt-2 border-t border-white/8">
-            <span className="text-[9px] font-mono text-white/18">athleteiq.app</span>
+            <div>
+              <p className="text-[10px] font-bold text-primary tracking-wide">Verified by AthleteIQ</p>
+              <p className="text-[9px] font-mono text-white/20 mt-0.5">athleteiq.app</p>
+            </div>
             {isVerified && (
               <span className="flex items-center gap-1 text-[9px] font-mono font-bold text-primary">
                 <BadgeCheck size={8} /> Verified Athlete
@@ -198,9 +211,17 @@ function StoryCard({
         </div>
       </div>
 
-      <p className="text-[11px] font-mono text-white/25 text-center max-w-[240px] leading-relaxed">
-        Screenshot to share · Tap outside to close
-      </p>
+      {/* Download button */}
+      <button
+        onClick={(e) => { e.stopPropagation(); onDownload(); }}
+        disabled={downloading}
+        className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground font-mono font-bold text-xs uppercase tracking-wider disabled:opacity-60"
+      >
+        {downloading ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
+        {downloading ? "Generating…" : "Download Story PNG"}
+      </button>
+
+      <p className="text-[11px] font-mono text-white/25 text-center">Tap outside to close</p>
 
       <button
         onClick={onClose}
@@ -222,10 +243,13 @@ export default function Report() {
   const { data: verifiedMetrics }     = useGetVerifiedMetrics();
   const [, navigate] = useLocation();
 
-  const [dateRange, setDateRange] = useState<DateRange>("all");
-  const [metricKey, setMetricKey] = useState("forty");
-  const [copyDone, setCopyDone]   = useState(false);
-  const [showStory, setShowStory] = useState(false);
+  const [dateRange, setDateRange]           = useState<DateRange>("all");
+  const [metricKey, setMetricKey]           = useState("forty");
+  const [copyDone, setCopyDone]             = useState(false);
+  const [showStory, setShowStory]           = useState(false);
+  const [perfFilter, setPerfFilter]         = useState<"all" | "verified">("all");
+  const [exportVerifiedOnly, setExportVerifiedOnly] = useState(false);
+  const [isExporting, setIsExporting]       = useState<"square" | "story" | null>(null);
 
   // ── Sessions ──────────────────────────────────────────────────────────────
 
@@ -342,7 +366,7 @@ export default function Report() {
 
   // ── Trend chart stats ─────────────────────────────────────────────────────
 
-  const effectiveMeta = METRICS.find((m) => m.key === effectiveKey) ?? null;
+  const effectiveMeta  = METRICS.find((m) => m.key === effectiveKey) ?? null;
   const chartCurrentVal = getLastVal(allSessions, effectiveKey);
   const chartBestVal    = getAllTimeBest(allSessions, effectiveKey, effectiveMeta?.lowerIsBetter ?? null);
   const chartFirstVal   = getFirstVal(allSessions, effectiveKey);
@@ -366,8 +390,20 @@ export default function Report() {
     return { classRank, classTotal: classBoard.length, posRank, posTotal: posBoard.length };
   }, [rankings]);
 
-  // ── Story card metrics ────────────────────────────────────────────────────
+  // ── Export metrics ────────────────────────────────────────────────────────
 
+  const exportMetrics = useMemo(() => {
+    const all = bestPerformances.flatMap(({ rows }) =>
+      rows.map(({ m, bestVal, isVerified: rowVerified }) => ({
+        label: m.label,
+        value: formatValue(m.key, bestVal!),
+        verified: rowVerified,
+      }))
+    );
+    return exportVerifiedOnly ? all.filter((r) => r.verified) : all;
+  }, [bestPerformances, exportVerifiedOnly]);
+
+  // Story card metrics (always show verified first, then rest, max 5 for the preview modal)
   const storyMetrics = useMemo(() => {
     const all = bestPerformances.flatMap(({ rows }) =>
       rows.map(({ m, bestVal, isVerified: rowVerified }) => ({
@@ -379,6 +415,30 @@ export default function Report() {
     return [...all.filter((r) => r.verified), ...all.filter((r) => !r.verified)].slice(0, 5);
   }, [bestPerformances]);
 
+  const reportDate = fmtMonthYear(latest?.date);
+  const athleteName = athlete?.name ?? "Athlete";
+  const safeFilename = athleteName.replace(/\s+/g, "-").toLowerCase();
+
+  // ── Image export ──────────────────────────────────────────────────────────
+
+  async function handleSaveImage(format: "square" | "story") {
+    const id = format === "square" ? "export-card-square" : "export-card-story";
+    const node = document.getElementById(id);
+    if (!node) return;
+    setIsExporting(format);
+    try {
+      const dataUrl = await toPng(node, { pixelRatio: 2, skipFonts: false });
+      const a = document.createElement("a");
+      a.download = `${safeFilename}-${format}.png`;
+      a.href = dataUrl;
+      a.click();
+    } catch (e) {
+      console.error("Export failed", e);
+    } finally {
+      setIsExporting(null);
+    }
+  }
+
   // ── Share ─────────────────────────────────────────────────────────────────
 
   function handleShare() {
@@ -386,7 +446,7 @@ export default function Report() {
       ? `${window.location.origin}/athlete/${athlete.username}`
       : window.location.href;
     if (navigator.share) {
-      navigator.share({ title: `${athlete?.name ?? "Athlete"} — AthleteIQ`, url }).catch(() => {});
+      navigator.share({ title: `${athleteName} — AthleteIQ`, url }).catch(() => {});
     } else {
       navigator.clipboard.writeText(url).then(() => {
         setCopyDone(true);
@@ -429,10 +489,38 @@ export default function Report() {
   return (
     <div className="px-4 py-5 space-y-4 animate-fade-up" data-testid="report-page">
 
+      {/* ── Off-screen export cards (hidden, captured by html-to-image) ── */}
+      <div style={{ position: "fixed", top: -9999, left: -9999, zIndex: -1, pointerEvents: "none" }}>
+        <SquareExportCard
+          id="export-card-square"
+          name={athleteName}
+          position={athlete?.position}
+          gradClass={athlete?.gradClass}
+          school={athlete?.school}
+          score={dashboard?.athleteIQ}
+          isVerified={isVerified}
+          photoUrl={athlete?.profilePhotoUrl}
+          metrics={exportMetrics}
+          reportDate={reportDate}
+        />
+        <StoryExportCard
+          id="export-card-story"
+          name={athleteName}
+          position={athlete?.position}
+          gradClass={athlete?.gradClass}
+          school={athlete?.school}
+          score={dashboard?.athleteIQ}
+          isVerified={isVerified}
+          photoUrl={athlete?.profilePhotoUrl}
+          metrics={exportMetrics}
+          reportDate={reportDate}
+        />
+      </div>
+
       {/* Story Card overlay */}
       {showStory && (
         <StoryCard
-          name={athlete?.name ?? "Athlete"}
+          name={athleteName}
           position={athlete?.position}
           gradClass={athlete?.gradClass}
           school={athlete?.school}
@@ -441,6 +529,8 @@ export default function Report() {
           photoUrl={athlete?.profilePhotoUrl}
           topMetrics={storyMetrics}
           onClose={() => setShowStory(false)}
+          onDownload={() => handleSaveImage("story")}
+          downloading={isExporting === "story"}
         />
       )}
 
@@ -452,7 +542,7 @@ export default function Report() {
             {/* Avatar */}
             <div className="w-[72px] h-[72px] rounded-full overflow-hidden flex-shrink-0 ring-2 ring-primary/25 bg-surface">
               {athlete?.profilePhotoUrl ? (
-                <img src={athlete.profilePhotoUrl} alt={athlete.name} className="w-full h-full object-cover" />
+                <img src={athlete.profilePhotoUrl} alt={athleteName} className="w-full h-full object-cover" />
               ) : (
                 <div className="w-full h-full flex items-center justify-center">
                   <UserCircle size={30} className="text-muted-foreground" />
@@ -460,11 +550,11 @@ export default function Report() {
               )}
             </div>
 
-            {/* Identity */}
-            <div className="flex-1 min-w-0 pt-1">
+            {/* Identity — name is the hero */}
+            <div className="flex-1 min-w-0 pt-0.5">
               <div className="flex items-center gap-2 flex-wrap">
                 <h2 className="font-display font-bold text-2xl text-foreground leading-tight tracking-wide">
-                  {athlete?.name ?? "—"}
+                  {athleteName}
                 </h2>
                 {isVerified && <BadgeCheck size={16} className="text-primary flex-shrink-0" />}
               </div>
@@ -473,7 +563,7 @@ export default function Report() {
                   .filter(Boolean).join(" · ")}
               </p>
               {athlete?.school && (
-                <p className="text-xs text-muted-foreground/50 mt-0.5 truncate">{athlete.school}</p>
+                <p className="text-sm text-muted-foreground/70 mt-0.5 truncate">{athlete.school}</p>
               )}
             </div>
 
@@ -494,68 +584,115 @@ export default function Report() {
             <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground/40">
               AthleteIQ · Recruiting Report
             </p>
-            {latest.date && (
-              <p className="text-[9px] font-mono text-muted-foreground/30">
-                {fmtMonthYear(latest.date)}
-              </p>
+            {reportDate && (
+              <p className="text-[9px] font-mono text-muted-foreground/30">{reportDate}</p>
             )}
           </div>
         </div>
       </div>
 
-      {/* ── 2. Best Verified Performances ────────────────────────────────── */}
+      {/* ── 2. Best Performances ─────────────────────────────────────────── */}
       {bestPerformances.length > 0 && (
         <div className="rounded-2xl bg-card border border-border overflow-hidden card-glow">
-          <div className="px-5 py-4 border-b border-border/60 flex items-center justify-between">
-            <div>
-              <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">
-                Combine Metrics
-              </p>
-              <h3 className="font-display font-bold text-xl text-foreground tracking-wide mt-0.5">
-                Best Performances
-              </h3>
+          <div className="px-5 py-4 border-b border-border/60">
+            <div className="flex items-center justify-between mb-3">
+              <div>
+                <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">
+                  Combine Metrics
+                </p>
+                <h3 className="font-display font-bold text-xl text-foreground tracking-wide mt-0.5">
+                  Best Performances
+                </h3>
+              </div>
             </div>
-            {verifiedCount > 0 && (
-              <span className="flex items-center gap-1 text-[9px] font-mono font-bold text-primary">
-                <BadgeCheck size={10} /> {verifiedCount} Verified
-              </span>
-            )}
+
+            {/* ── Segmented filter toggle ── */}
+            <div className="flex p-1 rounded-xl bg-surface border border-border gap-1">
+              <button
+                onClick={() => setPerfFilter("all")}
+                className={cn(
+                  "flex-1 py-1.5 rounded-lg text-[11px] font-mono font-bold uppercase tracking-wider transition-all",
+                  perfFilter === "all"
+                    ? "bg-card text-foreground shadow-sm border border-border"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                All Metrics
+              </button>
+              <button
+                onClick={() => setPerfFilter("verified")}
+                className={cn(
+                  "flex-1 py-1.5 rounded-lg text-[11px] font-mono font-bold uppercase tracking-wider transition-all",
+                  perfFilter === "verified"
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                Verified Only
+              </button>
+            </div>
           </div>
 
-          {bestPerformances.map(({ cat, rows }) => (
-            <div key={cat}>
-              <div className="px-5 py-1.5 bg-surface/30 border-b border-border/25">
-                <p className="text-[9px] font-mono uppercase tracking-[0.14em] text-muted-foreground/40">
-                  {cat}
-                </p>
-              </div>
-              {rows.map(({ m, bestVal, isVerified: rowVerified }) => (
-                <div
-                  key={m.key}
-                  className="flex items-center justify-between px-5 py-3 border-b border-border/20 last:border-0"
-                >
-                  <div className="flex items-center gap-2 min-w-0">
-                    {rowVerified
-                      ? <BadgeCheck size={11} className="text-primary flex-shrink-0" />
-                      : <div className="w-[11px] flex-shrink-0" />
-                    }
-                    <span className={cn(
-                      "text-sm",
-                      rowVerified ? "text-foreground font-medium" : "text-foreground/65",
-                    )}>
-                      {m.label}
-                    </span>
-                  </div>
-                  <span className={cn(
-                    "font-mono font-bold tabular-nums flex-shrink-0",
-                    rowVerified ? "text-primary text-base" : "text-foreground text-sm",
-                  )}>
-                    {formatValue(m.key, bestVal!)}
-                  </span>
+          {/* Filtered rows by category */}
+          {(() => {
+            const anyVisible = bestPerformances.some(({ rows }) =>
+              perfFilter === "all" || rows.some((r) => r.isVerified),
+            );
+
+            if (!anyVisible) {
+              return (
+                <div className="px-5 py-8 text-center">
+                  <BadgeCheck size={22} className="text-muted-foreground/30 mx-auto mb-2" />
+                  <p className="text-sm text-muted-foreground/50">No verified metrics yet.</p>
+                  <p className="text-xs text-muted-foreground/35 mt-0.5">
+                    Submit evidence to get metrics verified.
+                  </p>
                 </div>
-              ))}
-            </div>
-          ))}
+              );
+            }
+
+            return bestPerformances.map(({ cat, rows }) => {
+              const visibleRows = perfFilter === "verified"
+                ? rows.filter((r) => r.isVerified)
+                : rows;
+              if (!visibleRows.length) return null;
+              return (
+                <div key={cat}>
+                  {/* Category header */}
+                  <div className="px-5 py-2 bg-surface/40 border-b border-border/25">
+                    <p className="text-[9px] font-mono uppercase tracking-[0.16em] text-muted-foreground/50 font-semibold">
+                      {cat}
+                    </p>
+                  </div>
+                  {visibleRows.map(({ m, bestVal, isVerified: rowVerified }) => (
+                    <div
+                      key={m.key}
+                      className="flex items-center justify-between px-5 py-3.5 border-b border-border/20 last:border-0"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        {rowVerified
+                          ? <BadgeCheck size={12} className="text-primary flex-shrink-0" />
+                          : <div className="w-3 flex-shrink-0" />
+                        }
+                        <span className={cn(
+                          "text-sm",
+                          rowVerified ? "text-foreground font-medium" : "text-foreground/65",
+                        )}>
+                          {m.label}
+                        </span>
+                      </div>
+                      <span className={cn(
+                        "font-mono font-bold tabular-nums flex-shrink-0",
+                        rowVerified ? "text-primary text-base" : "text-foreground text-sm",
+                      )}>
+                        {formatValue(m.key, bestVal!)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              );
+            });
+          })()}
 
           {verifiedCount > 0 && (
             <div className="px-5 py-2.5 border-t border-border/20 bg-surface/20">
@@ -615,7 +752,6 @@ export default function Report() {
       {filteredTestedMetrics.length > 0 && (
         <div className="rounded-2xl bg-card border border-border overflow-hidden card-glow">
           <div className="px-5 pt-5 pb-3 border-b border-border/50">
-            {/* Metric selector */}
             <div className="flex items-center justify-between gap-2 mb-4">
               <div>
                 <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">
@@ -634,7 +770,7 @@ export default function Report() {
               />
             </div>
 
-            {/* Current / Best / Change stats */}
+            {/* Current / Best / Change */}
             {chartCurrentVal != null && (
               <div className="grid grid-cols-3 gap-2 mb-4">
                 <div className="text-center py-2 rounded-lg bg-surface/60 border border-border/50">
@@ -740,11 +876,6 @@ export default function Report() {
                 {verifiedCount} metric{verifiedCount !== 1 ? "s" : ""} reviewed and confirmed by AthleteIQ
               </p>
             )}
-            {!isVerified && verifiedCount === 0 && verificationSources.length === 0 && (
-              <p className="text-sm text-muted-foreground/50 py-1">
-                Submit evidence to begin verification.
-              </p>
-            )}
           </div>
         </div>
       )}
@@ -767,22 +898,14 @@ export default function Report() {
           <div className="px-5 divide-y divide-border/30">
             {rankingStats.classTotal >= 5 && (
               <div className="flex items-center justify-between py-3">
-                <span className="text-sm text-muted-foreground">
-                  Class of {athlete?.gradClass ?? "—"}
-                </span>
-                <span className="text-sm font-bold text-primary">
-                  #{rankingStats.classRank} of {rankingStats.classTotal}
-                </span>
+                <span className="text-sm text-muted-foreground">Class of {athlete?.gradClass ?? "—"}</span>
+                <span className="text-sm font-bold text-primary">#{rankingStats.classRank} of {rankingStats.classTotal}</span>
               </div>
             )}
             {rankingStats.posTotal >= 5 && (
               <div className="flex items-center justify-between py-3">
-                <span className="text-sm text-muted-foreground">
-                  {athlete?.position ?? "Position"} Ranking
-                </span>
-                <span className="text-sm font-bold text-foreground">
-                  #{rankingStats.posRank} of {rankingStats.posTotal}
-                </span>
+                <span className="text-sm text-muted-foreground">{athlete?.position ?? "Position"} Ranking</span>
+                <span className="text-sm font-bold text-foreground">#{rankingStats.posRank} of {rankingStats.posTotal}</span>
               </div>
             )}
             {dashboard?.athleteIQ != null && (
@@ -797,6 +920,8 @@ export default function Report() {
 
       {/* ── 7. Export / Share ────────────────────────────────────────────── */}
       <div className="space-y-2 pb-2">
+
+        {/* Primary: Share Profile Link */}
         <button
           onClick={handleShare}
           className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-primary text-primary-foreground font-mono font-bold text-sm uppercase tracking-wider shadow-[0_0_20px_hsl(75_100%_50%_/_0.25)] hover:bg-primary/90 active:scale-[0.98] transition-all"
@@ -805,23 +930,55 @@ export default function Report() {
           {copyDone ? "Link Copied!" : "Share Profile Link"}
         </button>
 
+        {/* Image exports */}
         <div className="flex gap-2">
           <button
-            onClick={() => setShowStory(true)}
-            className="flex-1 flex flex-col items-center justify-center gap-1 py-3.5 rounded-2xl border border-border bg-card text-muted-foreground hover:text-foreground hover:border-primary/30 hover:bg-surface transition-all"
+            onClick={() => handleSaveImage("square")}
+            disabled={isExporting !== null}
+            className="flex-1 flex flex-col items-center justify-center gap-1 py-3.5 rounded-2xl border border-border bg-card text-muted-foreground hover:text-foreground hover:border-primary/30 hover:bg-surface disabled:opacity-50 transition-all"
           >
-            <Smartphone size={16} />
-            <span className="text-[10px] font-mono font-bold uppercase tracking-wider">Story Card</span>
+            {isExporting === "square"
+              ? <Loader2 size={16} className="animate-spin" />
+              : <Download size={16} />
+            }
+            <span className="text-[10px] font-mono font-bold uppercase tracking-wider">
+              {isExporting === "square" ? "Generating…" : "Square PNG"}
+            </span>
+            <span className="text-[9px] font-mono text-muted-foreground/40">1080 × 1080</span>
           </button>
           <button
-            data-testid="button-print-report"
-            onClick={() => window.print()}
-            className="flex-1 flex flex-col items-center justify-center gap-1 py-3.5 rounded-2xl border border-border bg-card text-muted-foreground hover:text-foreground hover:border-primary/30 hover:bg-surface transition-all"
+            onClick={() => setShowStory(true)}
+            disabled={isExporting !== null}
+            className="flex-1 flex flex-col items-center justify-center gap-1 py-3.5 rounded-2xl border border-border bg-card text-muted-foreground hover:text-foreground hover:border-primary/30 hover:bg-surface disabled:opacity-50 transition-all"
           >
-            <Printer size={16} />
-            <span className="text-[10px] font-mono font-bold uppercase tracking-wider">Save as PDF</span>
+            <Smartphone size={16} />
+            <span className="text-[10px] font-mono font-bold uppercase tracking-wider">Story PNG</span>
+            <span className="text-[9px] font-mono text-muted-foreground/40">1080 × 1920</span>
           </button>
         </div>
+
+        {/* PDF */}
+        <button
+          data-testid="button-print-report"
+          onClick={() => window.print()}
+          className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl border border-border bg-card text-sm font-semibold text-muted-foreground hover:text-foreground hover:bg-surface transition-all"
+        >
+          <Printer size={15} />
+          Save as PDF
+        </button>
+
+        {/* Export options */}
+        <label className="flex items-center gap-2.5 px-2 py-1 cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={exportVerifiedOnly}
+            onChange={(e) => setExportVerifiedOnly(e.target.checked)}
+            className="accent-primary w-3.5 h-3.5"
+          />
+          <span className="text-xs font-mono text-muted-foreground/60">
+            Include verified metrics only in exports
+          </span>
+        </label>
       </div>
 
     </div>
