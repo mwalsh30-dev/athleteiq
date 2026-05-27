@@ -517,19 +517,21 @@ export default function LogSession() {
 
           {/* ── Date | Source ── */}
           <div className="grid grid-cols-2 gap-3">
-            <div className="min-w-0 overflow-hidden">
+            <div className="min-w-0">
               <label className="block text-[9px] font-mono font-semibold uppercase tracking-widest text-muted-foreground mb-1.5">
                 Date
               </label>
-              <input
-                id="session-date"
-                data-testid="input-date"
-                type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                required
-                className={cn(fieldCls, "w-full min-w-0 max-w-full")}
-              />
+              <div className="relative">
+                <input
+                  id="session-date"
+                  data-testid="input-date"
+                  type="date"
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                  required
+                  className={cn(fieldCls, "block w-full appearance-none")}
+                />
+              </div>
             </div>
             <div className="min-w-0 overflow-hidden">
               <label className="block text-[9px] font-mono font-semibold uppercase tracking-widest text-muted-foreground mb-1.5">
