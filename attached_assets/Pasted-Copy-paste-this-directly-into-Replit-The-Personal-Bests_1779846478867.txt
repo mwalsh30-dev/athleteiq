@@ -1,0 +1,196 @@
+Copy/paste this directly into Replit:
+
+
+---
+
+The Personal Bests section is now very close to the final design. I do not want a redesign. I only want a final polish pass to improve readability, recruiter usability, and visual cohesion.
+
+1. Replace "PR • 4.68 sec" With Clearer Verification Language
+
+Current:
+
+PR • 4.68 sec
+
+Issue:
+
+The athlete's actual best performance is already displayed as 4.59 sec, so "PR" can create confusion.
+
+Update to:
+
+✓ Verified 4.68 sec
+
+or
+
+Verified: 4.68 sec
+
+Goal:
+
+College coaches and athletes should instantly understand that this is the verified result associated with the metric.
+
+Avoid abbreviations that require interpretation.
+
+
+---
+
+2. Integrate the Information Icon Into the Verification Badge
+
+Current:
+
+[ 1 Verified Metric ]   ⓘ
+
+Issue:
+
+The information icon feels visually disconnected from the badge.
+
+Update:
+
+[ ✓ 1 Verified Metric ⓘ ]
+
+Requirements:
+
+Keep current badge styling.
+
+Move info icon inside the badge.
+
+Entire badge should be tappable.
+
+Tapping opens Verification Levels modal.
+
+
+Goal:
+
+Create a cleaner and more intentional design.
+
+
+---
+
+3. Increase Benchmark Visibility Slightly
+
+Current benchmark labels:
+
+Above Average Below Average
+
+are becoming visually lost.
+
+Requirements:
+
+Increase opacity slightly.
+
+Increase font size slightly.
+
+Maintain current color coding.
+
+
+Examples:
+
+↑ Above Average
+
+↓ Below Average
+
+Goal:
+
+Make benchmark information easier to scan while still keeping performance results as the primary focus.
+
+
+---
+
+4. Improve "No Benchmark" Messaging
+
+Current:
+
+No Benchmark
+
+Feels unfinished.
+
+Replace with:
+
+No HS Benchmark Available
+
+or
+
+Benchmark Coming Soon
+
+Goal:
+
+Make the platform feel intentional and complete.
+
+
+---
+
+5. Tighten Card Layout
+
+Current layout is very good but still feels slightly disconnected.
+
+The left side contains:
+
+Metric Name Category
+
+The right side contains:
+
+Result Verification Date Benchmark
+
+Requirements:
+
+Slightly tighten vertical spacing.
+
+Bring related information visually closer together.
+
+Improve cohesion without changing the overall layout.
+
+Maintain current hierarchy.
+
+
+Goal:
+
+The card should feel like a single unit rather than two separate columns.
+
+
+---
+
+6. Final Mobile UX Review
+
+Perform a final mobile-first polish pass on the Personal Bests section.
+
+Review:
+
+Alignment
+
+Spacing
+
+Typography
+
+Badge sizing
+
+Information hierarchy
+
+Tap targets
+
+Readability
+
+
+Current hierarchy should remain:
+
+1. Performance Result
+
+
+2. Metric Name
+
+
+3. Verification Information
+
+
+4. Date
+
+
+5. Benchmark Information
+
+
+6. Category Label
+
+
+
+Do not redesign the section.
+
+Only refine and polish what already exists.
+
+The current design direction is excellent and nearly complete. Focus on making the experience feel premium, recruiter-friendly, and production-ready.

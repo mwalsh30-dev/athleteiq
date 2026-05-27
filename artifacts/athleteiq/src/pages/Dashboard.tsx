@@ -882,19 +882,23 @@ export default function Dashboard() {
               <h3 className="font-display font-bold text-xl text-foreground tracking-wide mt-0.5">Personal Bests</h3>
             </div>
             <div className="flex items-center gap-2">
-              {Object.keys(verifiedByMetricKey).length > 0 && (
-                <span className="inline-flex items-center gap-1 text-[8px] font-mono font-bold px-2 py-1 rounded-md bg-primary/15 text-primary border border-primary/30">
-                  <BadgeCheck size={8} />
-                  {Object.keys(verifiedByMetricKey).length} Verified Metric{Object.keys(verifiedByMetricKey).length !== 1 ? "s" : ""}
-                </span>
-              )}
               <button
                 type="button"
                 onClick={() => setTrustInfoOpen(true)}
-                className="w-6 h-6 rounded-full flex items-center justify-center text-muted-foreground/40 hover:text-muted-foreground hover:bg-surface transition-colors"
+                className={cn(
+                  "inline-flex items-center gap-1 text-[8px] font-mono font-bold px-2 py-1 rounded-md border transition-colors",
+                  Object.keys(verifiedByMetricKey).length > 0
+                    ? "bg-primary/15 text-primary border-primary/30 hover:bg-primary/20"
+                    : "bg-surface text-muted-foreground/50 border-border/50 hover:bg-surface/80",
+                )}
                 aria-label="Verification level explanation"
               >
-                <Info size={13} />
+                {Object.keys(verifiedByMetricKey).length > 0 && <BadgeCheck size={8} />}
+                {Object.keys(verifiedByMetricKey).length > 0
+                  ? `${Object.keys(verifiedByMetricKey).length} Verified Metric${Object.keys(verifiedByMetricKey).length !== 1 ? "s" : ""}`
+                  : "Verification Levels"
+                }
+                <Info size={8} className="opacity-60 ml-0.5" />
               </button>
             </div>
           </div>
@@ -991,7 +995,7 @@ export default function Dashboard() {
                   key={metric.key}
                   type="button"
                   onClick={() => setSelectedMetricKey(metric.key)}
-                  className="w-full text-left px-5 py-4 hover:bg-surface/30 active:bg-surface/50 transition-colors"
+                  className="w-full text-left px-5 py-3.5 hover:bg-surface/30 active:bg-surface/50 transition-colors"
                   data-testid={`stat-${metric.key}`}
                   style={{ animationDelay: `${200 + i * 40}ms` }}
                 >
@@ -1010,7 +1014,7 @@ export default function Dashboard() {
                     </div>
 
                     {/* Right: value + 3-row metadata stack */}
-                    <div className="flex-shrink-0 text-right space-y-1.5">
+                    <div className="flex-shrink-0 text-right space-y-1">
                       {/* Primary value — always the true best */}
                       <p className="font-display font-bold text-2xl text-foreground leading-none tabular-nums">
                         {formatValue(metric.key, primaryValue)}
@@ -1031,7 +1035,7 @@ export default function Dashboard() {
                           className="inline-flex items-center gap-0.5 text-[8px] font-mono font-bold px-1.5 py-0.5 rounded bg-primary/12 text-primary border border-primary/25 whitespace-nowrap cursor-pointer hover:bg-primary/18 transition-colors"
                         >
                           <BadgeCheck size={8} />
-                          PR · {formatValue(metric.key, secondaryVerified.value)}
+                          Verified {formatValue(metric.key, secondaryVerified.value)}
                         </span>
                       ) : (
                         <span className="inline-flex items-center text-[8px] font-mono px-1.5 py-0.5 rounded bg-surface border border-border/50 text-muted-foreground/50 whitespace-nowrap">
@@ -1047,17 +1051,17 @@ export default function Dashboard() {
                       {/* Row 3: Benchmark — always present */}
                       {aboveAvg !== null ? (
                         <span className={cn(
-                          "inline-flex items-center gap-0.5 text-[8px] font-mono leading-none",
-                          aboveAvg ? "text-primary/70" : "text-muted-foreground/40",
+                          "inline-flex items-center gap-0.5 text-[9px] font-mono font-medium leading-none",
+                          aboveAvg ? "text-primary/80" : "text-muted-foreground/60",
                         )}>
                           {aboveAvg
-                            ? <><TrendingUp size={8} /> Above Average</>
-                            : <><TrendingDown size={8} /> Below Average</>
+                            ? <><TrendingUp size={9} /> Above Average</>
+                            : <><TrendingDown size={9} /> Below Average</>
                           }
                         </span>
                       ) : (
-                        <span className="text-[8px] font-mono text-muted-foreground/30 leading-none">
-                          No Benchmark
+                        <span className="text-[8px] font-mono text-muted-foreground/40 leading-none">
+                          No HS Benchmark
                         </span>
                       )}
                     </div>
