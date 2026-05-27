@@ -1,0 +1,233 @@
+Copy/paste this directly into Replit:
+
+
+---
+
+The current Performance History modal is functional, but it behaves like a workout log rather than a recruiting platform.
+
+I want to redesign the modal around athlete progression, verified performance, and recruiter value.
+
+1. Eliminate Duplicate Performance Records
+
+Current issue:
+
+A single performance can appear twice:
+
+Apr 26, 2026 4.68 sec Self Reported
+
+Apr 26, 2026 4.68 sec Verified
+
+This should never happen.
+
+Requirements:
+
+One performance = one database record.
+
+When a result becomes verified, update the existing record.
+
+Do not create a second history entry.
+
+Preserve verification metadata on the original performance.
+
+
+Desired:
+
+Apr 26, 2026 4.68 sec ✓ Verified
+
+Source: Camp
+
+or
+
+Source: Freelap
+
+One performance should only ever appear once.
+
+
+---
+
+2. Replace Raw History With Performance Summary
+
+Current modal immediately shows every logged result.
+
+This becomes overwhelming as athletes accumulate data.
+
+Instead, make the default modal tell the athlete's performance story.
+
+Example:
+
+40-Yard Dash
+
+Current Best
+
+4.59 sec
+
+Verified Best
+
+4.68 sec ✓
+
+Improvement
+
+-0.32 sec
+
+Since First Recorded
+
+Date Range
+
+Jan 2026 → May 2026
+
+
+---
+
+3. Add Progression Timeline
+
+Below the summary, display a simplified progression timeline.
+
+Example:
+
+Progression Timeline
+
+4.91 → 4.79 → 4.68✓ → 4.59
+
+Rules:
+
+Show only major milestones.
+
+Show verified results with verification indicator.
+
+Do not show every logged result.
+
+Focus on meaningful progression.
+
+
+Goal:
+
+Allow coaches to immediately understand athlete development.
+
+
+---
+
+4. Add Improvement Metrics
+
+Display:
+
+Best Improvement
+
+Example:
+
+Improvement Since Baseline
+
+-0.32 sec
+
+Percentage Improvement
+
+6.5%
+
+Athlete Development Trend
+
+Improving
+
+This creates a much more recruiting-focused experience.
+
+
+---
+
+5. Add Recruiter-Friendly Summary Card
+
+Top section should look something like:
+
+40-Yard Dash
+
+Current Best 4.59 sec
+
+Verified Best 4.68 sec ✓
+
+Improvement -0.32 sec
+
+Benchmark Above Average
+
+This should appear before any detailed history.
+
+Goal:
+
+Allow a recruiter to understand the athlete within seconds.
+
+
+---
+
+6. Move Full History Behind a Secondary Action
+
+Default modal should focus on progression.
+
+Add button:
+
+View Full History
+
+Only when selected should users see every recorded result.
+
+Example:
+
+May 16, 2026 4.59 sec Self Reported
+
+Apr 26, 2026 4.68 sec ✓ Verified
+
+Source: UA Next Camp
+
+Mar 12, 2026 4.79 sec Self Reported
+
+Jan 18, 2026 4.91 sec Baseline
+
+Goal:
+
+Keep the primary experience clean while preserving transparency.
+
+
+---
+
+7. Preserve Verification Details
+
+Verified performances should still support:
+
+Verification source
+
+Verification date
+
+Verification notes
+
+Evidence thumbnail
+
+Tap to view evidence
+
+
+Example:
+
+Verified Source UA Next Camp
+
+Verified On Apr 26, 2026
+
+Verification Evidence [Thumbnail]
+
+Notes Laser timed during camp testing
+
+This should remain accessible from the verified performance.
+
+
+---
+
+Design Goal
+
+AthleteIQ should feel like a verified recruiting platform, not a workout journal.
+
+The performance modal should answer:
+
+What is the athlete's current best?
+
+What is their verified best?
+
+How much have they improved?
+
+What is their progression over time?
+
+
+before showing raw historical logs.
+
+Focus on storytelling, progression, verification, and recruiter usability.
