@@ -1,0 +1,275 @@
+Copy/paste this directly into Replit:
+
+
+---
+
+The Personal Bests section is now close to production quality, but I want to make several final UX and visual hierarchy refinements to improve readability, recruiter experience, and overall polish.
+
+1. Improve Visual Hierarchy of Metric Cards
+
+Current issue:
+
+The metric names (40-Yard Dash, 10-Yd Split, Vertical Jump, etc.) feel visually buried while the category labels (SPEED, EXPLOSION, AGILITY) have nearly the same visual weight.
+
+Requirements:
+
+Increase metric name font size by approximately 10–15%.
+
+Increase metric name font weight slightly.
+
+Reduce category label size by approximately 10–15%.
+
+Reduce category label opacity slightly.
+
+Maintain current category colors.
+
+
+Desired hierarchy:
+
+1. Performance Result (largest)
+
+
+2. Metric Name (second largest)
+
+
+3. Verification Information
+
+
+4. Date Information
+
+
+5. Benchmark Information
+
+
+6. Category Label (smallest)
+
+
+
+Recruiters should immediately identify:
+
+What metric they are viewing
+
+The athlete's result
+
+
+without having to search for the metric name.
+
+
+---
+
+2. Reduce Verified Badge Visual Weight
+
+Current issue:
+
+The green VERIFIED PR badge is competing with the actual performance result.
+
+The athlete's result should always be the primary focal point.
+
+Requirements:
+
+Reduce verified badge size by approximately 20–30%.
+
+Reduce vertical padding inside badge.
+
+Keep AthleteIQ green styling.
+
+Maintain visibility but make it secondary to the actual performance result.
+
+
+Current focus:
+
+4.59 sec [VERIFIED PR 4.68]
+
+Desired focus:
+
+4.59 sec
+
+✓ Verified PR 4.68
+
+The result should always dominate visually.
+
+
+---
+
+3. Remove Duplicate Entries From Performance History
+
+Current issue:
+
+Performance History currently creates duplicate entries when a performance is later verified.
+
+Example:
+
+Apr 26, 2026 4.68 sec Self Reported
+
+Apr 26, 2026 4.68 sec Verified
+
+This should be a single record.
+
+Requirements:
+
+When a performance becomes verified:
+
+Update the existing performance record.
+
+Do not create a second history entry.
+
+Preserve the original performance.
+
+Simply change its verification status.
+
+
+Desired:
+
+Apr 26, 2026 4.68 sec ✓ Verified
+
+Source: Camp
+
+One entry per performance.
+
+
+---
+
+4. Improve Performance History Layout
+
+Requirements:
+
+Each performance entry should contain:
+
+Date
+
+Result
+
+Verification Status
+
+Optional Verification Source
+
+Example:
+
+May 16, 2026 4.59 sec Self Reported
+
+Apr 26, 2026 4.68 sec ✓ Verified
+
+Source: UA Next Camp
+
+Maintain chronological order.
+
+Most recent first.
+
+
+---
+
+5. Add Verification Evidence Support
+
+Verification Details modal is excellent but should support evidence review.
+
+Add:
+
+Verification Evidence
+
+If evidence exists:
+
+Display image thumbnail
+
+Allow tap to enlarge
+
+Support screenshots, combine results, Freelap screenshots, camp testing, and uploaded proof
+
+
+Example:
+
+Verified Source UA Next Camp
+
+Verification Evidence [Thumbnail]
+
+Verified On Apr 26, 2026
+
+This increases transparency and coach trust.
+
+
+---
+
+6. Add Verification Level Explanation
+
+Users and coaches need to understand verification levels.
+
+Add a small information icon next to verification badges.
+
+When tapped:
+
+Verification Levels
+
+Self Reported Entered by athlete
+
+Pending Verification Evidence submitted and awaiting review
+
+Verified Reviewed and approved by AthleteIQ
+
+Elite Verified Verified through trusted testing sources, combines, camps, coaches, Freelap timing, or official performance validation
+
+Goal:
+
+Build trust in the AthleteIQ verification ecosystem.
+
+
+---
+
+7. Improve Trust System Visibility Across Entire App
+
+Verification status should become a core AthleteIQ feature.
+
+Use consistent visual indicators everywhere:
+
+Gray Self Reported
+
+Amber Pending Verification
+
+Green Verified
+
+Purple Elite Verified
+
+Apply consistently across:
+
+Home
+
+Athlete Profiles
+
+Rankings
+
+Reports
+
+Performance History
+
+Verification Details
+
+
+Users should understand trust level instantly without reading labels.
+
+
+---
+
+8. Final Polish Pass
+
+Perform a complete mobile-first design review of the Personal Bests section.
+
+Focus on:
+
+Consistent spacing
+
+Alignment
+
+Typography hierarchy
+
+Badge sizing
+
+Readability
+
+Recruiter usability
+
+Verification trust indicators
+
+
+Goal:
+
+Make AthleteIQ feel like a premium recruiting and verified-performance platform rather than a fitness logging application.
+
+The overall design direction is excellent. These changes are intended as final refinement and polish rather than major redesign.
