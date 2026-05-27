@@ -38,15 +38,6 @@ const TESTING_SOURCES = [
 
 const SURFACES = ["Turf", "Grass", "Track", "Indoor", "Weight Room"] as const;
 
-const TEMPLATES = [
-  { id: "speed",    label: "Speed",    dot: "bg-yellow-400", sessionType: "Speed Session",     categories: ["Speed"]                        },
-  { id: "testing",  label: "Testing",  dot: "bg-blue-400",   sessionType: "Testing Day",       categories: ["Speed", "Explosion", "Agility"] },
-  { id: "strength", label: "Strength", dot: "bg-red-400",    sessionType: "Strength Session",  categories: ["Strength"]                      },
-  { id: "body",     label: "Body",     dot: "bg-green-400",  sessionType: "Body Measurements", categories: ["Profile"]                       },
-] as const;
-
-type TemplateId = (typeof TEMPLATES)[number]["id"] | "all";
-
 const CATEGORY_CFG: Record<string, { color: string; dot: string; display: string }> = {
   Speed:     { color: "text-yellow-400", dot: "bg-yellow-400",  display: "Speed"        },
   Explosion: { color: "text-blue-400",   dot: "bg-blue-400",    display: "Explosion"    },
@@ -389,7 +380,6 @@ export default function LogSession() {
   const updateSession = useUpdateSession();
 
   // ── New session form state ────────────────────────────────────────────────
-  const [activeTemplate, setActiveTemplate] = useState<TemplateId>("all");
   const [date, setDate] = useState(today());
   const [sessionType, setSessionType] = useState("");
   const [source, setSource] = useState("");
@@ -397,6 +387,7 @@ export default function LogSession() {
   const [notes, setNotes] = useState("");
   const [metrics, setMetrics] = useState<MetricMap>({});
   const [prBanner, setPrBanner] = useState<PREntry[] | null>(null);
+  const [showAllMetrics, setShowAllMetrics] = useState(false);
 
   // ── Edit state ────────────────────────────────────────────────────────────
   const [expandedSession, setExpandedSession] = useState<number | null>(null);
@@ -415,17 +406,15 @@ export default function LogSession() {
     return acc;
   }, {});
 
-  const activeCategories: string[] | null =
-    activeTemplate === "all"
-      ? null
-      : [...(TEMPLATES.find((t) => t.id === activeTemplate)?.categories ?? [])];
+  // Derive active categories from session type — no separate template state needed
+  const activeCategories: string[] | null = showAllMetrics
+    ? null
+    : sessionType === "Speed Session"     ? ["Speed"]
+    : sessionType === "Strength Session"  ? ["Strength"]
+    : sessionType === "Body Measurements" ? ["Profile"]
+    : null;
 
   // ── Handlers ──────────────────────────────────────────────────────────────
-  function selectTemplate(tpl: (typeof TEMPLATES)[number]) {
-    setActiveTemplate(tpl.id);
-    setSessionType(tpl.sessionType);
-  }
-
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const previousSessions = sessions ?? [];
@@ -450,7 +439,7 @@ export default function LogSession() {
           setSurface("");
           setNotes("");
           setMetrics({});
-          setActiveTemplate("all");
+          setShowAllMetrics(false);
           if (prs.length > 0) {
             setPrBanner(prs);
           } else {
@@ -548,37 +537,9 @@ export default function LogSession() {
 
         <div className="p-4 space-y-4">
 
-          {/* ── Quick templates ── */}
-          <div>
-            <p className="text-[9px] font-mono font-semibold uppercase tracking-widest text-muted-foreground mb-2">
-              Quick Templates
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {TEMPLATES.map((tpl) => {
-                const active = activeTemplate === tpl.id;
-                return (
-                  <button
-                    key={tpl.id}
-                    type="button"
-                    onClick={() => selectTemplate(tpl)}
-                    className={cn(
-                      "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-[11px] font-mono font-semibold whitespace-nowrap transition-all duration-150",
-                      active
-                        ? "border-primary/60 bg-primary/10 text-primary shadow-sm shadow-primary/10"
-                        : "border-border bg-surface text-muted-foreground hover:border-primary/25 hover:text-foreground",
-                    )}
-                  >
-                    <span className={cn("w-1.5 h-1.5 rounded-full flex-shrink-0", tpl.dot)} />
-                    {tpl.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
           {/* ── Date | Source ── */}
           <div className="grid grid-cols-2 gap-3">
-            <div className="min-w-0">
+            <div className="min-w-0 overflow-hidden">
               <label className="block text-[9px] font-mono font-semibold uppercase tracking-widest text-muted-foreground mb-1.5">
                 Date
               </label>
@@ -589,10 +550,10 @@ export default function LogSession() {
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
                 required
-                className={cn(fieldCls, "w-full")}
+                className={cn(fieldCls, "w-full min-w-0 max-w-full")}
               />
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 overflow-hidden">
               <label className="block text-[9px] font-mono font-semibold uppercase tracking-widest text-muted-foreground mb-1.5">
                 Source
               </label>
@@ -613,7 +574,7 @@ export default function LogSession() {
               </label>
               <NativeSelect
                 value={sessionType}
-                onChange={setSessionType}
+                onChange={(v) => { setSessionType(v); setShowAllMetrics(false); }}
                 options={SESSION_TYPES}
                 placeholder="Select…"
               />
@@ -639,11 +600,11 @@ export default function LogSession() {
             activeCategories={activeCategories}
           />
 
-          {/* ── Show all metrics link (when template active) ── */}
-          {activeTemplate !== "all" && (
+          {/* ── Show all metrics (when session type filters metrics) ── */}
+          {activeCategories !== null && !showAllMetrics && (
             <button
               type="button"
-              onClick={() => setActiveTemplate("all")}
+              onClick={() => setShowAllMetrics(true)}
               className="w-full text-[10px] font-mono text-muted-foreground/50 hover:text-muted-foreground text-center py-1 transition-colors"
             >
               + Show all metrics
