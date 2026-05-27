@@ -1,0 +1,163 @@
+Copy/paste this directly into Replit:
+
+
+---
+
+The Personal Bests section is significantly improved, but there are still UX and formatting issues that need refinement.
+
+1. Improve Layout Consistency
+
+The current layout feels visually uneven because the metadata underneath each result is not aligned consistently.
+
+Current example:
+
+4.59 sec    [Self Reported]
+
+Verified PR: 4.68 sec ✓
+
+Logged May 16, 2026
+
+Above Avg
+
+Requirements:
+
+Create a standardized 3-row information stack beneath every metric.
+
+Every metric card should use identical spacing and alignment.
+
+
+Structure:
+
+Row 1: Verification information
+
+Examples: Verified PR: 4.68 sec ✓ or Verified ✓
+
+Row 2: Date information
+
+Examples: Logged May 16, 2026 Verified Apr 26, 2026
+
+Row 3: Benchmark information
+
+Examples: Above Average Below Average Elite No Benchmark Available
+
+All rows should align consistently across every metric card.
+
+
+---
+
+2. Make Verified PR More Visual
+
+Current:
+
+Verified PR: 4.68 sec ✓
+
+This reads like metadata and is easy to miss.
+
+Replace with a more visual treatment.
+
+Example:
+
+[ VERIFIED PR • 4.68 sec ]
+
+or
+
+✓ VERIFIED PR 4.68 sec
+
+Use AthleteIQ green styling.
+
+Goal: Allow coaches and athletes to immediately identify verified results without reading small text.
+
+
+---
+
+3. Rename "Verified PR" Counter
+
+Current header badge:
+
+1 Verified PR
+
+This becomes confusing when multiple metrics are verified.
+
+Change to:
+
+1 Verified Metric
+
+or
+
+1 Verified Result
+
+Future-proof the terminology so multiple verified events can exist.
+
+
+---
+
+4. Add Pending Verification Status
+
+Create a third verification state:
+
+Self Reported Pending Verification Verified
+
+Workflow:
+
+Athlete uploads screenshot or evidence.
+
+Result displays:
+
+Pending Verification
+
+Evidence Submitted
+
+Use amber/yellow styling.
+
+When approved by admin:
+
+Verified badge automatically replaces Pending Verification.
+
+Goal: Create a clear path from self-reported → pending → verified.
+
+
+---
+
+5. Establish Trust Level System Across AthleteIQ
+
+All performance metrics should support visual trust indicators.
+
+Trust Levels:
+
+Gray = Self Reported
+
+Green = Verified
+
+Purple = Elite Verified
+
+Requirements:
+
+Every metric should display its trust level visually.
+
+Users should be able to determine trust level without reading text.
+
+Use consistent colors and badges across Home, Rankings, Reports, and Athlete Profiles.
+
+
+Goal: Trust and verification should become one of AthleteIQ's primary differentiators.
+
+
+---
+
+6. Optional Enhancement
+
+Allow tapping any metric to open a performance history modal.
+
+Example:
+
+40-Yard Dash
+
+May 16, 2026 4.59 sec Self Reported
+
+Apr 26, 2026 4.68 sec ✓ Verified
+
+Mar 12, 2026 4.73 sec Self Reported
+
+This provides full transparency while keeping the main Personal Bests screen clean and uncluttered.
+
+Focus on clean alignment, visual hierarchy, trust indicators, and recruiter-friendly presentation. The experience should feel like a premium recruiting and verification platform rather than a workout tracking app.

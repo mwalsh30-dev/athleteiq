@@ -17,6 +17,7 @@ import {
   Minus,
   BadgeCheck,
   ChevronRight,
+  Clock,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -169,6 +170,106 @@ function VerifiedDetailDrawer({
                 Verified performances are reviewed by the AthleteIQ team and trusted by college coaches.
               </p>
             </div>
+          </div>
+        )}
+      </DrawerContent>
+    </Drawer>
+  );
+}
+
+// ── Metric history drawer ────────────────────────────────────────────────────
+
+type SessionRow = { date: string; value: number; kind: "verified" | "self-reported" };
+
+function MetricHistoryDrawer({
+  metricKey,
+  sessions,
+  verifiedMetrics,
+  onClose,
+}: {
+  metricKey: string | null;
+  sessions: Array<{ date: string; metrics: unknown }>;
+  verifiedMetrics: VerifiedMetric[];
+  onClose: () => void;
+}) {
+  const meta = metricKey ? METRICS.find((m) => m.key === metricKey) : null;
+
+  const rows: SessionRow[] = [];
+  if (meta && metricKey) {
+    // All self-reported sessions that have this metric
+    for (const s of [...sessions].reverse()) {
+      const raw = (s.metrics as Record<string, number | null> | undefined)?.[metricKey];
+      if (raw != null && !isNaN(Number(raw))) {
+        rows.push({ date: s.date as string, value: Number(raw), kind: "self-reported" });
+      }
+    }
+    // Verified metrics for this key
+    for (const vm of verifiedMetrics.filter((v) => v.metricKey === metricKey)) {
+      rows.push({ date: vm.verifiedAt.slice(0, 10), value: vm.value, kind: "verified" });
+    }
+    // Sort descending by date
+    rows.sort((a, b) => b.date.localeCompare(a.date));
+  }
+
+  return (
+    <Drawer open={metricKey !== null} onOpenChange={(open) => !open && onClose()}>
+      <DrawerContent className="max-h-[75vh]">
+        <div className="mx-auto w-12 h-1.5 flex-shrink-0 rounded-full bg-muted mt-4 mb-2" />
+
+        {meta && (
+          <div className="px-5 pb-8 pt-2 space-y-4 overflow-y-auto">
+            {/* Header */}
+            <div>
+              <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground mb-0.5">
+                {meta.category}
+              </p>
+              <h3 className="font-display font-bold text-2xl text-foreground leading-tight">
+                {meta.label}
+              </h3>
+              <p className="text-[10px] font-mono text-muted-foreground/50 mt-0.5">
+                Performance History
+              </p>
+            </div>
+
+            {rows.length === 0 ? (
+              <p className="text-sm text-muted-foreground text-center py-8">No data recorded yet.</p>
+            ) : (
+              <div className="divide-y divide-border/50 rounded-xl border border-border overflow-hidden">
+                {rows.map((r, i) => (
+                  <div key={i} className="flex items-center justify-between px-4 py-3 bg-card">
+                    {/* Date + kind */}
+                    <div className="flex items-center gap-2.5">
+                      <Clock size={11} className="text-muted-foreground/40 flex-shrink-0" />
+                      <div>
+                        <p className="text-[11px] font-mono text-foreground/80 leading-none">
+                          {formatShortDate(r.date)}
+                        </p>
+                        {r.kind === "verified" ? (
+                          <span className="inline-flex items-center gap-0.5 text-[8px] font-mono font-bold text-primary mt-0.5">
+                            <BadgeCheck size={7} /> Verified
+                          </span>
+                        ) : (
+                          <span className="text-[8px] font-mono text-muted-foreground/40 mt-0.5">
+                            Self Reported
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    {/* Value */}
+                    <span className={cn(
+                      "font-display font-bold text-lg tabular-nums leading-none",
+                      r.kind === "verified" ? "text-primary" : "text-foreground",
+                    )}>
+                      {formatValue(meta.key, r.value)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <p className="text-[9px] font-mono text-muted-foreground/30 text-center">
+              Tap any metric card on Dashboard to view its history
+            </p>
           </div>
         )}
       </DrawerContent>
@@ -440,6 +541,7 @@ export default function Dashboard() {
 
   const [scoreModalOpen, setScoreModalOpen] = useState(false);
   const [selectedVerified, setSelectedVerified] = useState<VerifiedMetric | null>(null);
+  const [selectedMetricKey, setSelectedMetricKey] = useState<string | null>(null);
 
   const TIER_STAT: Record<string, { value: string; sub: string; highlight: boolean }> = {
     self_reported:       { value: "Unverified",        sub: "No evidence on file",      highlight: false },
@@ -760,7 +862,7 @@ export default function Dashboard() {
               {Object.keys(verifiedByMetricKey).length > 0 && (
                 <span className="inline-flex items-center gap-1 text-[8px] font-mono font-bold px-2 py-1 rounded-md bg-primary/15 text-primary border border-primary/30">
                   <BadgeCheck size={8} />
-                  {Object.keys(verifiedByMetricKey).length} Verified PR{Object.keys(verifiedByMetricKey).length !== 1 ? "s" : ""}
+                  {Object.keys(verifiedByMetricKey).length} Verified Metric{Object.keys(verifiedByMetricKey).length !== 1 ? "s" : ""}
                 </span>
               )}
             </div>
@@ -815,16 +917,18 @@ export default function Dashboard() {
                 : null;
 
               return (
-                <div
+                <button
                   key={metric.key}
-                  className="px-5 py-4 hover:bg-surface/30 transition-colors"
+                  type="button"
+                  onClick={() => setSelectedMetricKey(metric.key)}
+                  className="w-full text-left px-5 py-4 hover:bg-surface/30 active:bg-surface/50 transition-colors"
                   data-testid={`stat-${metric.key}`}
                   style={{ animationDelay: `${200 + i * 40}ms` }}
                 >
-                  <div className="flex items-center gap-4">
+                  <div className="flex items-start gap-4">
                     {/* Left: category dot + metric name */}
-                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                      <div className={cn("w-1.5 h-1.5 rounded-full flex-shrink-0", catCfg ? catCfg.bar : "bg-primary/50")} />
+                    <div className="flex items-center gap-2.5 min-w-0 flex-1 pt-1">
+                      <div className={cn("w-1.5 h-1.5 rounded-full flex-shrink-0 mt-0.5", catCfg ? catCfg.bar : "bg-primary/50")} />
                       <div className="min-w-0">
                         <p className={cn("text-[9px] font-mono uppercase tracking-widest leading-none", catCfg ? catCfg.text : "text-muted-foreground")}>
                           {metric.category}
@@ -835,70 +939,60 @@ export default function Dashboard() {
                       </div>
                     </div>
 
-                    {/* Right: value block — always consistent alignment */}
-                    <div className="flex-shrink-0 text-right">
+                    {/* Right: value + 3-row metadata stack */}
+                    <div className="flex-shrink-0 text-right space-y-1.5">
                       {/* Primary value — always the true best */}
-                      <div className="flex items-baseline justify-end gap-1.5">
-                        {primaryKind === "verified" ? (
-                          <button
-                            onClick={() => setSelectedVerified(verified!)}
-                            className="flex items-baseline gap-1.5 active:opacity-70 group"
-                          >
-                            <span className="font-display font-bold text-2xl text-foreground leading-none tabular-nums">
-                              {formatValue(metric.key, primaryValue)}
-                            </span>
-                            <span className="inline-flex items-center gap-0.5 text-[8px] font-mono font-bold px-1.5 py-0.5 rounded bg-primary/15 text-primary border border-primary/30 whitespace-nowrap self-center">
-                              <BadgeCheck size={7} />
-                              Verified
-                            </span>
-                          </button>
-                        ) : (
-                          <>
-                            <span className="font-display font-bold text-2xl text-foreground leading-none tabular-nums">
-                              {formatValue(metric.key, primaryValue)}
-                            </span>
-                            <span className="inline-flex items-center text-[8px] font-mono px-1.5 py-0.5 rounded bg-surface border border-border/60 text-muted-foreground whitespace-nowrap self-center">
-                              Self Reported
-                            </span>
-                          </>
-                        )}
-                      </div>
+                      <p className="font-display font-bold text-2xl text-foreground leading-none tabular-nums">
+                        {formatValue(metric.key, primaryValue)}
+                      </p>
 
-                      {/* Secondary verified PR (only when self-reported is the best) */}
-                      {secondaryVerified && (
-                        <button
-                          onClick={() => setSelectedVerified(secondaryVerified!)}
-                          className="flex items-center justify-end gap-1 mt-1.5 active:opacity-70"
+                      {/* Row 1: Trust badge — always present */}
+                      {primaryKind === "verified" ? (
+                        <span
+                          onClick={(e) => { e.stopPropagation(); setSelectedVerified(verified!); }}
+                          className="inline-flex items-center gap-1 text-[9px] font-mono font-bold px-2 py-1 rounded-md bg-primary/15 text-primary border border-primary/30 whitespace-nowrap cursor-pointer hover:bg-primary/20 transition-colors"
                         >
-                          <span className="text-[10px] font-mono text-muted-foreground">
-                            Verified PR: {formatValue(metric.key, secondaryVerified.value)}
-                          </span>
-                          <BadgeCheck size={9} className="text-primary flex-shrink-0" />
-                        </button>
+                          <BadgeCheck size={9} />
+                          Verified ✓
+                        </span>
+                      ) : secondaryVerified ? (
+                        <span
+                          onClick={(e) => { e.stopPropagation(); setSelectedVerified(secondaryVerified!); }}
+                          className="inline-flex items-center gap-1 text-[9px] font-mono font-bold px-2 py-1 rounded-md bg-primary/15 text-primary border border-primary/30 whitespace-nowrap cursor-pointer hover:bg-primary/20 transition-colors"
+                        >
+                          <BadgeCheck size={9} />
+                          VERIFIED PR · {formatValue(metric.key, secondaryVerified.value)}
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center text-[9px] font-mono px-2 py-1 rounded-md bg-surface border border-border/60 text-muted-foreground/60 whitespace-nowrap">
+                          Self Reported
+                        </span>
                       )}
 
-                      {/* Date + benchmark — same row, always present */}
-                      <div className="flex items-center justify-end gap-2 mt-1.5">
-                        {dateLabel && (
-                          <p className="text-[9px] font-mono text-muted-foreground/50 leading-none">
-                            {dateLabel}
-                          </p>
-                        )}
-                        {aboveAvg !== null && (
-                          <span className={cn(
-                            "inline-flex items-center gap-0.5 text-[8px] font-mono leading-none",
-                            aboveAvg ? "text-primary/70" : "text-muted-foreground/40",
-                          )}>
-                            {aboveAvg
-                              ? <><TrendingUp size={8} /> above avg</>
-                              : <><TrendingDown size={8} /> below avg</>
-                            }
-                          </span>
-                        )}
-                      </div>
+                      {/* Row 2: Date — always present */}
+                      <p className="text-[9px] font-mono text-muted-foreground/50 leading-none">
+                        {dateLabel ?? "—"}
+                      </p>
+
+                      {/* Row 3: Benchmark — always present */}
+                      {aboveAvg !== null ? (
+                        <span className={cn(
+                          "inline-flex items-center gap-0.5 text-[8px] font-mono leading-none",
+                          aboveAvg ? "text-primary/70" : "text-muted-foreground/40",
+                        )}>
+                          {aboveAvg
+                            ? <><TrendingUp size={8} /> Above Average</>
+                            : <><TrendingDown size={8} /> Below Average</>
+                          }
+                        </span>
+                      ) : (
+                        <span className="text-[8px] font-mono text-muted-foreground/30 leading-none">
+                          No Benchmark
+                        </span>
+                      )}
                     </div>
                   </div>
-                </div>
+                </button>
               );
             })}
           </div>
@@ -922,6 +1016,14 @@ export default function Dashboard() {
       <VerifiedDetailDrawer
         metric={selectedVerified}
         onClose={() => setSelectedVerified(null)}
+      />
+
+      {/* ── Metric history drawer ── */}
+      <MetricHistoryDrawer
+        metricKey={selectedMetricKey}
+        sessions={sessions ?? []}
+        verifiedMetrics={verifiedMetrics ?? []}
+        onClose={() => setSelectedMetricKey(null)}
       />
     </div>
   );
