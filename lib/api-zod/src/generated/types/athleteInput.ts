@@ -29,4 +29,6 @@ export interface AthleteInput {
   youtubeUrl?: string | null;
   /** @nullable */
   highlightUrl?: string | null;
+  /** @nullable */
+  bio?: string | null;
 }

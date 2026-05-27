@@ -58,6 +58,8 @@ export interface Athlete {
   youtubeUrl?: string | null;
   /** @nullable */
   highlightUrl?: string | null;
+  /** @nullable */
+  bio?: string | null;
 }
 
 export interface AthleteInput {
@@ -83,6 +85,8 @@ export interface AthleteInput {
   youtubeUrl?: string | null;
   /** @nullable */
   highlightUrl?: string | null;
+  /** @nullable */
+  bio?: string | null;
 }
 
 export interface SessionMetrics {
@@ -306,6 +310,8 @@ export interface PublicProfile {
   youtubeUrl?: string | null;
   /** @nullable */
   highlightUrl?: string | null;
+  /** @nullable */
+  bio?: string | null;
   personalBests?: PublicProfilePersonalBests;
 }
 

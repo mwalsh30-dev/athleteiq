@@ -1,0 +1,397 @@
+You're definitely moving in the right direction. This version is already 10x better than the original profile, but it's still missing some things that make it feel like a true recruiting profile rather than a nice-looking stats page.
+
+Here's what I'd send Replit:
+
+
+---
+
+Public Profile Enhancement Round 2
+
+The public recruiting profile is significantly improved, but there are still several UI and UX enhancements needed to make it feel like a polished recruiting platform.
+
+1. Move Connections Above AthleteIQ Score
+
+The Connections/Friends section currently sits too low on the page.
+
+Move it directly beneath the athlete header card and above the AthleteIQ Score section.
+
+Desired order:
+
+Athlete Header
+
+Connections
+
+AthleteIQ Score
+
+Film
+
+Metrics
+
+Progress
+
+Rankings
+
+
+This allows visitors to immediately see social proof and network activity.
+
+
+---
+
+2. State Should Be Displayed As A Badge
+
+Currently:
+
+ATH | Class of 2026 | DC
+
+The state/location feels disconnected.
+
+Display state in the same badge style as:
+
+Position
+
+Class
+
+
+Example:
+
+[ ATH ] [ Class of 2026 ] [ DC ]
+
+or
+
+[ Pennsylvania ]
+
+This creates consistency and improves readability.
+
+
+---
+
+3. Add Athlete Bio
+
+The profile currently feels very data-driven.
+
+Allow athletes to add a short free-text recruiting bio.
+
+Examples:
+
+"2029 RB/ATH. Multi-sport athlete. Focused on speed development and football performance."
+
+or
+
+"3.8 GPA. Team captain. Looking to compete at the next level."
+
+Placement:
+
+Directly below height/weight.
+
+or
+
+Directly above social links.
+
+Limit:
+
+300-500 characters.
+
+This gives athletes personality and context.
+
+
+---
+
+4. Replace Twitter Bird With X Branding
+
+The profile still uses the legacy Twitter bird.
+
+Update all branding to:
+
+X Logo
+
+throughout the entire platform.
+
+No Twitter branding should remain.
+
+
+---
+
+5. Make Social Links More Prominent
+
+Current issue:
+
+Instagram and X links are very small and easy to miss.
+
+Social links are critical because recruiters often use them.
+
+Current display feels like metadata.
+
+Instead:
+
+Display as prominent social buttons.
+
+Example:
+
+[ Instagram ]
+
+[ X ]
+
+[ Hudl ]
+
+[ Film ]
+
+Buttons should be clearly visible and tappable.
+
+
+---
+
+6. Add Film CTA To Header Card
+
+Film is one of the most important recruiting assets.
+
+Add a button directly inside the header card.
+
+Example:
+
+[ WATCH FILM ]
+
+or
+
+[ HUDL FILM ]
+
+or
+
+[ HIGHLIGHTS ]
+
+Recruiters should not need to scroll to find film.
+
+
+---
+
+7. Add Verification Summary To Header
+
+Current badge only says:
+
+Elite Verified
+
+Expand this slightly.
+
+Example:
+
+Elite Verified
+
+Verified Metrics: 8
+
+Verified Sources: 3
+
+This reinforces trust immediately.
+
+
+---
+
+8. Improve Metric Cards
+
+Current metrics still feel somewhat list-like.
+
+Each metric should show:
+
+Verification Status
+
+Percentile
+
+Ranking
+
+Date Achieved
+
+
+Example:
+
+40-Yard Dash
+
+4.59 sec
+
+✓ Verified
+
+Top 8%
+
+#18 Pennsylvania RB
+
+May 2026
+
+Right now the cards still lack context.
+
+
+---
+
+9. Add Recruiting Snapshot Card
+
+Below AthleteIQ Score.
+
+Example:
+
+RECRUITING SNAPSHOT
+
+Position: ATH
+
+Class: 2026
+
+Height: 5'7"
+
+Weight: 205
+
+State: DC
+
+Verified Metrics: 8
+
+AthleteIQ Rank: Top 5%
+
+This becomes an easy summary for coaches.
+
+
+---
+
+10. Add Profile View Counter
+
+Optional but valuable.
+
+Example:
+
+Profile Views
+
+1,247
+
+Coach Views
+
+94
+
+This creates engagement and provides feedback to athletes.
+
+
+---
+
+11. Improve AthleteIQ Score Explanation
+
+Current:
+
+"Top 5% nationally. Multiple D1 offers expected."
+
+This feels AI-generated and speculative.
+
+Instead provide factual language:
+
+Example:
+
+Top 5% nationally among ATH athletes in the 2026 class.
+
+Verified across multiple performance categories.
+
+This feels more trustworthy.
+
+
+---
+
+12. Add Quick Contact Actions
+
+Future feature.
+
+Header actions:
+
+[ Follow ]
+
+[ Message ]
+
+[ Share ]
+
+[ Watch Film ]
+
+These are the four most common actions recruiters and athletes will take.
+
+
+---
+
+13. Add Academic Section
+
+Eventually include:
+
+GPA
+
+NCAA Eligibility Status
+
+Honors
+
+Academic Awards
+
+
+Recruiting is not only athletic.
+
+
+---
+
+14. Add Multi-Sport Badges
+
+Examples:
+
+🏈 Football
+
+🏃 Track
+
+🏀 Basketball
+
+⚾ Baseball
+
+Many athletes compete in multiple sports.
+
+
+---
+
+15. Improve Visual Hierarchy
+
+Currently:
+
+Photo → Name → Metrics
+
+is good.
+
+But make the hierarchy:
+
+Name
+
+Position / Class / State badges
+
+Height / Weight
+
+Bio
+
+Film Button
+
+Social Buttons
+
+Hero Metrics
+
+This feels much more like a recruiting profile and much less like a social profile.
+
+
+---
+
+Most Important Items
+
+If prioritizing:
+
+1. Move Connections above AthleteIQ Score
+
+
+2. Add State badge
+
+
+3. Add Bio section
+
+
+4. Add Film button in header
+
+
+5. Replace Twitter with X
+
+
+6. Make social links prominent buttons
+
+
+7. Add Recruiting Snapshot card
+
+
+
+Those seven changes alone would noticeably improve the recruiting experience.

@@ -62,7 +62,8 @@ export const GetAthleteResponse = zod.object({
   "twitterUrl": zod.string().nullish(),
   "hudlUrl": zod.string().nullish(),
   "youtubeUrl": zod.string().nullish(),
-  "highlightUrl": zod.string().nullish()
+  "highlightUrl": zod.string().nullish(),
+  "bio": zod.string().nullish()
 })
 
 
@@ -83,7 +84,8 @@ export const UpdateAthleteBody = zod.object({
   "twitterUrl": zod.string().nullish(),
   "hudlUrl": zod.string().nullish(),
   "youtubeUrl": zod.string().nullish(),
-  "highlightUrl": zod.string().nullish()
+  "highlightUrl": zod.string().nullish(),
+  "bio": zod.string().nullish()
 })
 
 export const UpdateAthleteResponse = zod.object({
@@ -103,7 +105,8 @@ export const UpdateAthleteResponse = zod.object({
   "twitterUrl": zod.string().nullish(),
   "hudlUrl": zod.string().nullish(),
   "youtubeUrl": zod.string().nullish(),
-  "highlightUrl": zod.string().nullish()
+  "highlightUrl": zod.string().nullish(),
+  "bio": zod.string().nullish()
 })
 
 
@@ -399,6 +402,7 @@ export const GetPublicProfileResponse = zod.object({
   "hudlUrl": zod.string().nullish(),
   "youtubeUrl": zod.string().nullish(),
   "highlightUrl": zod.string().nullish(),
+  "bio": zod.string().nullish(),
   "personalBests": zod.record(zod.string(), zod.number()).optional()
 })
 

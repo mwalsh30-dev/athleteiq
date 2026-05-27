@@ -698,6 +698,8 @@ components:
           type: ["string", "null"]
         highlightUrl:
           type: ["string", "null"]
+        bio:
+          type: ["string", "null"]
 
     AthleteInput:
       type: object
@@ -725,6 +727,8 @@ components:
         youtubeUrl:
           type: ["string", "null"]
         highlightUrl:
+          type: ["string", "null"]
+        bio:
           type: ["string", "null"]
 
     SessionMetrics:
@@ -989,6 +993,8 @@ components:
         youtubeUrl:
           type: ["string", "null"]
         highlightUrl:
+          type: ["string", "null"]
+        bio:
           type: ["string", "null"]
         personalBests:
           type: object

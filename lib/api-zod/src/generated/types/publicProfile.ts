@@ -45,5 +45,7 @@ export interface PublicProfile {
   youtubeUrl?: string | null;
   /** @nullable */
   highlightUrl?: string | null;
+  /** @nullable */
+  bio?: string | null;
   personalBests?: PublicProfilePersonalBests;
 }
