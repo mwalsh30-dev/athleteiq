@@ -1,0 +1,110 @@
+I agree.
+
+Right now the card has two visual anchors:
+
+Left Side
+
+Profile image
+
+Matt Walsh
+
+AthleteIQ Admin
+
+Elite Verified badge
+
+
+Right Side
+
+AthleteIQ score ring
+
+D1 Prospect text
+
+"tap for details"
+
+
+The left-side content is vertically centered in the upper half of the card, but the score ring sits slightly too low. The result is that the card feels visually unbalanced, almost like the score ring is sinking toward the bottom-right corner.
+
+I'd give Replit this prompt:
+
+
+---
+
+The AthleteIQ Score Ring in the profile header card needs slight vertical alignment refinement.
+
+Current issue:
+
+The AthleteIQ score ring sits slightly too low within the header card and feels visually disconnected from the athlete name, title, and verification badge.
+
+Requirements:
+
+Move the AthleteIQ score ring upward approximately 15–25 pixels.
+
+Vertically align the center of the score ring with the athlete name area.
+
+The score ring should feel visually paired with:
+
+Athlete name
+
+Athlete title
+
+Elite Verified badge
+
+
+
+Current visual balance:
+
+Left side content appears higher. Right side score ring appears lower.
+
+Goal:
+
+Create a stronger visual relationship between:
+
+Matt Walsh AthleteIQ Admin Elite Verified
+
+and
+
+81 AthleteIQ Score D1 Prospect
+
+
+---
+
+Additional refinement:
+
+The "tap for details" text currently feels detached from the score ring.
+
+Requirements:
+
+Move "tap for details" directly beneath the score ring.
+
+Center align it under the circle.
+
+Reduce spacing between the circle and helper text.
+
+Lower opacity slightly so it acts as supporting information.
+
+
+Structure:
+
+[ AthleteIQ Score Ring ]
+
+D1 Prospect
+
+tap for details
+
+Goal:
+
+Make the score ring feel like a single interactive component rather than separate floating elements.
+
+
+---
+
+Optional enhancement:
+
+When tapped, animate the score ring and open the AthleteIQ Score Breakdown section automatically.
+
+This reinforces discoverability and makes the "tap for details" instruction meaningful.
+
+
+---
+
+I would also consider moving the D1 Prospect label inside the circle underneath the 81 score (or directly under the 81 within the ring area) and eliminating the separate text placement entirely. That would make the right side feel much tighter and more premium.

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import {
   useGetDashboard,
   useGetAthlete,
@@ -386,33 +386,35 @@ function ScoreRing({ score, tier, onClick }: { score: number | null | undefined;
   const tierColor = tier ? (TIER_CONFIG[tier]?.color ?? "text-muted-foreground") : null;
 
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn("relative flex items-center justify-center animate-scale-in delay-200 rounded-full transition-transform duration-150", onClick && "active:scale-95 hover:opacity-90 cursor-pointer")}
-      style={{ width: size, height: size }}
-      aria-label="View AthleteIQ score breakdown"
-    >
-      <div className="absolute inset-0 rounded-full bg-primary/5 blur-md" />
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="hsl(var(--border))" strokeWidth={stroke} />
-        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="hsl(var(--primary))" strokeWidth={stroke} strokeLinecap="round" strokeDasharray={`${progress} ${circumference}`} className="transition-all duration-1000 ease-out" style={{ filter: "drop-shadow(0 0 6px hsl(75 100% 50% / 0.6))" }} />
-      </svg>
-      <div className="absolute flex flex-col items-center gap-0">
-        <span className="font-display font-bold text-3xl text-primary leading-none animate-count-up delay-300">{score ?? "—"}</span>
-        <span className="text-[8px] font-mono uppercase tracking-widest text-muted-foreground mt-1">AthleteIQ</span>
-        {tier && tierColor && (
-          <span className={cn("text-[7px] font-mono font-bold uppercase tracking-wider mt-0.5", tierColor)}>
-            {tier === "D1 Prospect" ? "D1 Pros." : tier}
-          </span>
-        )}
-      </div>
+    <div className="flex flex-col items-center gap-1.5">
+      <button
+        type="button"
+        onClick={onClick}
+        className={cn("relative flex items-center justify-center animate-scale-in delay-200 rounded-full transition-transform duration-150", onClick && "active:scale-95 hover:opacity-90 cursor-pointer")}
+        style={{ width: size, height: size }}
+        aria-label="View AthleteIQ score breakdown"
+      >
+        <div className="absolute inset-0 rounded-full bg-primary/5 blur-md" />
+        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
+          <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="hsl(var(--border))" strokeWidth={stroke} />
+          <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="hsl(var(--primary))" strokeWidth={stroke} strokeLinecap="round" strokeDasharray={`${progress} ${circumference}`} className="transition-all duration-1000 ease-out" style={{ filter: "drop-shadow(0 0 6px hsl(75 100% 50% / 0.6))" }} />
+        </svg>
+        <div className="absolute flex flex-col items-center gap-0">
+          <span className="font-display font-bold text-3xl text-primary leading-none animate-count-up delay-300">{score ?? "—"}</span>
+          <span className="text-[8px] font-mono uppercase tracking-widest text-muted-foreground mt-1">AthleteIQ</span>
+          {tier && tierColor && (
+            <span className={cn("text-[7px] font-mono font-bold uppercase tracking-wider mt-0.5 leading-tight text-center px-1", tierColor)}>
+              {tier}
+            </span>
+          )}
+        </div>
+      </button>
       {onClick && (
-        <span className="absolute -bottom-5 left-1/2 -translate-x-1/2 text-[8px] font-mono text-muted-foreground/40 whitespace-nowrap">
+        <span className="text-[8px] font-mono text-muted-foreground/30 whitespace-nowrap tracking-wide">
           tap for details
         </span>
       )}
-    </button>
+    </div>
   );
 }
 
@@ -430,6 +432,7 @@ export default function Dashboard() {
   const [selectedVerified, setSelectedVerified] = useState<VerifiedMetric | null>(null);
   const [selectedMetricKey, setSelectedMetricKey] = useState<string | null>(null);
   const [trustInfoOpen, setTrustInfoOpen] = useState(false);
+  const scoreBreakdownRef = useRef<HTMLDivElement>(null);
 
   const TIER_STAT: Record<string, { value: string; sub: string; highlight: boolean }> = {
     self_reported:       { value: "Unverified",        sub: "No evidence on file",      highlight: false },
@@ -513,7 +516,7 @@ export default function Dashboard() {
       <div className="relative rounded-2xl overflow-hidden card-glow animate-fade-up" data-testid="dashboard-page">
         <div className="absolute inset-0 bg-gradient-to-br from-card via-card to-primary/5 pointer-events-none" />
         <div className="absolute top-0 right-0 w-48 h-48 bg-primary/5 rounded-full blur-3xl pointer-events-none" />
-        <div className="relative p-5 flex items-start gap-4">
+        <div className="relative p-5 flex items-center gap-4">
           {/* LEFT: identity */}
           <div className="flex-1 min-w-0">
             {isLoading ? (
@@ -552,14 +555,17 @@ export default function Dashboard() {
             )}
           </div>
           {/* RIGHT: score ring */}
-          <div className="flex-shrink-0 flex items-start justify-center pt-6">
+          <div className="flex-shrink-0 flex items-center justify-center">
             {isLoading ? (
               <Skeleton className="w-[110px] h-[110px] rounded-full" />
             ) : (
               <ScoreRing
                 score={dashboard?.athleteIQ}
                 tier={dashboard?.tier}
-                onClick={dashboard?.athleteIQ != null ? () => setScoreModalOpen(true) : undefined}
+                onClick={dashboard?.athleteIQ != null ? () => {
+                  setScoreModalOpen(true);
+                  setTimeout(() => scoreBreakdownRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 50);
+                } : undefined}
               />
             )}
           </div>
@@ -577,12 +583,14 @@ export default function Dashboard() {
 
       {/* ── Score breakdown card ── */}
       {!isLoading && dashboard?.athleteIQ != null && (
+        <div ref={scoreBreakdownRef}>
         <ScoreBreakdown
           score={dashboard.athleteIQ}
           tier={dashboard.tier}
           categoryScores={dashboard.categoryScores as Record<CategoryKey, number | null> | null | undefined}
           nextTier={dashboard.nextTier}
         />
+        </div>
       )}
 
       {/* ── Commentary ── */}
