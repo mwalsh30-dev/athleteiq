@@ -11,8 +11,11 @@ import {
   Printer,
   ArrowUp,
   ArrowDown,
-  Lightbulb,
+  Shield,
+  Star,
   Activity,
+  CalendarDays,
+  Database,
 } from "lucide-react";
 import VerifiedBadge, { VerificationTier } from "@/components/VerifiedBadge";
 import TrendChart from "@/components/TrendChart";
@@ -23,10 +26,10 @@ import { cn } from "@/lib/utils";
 type DateRange = "30d" | "90d" | "6m" | "1y" | "all";
 
 const DATE_RANGE_OPTIONS: { key: DateRange; label: string; longLabel: string }[] = [
-  { key: "30d", label: "30D",     longLabel: "30 Days" },
-  { key: "90d", label: "90D",     longLabel: "90 Days" },
-  { key: "6m",  label: "6M",      longLabel: "6 Months" },
-  { key: "1y",  label: "1Y",      longLabel: "1 Year" },
+  { key: "30d", label: "30D",      longLabel: "30 Days" },
+  { key: "90d", label: "90D",      longLabel: "90 Days" },
+  { key: "6m",  label: "6M",       longLabel: "6 Months" },
+  { key: "1y",  label: "1Y",       longLabel: "1 Year" },
   { key: "all", label: "All Time", longLabel: "All Time" },
 ];
 
@@ -39,7 +42,11 @@ function getCutoffDate(range: DateRange): Date | null {
 
 // ── Session value helpers ─────────────────────────────────────────────────────
 
-type RawSession = { date: string; metrics?: Record<string, number | null> | null };
+type RawSession = {
+  date: string;
+  source?: string | null;
+  metrics?: Record<string, number | null> | null;
+};
 
 function getVal(s: RawSession, key: string): number | null {
   const v = s.metrics?.[key];
@@ -62,21 +69,15 @@ function getLastVal(sessions: RawSession[], key: string): number | null {
   return null;
 }
 
-// ── Category palette ──────────────────────────────────────────────────────────
+// ── Category rating label ─────────────────────────────────────────────────────
 
-const CAT_COLORS: Record<string, string> = {
-  Speed:     "hsl(75 100% 50%)",
-  Explosion: "hsl(30 100% 55%)",
-  Agility:   "hsl(200 90% 55%)",
-  Strength:  "hsl(340 80% 60%)",
-};
-
-const CAT_ICONS: Record<string, string> = {
-  Speed:     "⚡",
-  Explosion: "💥",
-  Agility:   "🔄",
-  Strength:  "💪",
-};
+function categoryRating(avgScore: number): string {
+  if (avgScore >= 6)   return "Elite";
+  if (avgScore >= 3)   return "Above Average";
+  if (avgScore >= 0.5) return "Average";
+  if (avgScore >= -2)  return "Developing";
+  return "Needs Work";
+}
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
@@ -100,25 +101,18 @@ export default function Report() {
     return filtered.length > 0 ? filtered : allSessions.slice(-1);
   }, [allSessions, dateRange]);
 
-  // All-time latest/previous (for the breakdown table)
   const latest = allSessions[allSessions.length - 1];
   const previous = allSessions[allSessions.length - 2];
 
   // ── Tested metrics ────────────────────────────────────────────────────────
 
   const testedMetrics = useMemo(
-    () =>
-      METRICS.filter((m) =>
-        allSessions.some((s) => s.metrics?.[m.key] != null),
-      ),
+    () => METRICS.filter((m) => allSessions.some((s) => s.metrics?.[m.key] != null)),
     [allSessions],
   );
 
   const filteredTestedMetrics = useMemo(
-    () =>
-      METRICS.filter((m) =>
-        filteredSessions.some((s) => s.metrics?.[m.key] != null),
-      ),
+    () => METRICS.filter((m) => filteredSessions.some((s) => s.metrics?.[m.key] != null)),
     [filteredSessions],
   );
 
@@ -145,9 +139,9 @@ export default function Report() {
           ? latestRangeVal > p50
           : null;
     if (above === true)
-      percentileCtx = `Your latest is above the HS football average (${p50} ${primaryMeta?.unit})`;
+      percentileCtx = `Latest is above the HS football average (${p50} ${primaryMeta?.unit})`;
     else if (above === false)
-      percentileCtx = `Your latest is below the HS football average (${p50} ${primaryMeta?.unit})`;
+      percentileCtx = `Latest is below the HS football average (${p50} ${primaryMeta?.unit})`;
   }
 
   // ── Progression analytics ─────────────────────────────────────────────────
@@ -155,16 +149,14 @@ export default function Report() {
   const progressionData = useMemo(() => {
     if (filteredSessions.length < 2) return [];
     return filteredTestedMetrics.flatMap((m) => {
-      const sessionsWithMetric = filteredSessions.filter(
-        (s) => s.metrics?.[m.key] != null,
-      );
+      const sessionsWithMetric = filteredSessions.filter((s) => s.metrics?.[m.key] != null);
       if (sessionsWithMetric.length < 2) return [];
 
       const startVal = getFirstVal(filteredSessions, m.key)!;
-      const endVal = getLastVal(filteredSessions, m.key)!;
+      const endVal   = getLastVal(filteredSessions, m.key)!;
       if (startVal === endVal) return [];
 
-      const delta = endVal - startVal;
+      const delta     = endVal - startVal;
       const pctChange = startVal !== 0 ? (delta / Math.abs(startVal)) * 100 : 0;
       const improved: boolean | null =
         m.lowerIsBetter === null
@@ -173,23 +165,21 @@ export default function Report() {
             ? delta < 0
             : delta > 0;
 
-      return [
-        {
-          key: m.key,
-          label: m.label,
-          unit: m.unit,
-          category: m.category as string,
-          lowerIsBetter: m.lowerIsBetter,
-          decimals: m.decimals,
-          startVal,
-          endVal,
-          delta,
-          pctChange,
-          absDelta: Math.abs(delta),
-          absPct: Math.abs(pctChange),
-          improved,
-        },
-      ];
+      return [{
+        key:          m.key,
+        label:        m.label,
+        unit:         m.unit,
+        category:     m.category as string,
+        lowerIsBetter: m.lowerIsBetter,
+        decimals:     m.decimals,
+        startVal,
+        endVal,
+        delta,
+        pctChange,
+        absDelta: Math.abs(delta),
+        absPct:   Math.abs(pctChange),
+        improved,
+      }];
     });
   }, [filteredSessions, filteredTestedMetrics]);
 
@@ -204,10 +194,8 @@ export default function Report() {
         );
         if (!catMetrics.length) return null;
         const avgScore =
-          catMetrics.reduce(
-            (sum, m) => sum + (m.improved ? m.absPct : -m.absPct),
-            0,
-          ) / catMetrics.length;
+          catMetrics.reduce((sum, m) => sum + (m.improved ? m.absPct : -m.absPct), 0) /
+          catMetrics.length;
         const improvedCount = catMetrics.filter((m) => m.improved).length;
         return {
           cat,
@@ -215,7 +203,6 @@ export default function Report() {
           improved: avgScore > 0,
           improvedCount,
           total: catMetrics.length,
-          barPct: Math.min(Math.abs(avgScore) / 10, 100), // cap bar at 10% = full
         };
       })
       .filter(Boolean) as {
@@ -224,47 +211,89 @@ export default function Report() {
         improved: boolean;
         improvedCount: number;
         total: number;
-        barPct: number;
       }[];
   }, [progressionData]);
 
-  // ── Smart insights ────────────────────────────────────────────────────────
+  // ── Athlete snapshot stats ────────────────────────────────────────────────
 
-  const insights = useMemo(() => {
-    const list: string[] = [];
-    const rangeLabel =
-      DATE_RANGE_OPTIONS.find((r) => r.key === dateRange)?.longLabel ?? "";
+  const snapshotStats = useMemo(() => {
+    const improved  = progressionData.filter((m) => m.improved === true);
+    const declined  = progressionData.filter((m) => m.improved === false);
 
-    const improved = progressionData.filter((m) => m.improved === true);
-    const declined = progressionData.filter((m) => m.improved === false);
+    const bestImprovement =
+      improved.length > 0
+        ? [...improved].sort((a, b) => b.absPct - a.absPct)[0]
+        : null;
 
-    if (improved.length > 0) {
-      const best = [...improved].sort((a, b) => b.absPct - a.absPct)[0];
-      const sign = best.lowerIsBetter ? "-" : "+";
-      list.push(
-        `Largest gain: ${best.label} — ${sign}${best.absDelta.toFixed(best.decimals)} ${best.unit} (${best.absPct.toFixed(1)}%)`,
-      );
+    // Strongest metric: best absolute performance vs HS average
+    let strongestLabel: string | null = null;
+    let strongestVal:   string | null = null;
+    for (const m of testedMetrics) {
+      const val   = getLastVal(allSessions, m.key);
+      const p50v  = PERCENTILE_50[m.key];
+      if (val == null || p50v == null) continue;
+      const above =
+        m.lowerIsBetter === true ? val < p50v : m.lowerIsBetter === false ? val > p50v : null;
+      if (above === true) {
+        strongestLabel = m.label;
+        strongestVal   = `${formatValue(m.key, val)}`;
+        break;
+      }
     }
 
-    const sessCount = filteredSessions.length;
-    if (sessCount > 0) {
-      list.push(
-        `${sessCount} session${sessCount !== 1 ? "s" : ""} logged${rangeLabel && rangeLabel !== "All Time" ? ` in the last ${rangeLabel.toLowerCase()}` : " all time"}`,
-      );
+    return {
+      sessionsLogged:    allSessions.length,
+      metricsImproved:   improved.length,
+      metricsDeclined:   declined.length,
+      bestImprovement,
+      strongestLabel,
+      strongestVal,
+    };
+  }, [progressionData, testedMetrics, allSessions]);
+
+  // ── Recruiting summary stats ──────────────────────────────────────────────
+
+  const recruitingSummary = useMemo(() => {
+    // Count PRs
+    let prCount = 0;
+    for (const m of testedMetrics) {
+      const allVals = allSessions
+        .map((s) => {
+          const v = s.metrics?.[m.key];
+          return v != null ? Number(v) : null;
+        })
+        .filter((v): v is number => v != null && !isNaN(v));
+      if (allVals.length < 2) continue;
+      const latest2 = allSessions
+        .slice()
+        .reverse()
+        .find((s) => s.metrics?.[m.key] != null);
+      const latestVal = latest2 ? Number(latest2.metrics?.[m.key]) : null;
+      const best =
+        m.lowerIsBetter === true ? Math.min(...allVals) : Math.max(...allVals);
+      if (latestVal != null && latestVal === best) prCount++;
     }
 
-    if (improved.length > 0 || declined.length > 0) {
-      list.push(
-        `${improved.length} metric${improved.length !== 1 ? "s" : ""} improved · ${declined.length} declined`,
-      );
-    }
+    // Last session date
+    const lastDate = latest?.date
+      ? new Date(latest.date).toLocaleDateString("en-US", {
+          month: "short",
+          day:   "numeric",
+          year:  "numeric",
+        })
+      : null;
 
-    if (dashboard?.athleteIQ != null) {
-      list.push(`Current AthleteIQ rating: ${dashboard.athleteIQ}`);
-    }
+    // Unique data sources
+    const sources = [
+      ...new Set(
+        allSessions
+          .map((s) => s.source)
+          .filter((src): src is string => !!src && src.trim() !== ""),
+      ),
+    ];
 
-    return list.slice(0, 4);
-  }, [progressionData, filteredSessions, dateRange, dashboard]);
+    return { prCount, lastDate, sources };
+  }, [testedMetrics, allSessions, latest]);
 
   // ── Loading / empty ───────────────────────────────────────────────────────
 
@@ -326,7 +355,7 @@ export default function Report() {
         <div className="absolute top-0 right-0 w-64 h-64 bg-primary/4 rounded-full blur-3xl pointer-events-none" />
         <div className="relative p-6 text-center">
           <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">
-            Shareable Report
+            Performance Report
           </p>
           <h2 className="font-display font-bold text-4xl text-foreground tracking-wide mt-1 leading-tight">
             {athlete?.name ?? "—"}
@@ -336,6 +365,7 @@ export default function Report() {
               athlete?.school,
               athlete?.position,
               athlete?.gradClass ? `Class of ${athlete.gradClass}` : null,
+              athlete?.state,
             ]
               .filter(Boolean)
               .join(" · ")}
@@ -363,17 +393,112 @@ export default function Report() {
         </div>
       </div>
 
-      {/* ── Progression analytics ── */}
-      {progressionData.length > 0 && (
+      {/* ── Athlete Snapshot ── */}
+      <div className="rounded-2xl bg-card border border-border overflow-hidden card-glow">
+        <div className="px-5 py-4 border-b border-border flex items-center gap-3">
+          <Star size={14} className="text-primary flex-shrink-0" />
+          <div>
+            <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">
+              Executive Summary
+            </p>
+            <h3 className="font-display font-bold text-xl text-foreground tracking-wide mt-0.5">
+              Athlete Snapshot
+            </h3>
+          </div>
+        </div>
+
+        <div className="divide-y divide-border/50">
+          {dashboard?.athleteIQ != null && (
+            <SnapshotRow label="AthleteIQ Rating" value={String(dashboard.athleteIQ)} highlight />
+          )}
+          {snapshotStats.strongestLabel && snapshotStats.strongestVal && (
+            <SnapshotRow
+              label="Strongest Metric"
+              value={`${snapshotStats.strongestLabel} (${snapshotStats.strongestVal})`}
+            />
+          )}
+          {snapshotStats.bestImprovement && (
+            <SnapshotRow
+              label="Largest Improvement"
+              value={`${snapshotStats.bestImprovement.label} (+${snapshotStats.bestImprovement.absPct.toFixed(1)}%)`}
+              positive
+            />
+          )}
+          <SnapshotRow
+            label="Sessions Logged"
+            value={String(snapshotStats.sessionsLogged)}
+          />
+          {(snapshotStats.metricsImproved > 0 || snapshotStats.metricsDeclined > 0) && (
+            <SnapshotRow
+              label="Metrics Improved"
+              value={`${snapshotStats.metricsImproved} of ${snapshotStats.metricsImproved + snapshotStats.metricsDeclined}`}
+              positive={snapshotStats.metricsImproved > snapshotStats.metricsDeclined}
+            />
+          )}
+        </div>
+      </div>
+
+      {/* ── Recruiting Summary ── */}
+      <div className="rounded-2xl bg-card border border-border overflow-hidden card-glow">
+        <div className="px-5 py-4 border-b border-border flex items-center gap-3">
+          <Shield size={14} className="text-primary flex-shrink-0" />
+          <div>
+            <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">
+              Credibility &amp; Data Quality
+            </p>
+            <h3 className="font-display font-bold text-xl text-foreground tracking-wide mt-0.5">
+              Recruiting Summary
+            </h3>
+          </div>
+        </div>
+
+        <div className="divide-y divide-border/50">
+          <SnapshotRow
+            label="Personal Records"
+            value={`${recruitingSummary.prCount} metric${recruitingSummary.prCount !== 1 ? "s" : ""}`}
+            positive={recruitingSummary.prCount > 0}
+          />
+          {recruitingSummary.lastDate && (
+            <SnapshotRow
+              label="Last Performance Update"
+              value={recruitingSummary.lastDate}
+              icon={<CalendarDays size={11} className="text-muted-foreground/50" />}
+            />
+          )}
+          {recruitingSummary.sources.length > 0 && (
+            <SnapshotRow
+              label="Data Sources"
+              value={recruitingSummary.sources.join(", ")}
+              icon={<Database size={11} className="text-muted-foreground/50" />}
+            />
+          )}
+          {athlete?.verificationTier && athlete.verificationTier !== "self_reported" && (
+            <SnapshotRow
+              label="Verification Status"
+              value={
+                athlete.verificationTier === "elite_verified"
+                  ? "Elite Verified"
+                  : athlete.verificationTier === "verified_athlete"
+                    ? "Verified Athlete"
+                    : "Photo Verified"
+              }
+              positive
+            />
+          )}
+        </div>
+      </div>
+
+      {/* ── Athletic Profile ── */}
+      {categoryProgress.length > 0 && (
         <div className="rounded-2xl bg-card border border-border overflow-hidden card-glow">
           <div className="px-5 py-4 border-b border-border flex items-center gap-3">
             <Activity size={14} className="text-primary flex-shrink-0" />
             <div>
               <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">
-                Progression
+                Performance Categories
               </p>
               <h3 className="font-display font-bold text-xl text-foreground tracking-wide mt-0.5">
-                Range Analytics
+                Athletic Profile
               </h3>
             </div>
             <div className="ml-auto">
@@ -383,221 +508,59 @@ export default function Report() {
             </div>
           </div>
 
-          <div className="divide-y divide-border/50">
-            {progressionData.map((m, i) => {
-              const startFmt = formatValue(m.key, m.startVal);
-              const endFmt = formatValue(m.key, m.endVal);
-              const sign = m.delta > 0 ? "+" : "";
-              const deltaFmt = `${sign}${m.delta.toFixed(m.decimals)} ${m.unit}`;
-              const pctSign = m.pctChange >= 0 ? "+" : "";
-              const pctFmt = `${pctSign}${m.pctChange.toFixed(1)}%`;
-
-              const isGood = m.improved === true;
-              const isBad = m.improved === false;
-
-              return (
-                <div
-                  key={m.key}
-                  className="px-5 py-3.5 hover:bg-surface/40 transition-colors animate-fade-up"
-                  style={{ animationDelay: `${i * 40}ms` }}
-                >
-                  {/* Label row */}
-                  <div className="flex items-center justify-between mb-2">
-                    <div>
-                      <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">
-                        {m.category} · {m.label}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <span
-                        className={cn(
-                          "text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-md",
-                          isGood
-                            ? "text-primary bg-primary/10 border border-primary/25"
-                            : isBad
-                              ? "text-destructive bg-destructive/10 border border-destructive/25"
-                              : "text-muted-foreground bg-surface border border-border",
-                        )}
-                      >
-                        {pctFmt}
-                      </span>
-                      {isGood && (
-                        <ArrowUp size={12} className="text-primary" />
-                      )}
-                      {isBad && (
-                        <ArrowDown size={12} className="text-destructive" />
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Start → End flow */}
-                  <div className="flex items-center gap-2">
-                    {/* Start value */}
-                    <div className="text-center">
-                      <p className="text-[9px] font-mono text-muted-foreground/50 uppercase tracking-wider mb-0.5">
-                        Start
-                      </p>
-                      <p className="font-mono text-sm text-muted-foreground">
-                        {startFmt}
-                      </p>
-                    </div>
-
-                    {/* Arrow + delta */}
-                    <div className="flex-1 flex flex-col items-center gap-0.5">
-                      <p
-                        className={cn(
-                          "text-[9px] font-mono font-bold",
-                          isGood
-                            ? "text-primary"
-                            : isBad
-                              ? "text-destructive"
-                              : "text-muted-foreground",
-                        )}
-                      >
-                        {deltaFmt}
-                      </p>
-                      <div
-                        className={cn(
-                          "w-full h-px",
-                          isGood
-                            ? "bg-primary/30"
-                            : isBad
-                              ? "bg-destructive/30"
-                              : "bg-border",
-                        )}
-                      />
-                      <div
-                        className={cn(
-                          "text-[8px] font-mono",
-                          isGood
-                            ? "text-primary/50"
-                            : isBad
-                              ? "text-destructive/50"
-                              : "text-muted-foreground/40",
-                        )}
-                      >
-                        {m.lowerIsBetter ? "lower = better" : "higher = better"}
-                      </div>
-                    </div>
-
-                    {/* End value */}
-                    <div className="text-center">
-                      <p className="text-[9px] font-mono text-muted-foreground/50 uppercase tracking-wider mb-0.5">
-                        Now
-                      </p>
-                      <p
-                        className={cn(
-                          "font-display font-bold text-lg leading-tight",
-                          isGood
-                            ? "text-primary"
-                            : isBad
-                              ? "text-destructive"
-                              : "text-foreground",
-                        )}
-                      >
-                        {endFmt}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* ── Category progression bars ── */}
-      {categoryProgress.length > 0 && (
-        <div className="rounded-2xl bg-card border border-border overflow-hidden card-glow">
-          <div className="px-5 py-4 border-b border-border">
-            <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">
-              By Category
-            </p>
-            <h3 className="font-display font-bold text-xl text-foreground tracking-wide mt-0.5">
-              Category Progress
-            </h3>
-          </div>
-
-          <div className="px-5 py-4 space-y-4">
-            {categoryProgress.map(({ cat, avgScore, improved, improvedCount, total, barPct }) => {
-              const color = CAT_COLORS[cat] ?? "hsl(75 100% 50%)";
-              const icon = CAT_ICONS[cat] ?? "•";
-              return (
-                <div key={cat}>
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="flex items-center gap-2">
-                      <span className="text-base leading-none">{icon}</span>
-                      <div>
-                        <p className="text-xs font-semibold text-foreground">{cat}</p>
-                        <p className="text-[9px] font-mono text-muted-foreground/50">
-                          {improvedCount}/{total} metric{total !== 1 ? "s" : ""} improved
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <span
-                        className="text-[11px] font-mono font-bold"
-                        style={{ color: improved ? color : "hsl(0 72% 58%)" }}
-                      >
-                        {improved ? "+" : ""}
-                        {avgScore.toFixed(1)}%
-                      </span>
-                      {improved ? (
-                        <ArrowUp size={12} style={{ color }} />
-                      ) : (
-                        <ArrowDown size={12} className="text-destructive" />
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Progress bar */}
-                  <div className="h-2 rounded-full bg-surface border border-border/60 overflow-hidden">
-                    <div
-                      className="h-full rounded-full transition-all duration-700"
-                      style={{
-                        width: `${barPct}%`,
-                        background: improved
-                          ? `linear-gradient(90deg, ${color}80, ${color})`
-                          : "hsl(0 72% 58% / 0.7)",
-                        boxShadow: improved
-                          ? `0 0 8px ${color}60`
-                          : "0 0 8px hsl(0 72% 58% / 0.3)",
-                      }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* ── Insights ── */}
-      {insights.length > 0 && (
-        <div className="rounded-2xl bg-card border border-border overflow-hidden card-glow">
-          <div className="px-5 py-4 border-b border-border flex items-center gap-3">
-            <Lightbulb size={14} className="text-primary flex-shrink-0" />
-            <div>
-              <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">
-                Smart Summary
-              </p>
-              <h3 className="font-display font-bold text-xl text-foreground tracking-wide mt-0.5">
-                Insights
-              </h3>
-            </div>
-          </div>
-
           <div className="px-5 py-4 space-y-3">
-            {insights.map((insight, i) => (
-              <div
-                key={i}
-                className="flex items-start gap-3 animate-fade-up"
-                style={{ animationDelay: `${i * 60}ms` }}
-              >
-                <div className="w-1.5 h-1.5 rounded-full bg-primary mt-1.5 flex-shrink-0 shadow-[0_0_6px_hsl(75_100%_50%_/_0.6)]" />
-                <p className="text-sm text-foreground/80 leading-snug">{insight}</p>
-              </div>
-            ))}
+            {categoryProgress.map(({ cat, avgScore, improved }) => {
+              const rating    = categoryRating(avgScore);
+              const pctSign   = avgScore >= 0 ? "+" : "";
+              const pctLabel  = `${pctSign}${avgScore.toFixed(1)}%`;
+              return (
+                <div key={cat} className="flex items-center gap-2">
+                  <span className="text-[11px] font-mono font-bold uppercase tracking-widest text-foreground/70 w-20 flex-shrink-0">
+                    {cat}
+                  </span>
+                  <div className="flex-1 border-b border-dotted border-muted-foreground/20" />
+                  <span
+                    className={cn(
+                      "text-xs font-semibold tracking-wide",
+                      improved ? "text-primary" : "text-destructive",
+                    )}
+                  >
+                    {rating}
+                  </span>
+                  <span
+                    className={cn(
+                      "text-[10px] font-mono font-bold w-14 text-right",
+                      improved ? "text-primary/80" : "text-destructive/80",
+                    )}
+                  >
+                    {pctLabel}
+                  </span>
+                </div>
+              );
+            })}
+
+            {dashboard?.athleteIQ != null && (
+              <>
+                <div className="border-t border-border/60 pt-3 mt-1 flex items-center gap-2">
+                  <span className="text-[11px] font-mono font-bold uppercase tracking-widest text-foreground/70 w-20 flex-shrink-0">
+                    Overall
+                  </span>
+                  <div className="flex-1 border-b border-dotted border-muted-foreground/20" />
+                  <span className="text-xs font-semibold tracking-wide text-foreground">
+                    {dashboard.athleteIQ >= 85
+                      ? "Elite"
+                      : dashboard.athleteIQ >= 75
+                        ? "Above Average"
+                        : dashboard.athleteIQ >= 60
+                          ? "Average"
+                          : "Developing"}
+                  </span>
+                  <span className="text-[10px] font-mono font-bold w-14 text-right text-primary">
+                    {dashboard.athleteIQ}
+                  </span>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}
@@ -614,7 +577,7 @@ export default function Report() {
                 <h3 className="font-display font-bold text-xl text-foreground tracking-wide mt-0.5">
                   {primaryMeta?.label ?? effectiveKey}
                   {effectiveOverlay && (
-                    <span className="text-base font-display text-[hsl(210_90%_65%)] ml-2">
+                    <span className="text-base font-display text-muted-foreground ml-2">
                       + {METRICS.find((m) => m.key === effectiveOverlay)?.label}
                     </span>
                   )}
@@ -685,6 +648,131 @@ export default function Report() {
         </div>
       )}
 
+      {/* ── Progression analytics ── */}
+      {progressionData.length > 0 && (
+        <div className="rounded-2xl bg-card border border-border overflow-hidden card-glow">
+          <div className="px-5 py-4 border-b border-border flex items-center gap-3">
+            <div>
+              <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">
+                Progression
+              </p>
+              <h3 className="font-display font-bold text-xl text-foreground tracking-wide mt-0.5">
+                Range Analytics
+              </h3>
+            </div>
+            <div className="ml-auto">
+              <span className="text-[10px] font-mono text-muted-foreground/60 bg-surface border border-border/60 px-2 py-1 rounded-lg">
+                {DATE_RANGE_OPTIONS.find((r) => r.key === dateRange)?.longLabel}
+              </span>
+            </div>
+          </div>
+
+          <div className="divide-y divide-border/50">
+            {progressionData.map((m, i) => {
+              const startFmt = formatValue(m.key, m.startVal);
+              const endFmt   = formatValue(m.key, m.endVal);
+              const sign     = m.delta > 0 ? "+" : "";
+              const deltaFmt = `${sign}${m.delta.toFixed(m.decimals)} ${m.unit}`;
+              const pctSign  = m.pctChange >= 0 ? "+" : "";
+              const pctFmt   = `${pctSign}${m.pctChange.toFixed(1)}%`;
+
+              const isGood = m.improved === true;
+              const isBad  = m.improved === false;
+
+              return (
+                <div
+                  key={m.key}
+                  className="px-5 py-3.5 hover:bg-surface/40 transition-colors animate-fade-up"
+                  style={{ animationDelay: `${i * 40}ms` }}
+                >
+                  <div className="flex items-center justify-between mb-2">
+                    <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">
+                      {m.category} · {m.label}
+                    </p>
+                    <div className="flex items-center gap-1.5">
+                      <span
+                        className={cn(
+                          "text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-md",
+                          isGood
+                            ? "text-primary bg-primary/10 border border-primary/25"
+                            : isBad
+                              ? "text-destructive bg-destructive/10 border border-destructive/25"
+                              : "text-muted-foreground bg-surface border border-border",
+                        )}
+                      >
+                        {pctFmt}
+                      </span>
+                      {isGood && <ArrowUp size={12} className="text-primary" />}
+                      {isBad  && <ArrowDown size={12} className="text-destructive" />}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <div className="text-center">
+                      <p className="text-[9px] font-mono text-muted-foreground/50 uppercase tracking-wider mb-0.5">
+                        Start
+                      </p>
+                      <p className="font-mono text-sm text-muted-foreground">{startFmt}</p>
+                    </div>
+
+                    <div className="flex-1 flex flex-col items-center gap-0.5">
+                      <p
+                        className={cn(
+                          "text-[9px] font-mono font-bold",
+                          isGood
+                            ? "text-primary"
+                            : isBad
+                              ? "text-destructive"
+                              : "text-muted-foreground",
+                        )}
+                      >
+                        {deltaFmt}
+                      </p>
+                      <div
+                        className={cn(
+                          "w-full h-px",
+                          isGood ? "bg-primary/30" : isBad ? "bg-destructive/30" : "bg-border",
+                        )}
+                      />
+                      <p
+                        className={cn(
+                          "text-[8px] font-mono",
+                          isGood
+                            ? "text-primary/50"
+                            : isBad
+                              ? "text-destructive/50"
+                              : "text-muted-foreground/40",
+                        )}
+                      >
+                        {m.lowerIsBetter ? "lower = better" : "higher = better"}
+                      </p>
+                    </div>
+
+                    <div className="text-center">
+                      <p className="text-[9px] font-mono text-muted-foreground/50 uppercase tracking-wider mb-0.5">
+                        Now
+                      </p>
+                      <p
+                        className={cn(
+                          "font-display font-bold text-lg leading-tight",
+                          isGood
+                            ? "text-primary"
+                            : isBad
+                              ? "text-destructive"
+                              : "text-foreground",
+                        )}
+                      >
+                        {endFmt}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* ── Metric breakdown (all-time: latest vs prev vs best) ── */}
       {testedMetrics.length > 0 && (
         <div className="rounded-2xl bg-card border border-border overflow-hidden card-glow">
@@ -699,9 +787,9 @@ export default function Report() {
 
           <div className="divide-y divide-border/60">
             {testedMetrics.map((m, i) => {
-              const curr = (
-                latest.metrics as Record<string, number | null> | undefined
-              )?.[m.key] as number | null | undefined;
+              const curr = (latest.metrics as Record<string, number | null> | undefined)?.[
+                m.key
+              ] as number | null | undefined;
               const prev = previous
                 ? ((previous.metrics as Record<string, number | null> | undefined)?.[
                     m.key
@@ -727,9 +815,7 @@ export default function Report() {
                 .reverse()
                 .find((s) => s.metrics?.[m.key] != null);
               const displayCurr =
-                curr != null
-                  ? curr
-                  : (mostRecentWithMetric?.metrics?.[m.key] ?? null);
+                curr != null ? curr : (mostRecentWithMetric?.metrics?.[m.key] ?? null);
 
               const isCurrentPR =
                 displayCurr != null &&
@@ -809,9 +895,7 @@ export default function Report() {
                         <span
                           className={cn(
                             "text-[8px] font-mono",
-                            vsAvg === "above"
-                              ? "text-primary/70"
-                              : "text-muted-foreground/50",
+                            vsAvg === "above" ? "text-primary/70" : "text-muted-foreground/50",
                           )}
                         >
                           {vsAvg === "above" ? "↑ avg" : "↓ avg"}
@@ -836,6 +920,45 @@ export default function Report() {
         <Printer size={16} className="mr-2" />
         Export / Print Report
       </Button>
+    </div>
+  );
+}
+
+// ── Snapshot row ──────────────────────────────────────────────────────────────
+
+function SnapshotRow({
+  label,
+  value,
+  highlight,
+  positive,
+  icon,
+}: {
+  label: string;
+  value: string;
+  highlight?: boolean;
+  positive?: boolean;
+  icon?: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-center justify-between px-5 py-3">
+      <div className="flex items-center gap-2">
+        {icon}
+        <p className="text-xs text-muted-foreground">{label}</p>
+      </div>
+      <p
+        className={cn(
+          "text-sm font-semibold text-right max-w-[55%] leading-snug",
+          highlight
+            ? "text-primary font-bold text-base"
+            : positive === true
+              ? "text-primary"
+              : positive === false
+                ? "text-destructive"
+                : "text-foreground",
+        )}
+      >
+        {value}
+      </p>
     </div>
   );
 }
