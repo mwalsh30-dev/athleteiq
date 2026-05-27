@@ -37,7 +37,7 @@ import { useToast } from "@/hooks/use-toast";
 import VerifiedBadge, { VerificationTier } from "@/components/VerifiedBadge";
 import UploadsSection from "@/components/UploadsSection";
 import PhotoCropModal from "@/components/PhotoCropModal";
-import { UserCircle, Save, Camera, Share2, Globe, Lock, ExternalLink, Users, ChevronRight, Search, UserCheck, Instagram, Twitter, Youtube, Film, Video, ShieldCheck } from "lucide-react";
+import { UserCircle, Save, Camera, Share2, Globe, Lock, ExternalLink, Users, ChevronRight, Search, UserCheck, Instagram, Twitter, Youtube, Film, Video, ShieldCheck, ArrowRight, BadgeCheck } from "lucide-react";
 
 // ── Social link normalizers ─────────────────────────────────────────────
 function normalizeHandle(val: string | undefined, baseUrl: string): string | null {
@@ -348,6 +348,19 @@ export default function Profile() {
     retry: false,
     staleTime: 5 * 60 * 1000,
   });
+
+  const adminStats = useQuery({
+    queryKey: ["admin-stats"],
+    queryFn: async () => {
+      const res = await fetch("/api/admin/stats", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) throw new Error("failed");
+      return res.json() as Promise<{ totalAthletes: number; verifiedAthletes: number; pendingUploads: number }>;
+    },
+    enabled: adminCheck.data?.isAdmin === true,
+    staleTime: 60 * 1000,
+  });
   const updateAthlete = useUpdateAthlete();
   const { data: following = [] } = useGetFollowFollowing();
   const { data: followers = [] } = useGetFollowFollowers();
@@ -628,6 +641,85 @@ export default function Profile() {
             </div>
           </div>
         </div>
+
+        {/* Admin Tools card — visible to admins only */}
+        {adminCheck.data?.isAdmin && (
+          <button
+            type="button"
+            onClick={() => navigate("/admin")}
+            className="w-full text-left rounded-2xl border border-primary/30 bg-card overflow-hidden card-glow animate-fade-up group transition-all hover:border-primary/50 hover:shadow-[0_0_24px_hsl(75_100%_50%/0.08)]"
+          >
+            {/* Top accent bar */}
+            <div className="h-0.5 w-full bg-gradient-to-r from-primary/60 via-primary to-primary/40" />
+
+            <div className="px-5 py-4">
+              {/* Header row */}
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-7 h-7 rounded-lg bg-primary/15 border border-primary/30 flex items-center justify-center flex-shrink-0">
+                    <ShieldCheck size={14} className="text-primary" />
+                  </div>
+                  <div>
+                    <p className="text-[9px] font-mono uppercase tracking-widest text-primary/70 leading-none">Admin</p>
+                    <p className="font-display font-bold text-base text-foreground leading-tight tracking-wide">
+                      Admin Tools
+                    </p>
+                  </div>
+                </div>
+                <ArrowRight size={16} className="text-muted-foreground/40 group-hover:text-primary group-hover:translate-x-0.5 transition-all" />
+              </div>
+
+              {/* Sub-label */}
+              <p className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground/50 mb-3">
+                Platform Management
+              </p>
+
+              {/* Stats grid */}
+              <div className="grid grid-cols-3 gap-2">
+                {/* Pending */}
+                <div className="rounded-xl bg-background/60 border border-border/60 px-3 py-2.5 text-center">
+                  <p className={`font-display font-bold text-xl leading-none ${(adminStats.data?.pendingUploads ?? 0) > 0 ? "text-amber-400" : "text-foreground"}`}>
+                    {adminStats.isLoading ? "—" : (adminStats.data?.pendingUploads ?? 0)}
+                  </p>
+                  <p className="text-[8px] font-mono uppercase tracking-wider text-muted-foreground/50 mt-1 leading-tight">
+                    Pending
+                  </p>
+                </div>
+
+                {/* Total athletes */}
+                <div className="rounded-xl bg-background/60 border border-border/60 px-3 py-2.5 text-center">
+                  <p className="font-display font-bold text-xl text-foreground leading-none">
+                    {adminStats.isLoading ? "—" : (adminStats.data?.totalAthletes ?? 0)}
+                  </p>
+                  <p className="text-[8px] font-mono uppercase tracking-wider text-muted-foreground/50 mt-1 leading-tight">
+                    Athletes
+                  </p>
+                </div>
+
+                {/* Verified */}
+                <div className="rounded-xl bg-background/60 border border-border/60 px-3 py-2.5 text-center">
+                  <div className="flex items-center justify-center gap-1">
+                    <p className="font-display font-bold text-xl text-primary leading-none">
+                      {adminStats.isLoading ? "—" : (adminStats.data?.verifiedAthletes ?? 0)}
+                    </p>
+                    <BadgeCheck size={11} className="text-primary flex-shrink-0 mb-0.5" />
+                  </div>
+                  <p className="text-[8px] font-mono uppercase tracking-wider text-muted-foreground/50 mt-1 leading-tight">
+                    Verified
+                  </p>
+                </div>
+              </div>
+
+              {/* CTA */}
+              <div className="mt-3 flex items-center justify-center gap-1.5 py-2 rounded-xl bg-primary/8 border border-primary/20">
+                <ShieldCheck size={11} className="text-primary" />
+                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-primary">
+                  Open Admin Dashboard
+                </span>
+              </div>
+            </div>
+          </button>
+        )}
 
         {/* Public Profile / Share card */}
         <PublicProfileCard athlete={athlete} />
@@ -1044,16 +1136,6 @@ export default function Profile() {
                   {updateAthlete.isPending ? "Saving..." : "Save Profile"}
                 </Button>
 
-                {adminCheck.data?.isAdmin && (
-                  <button
-                    type="button"
-                    onClick={() => navigate("/admin")}
-                    className="w-full rounded-xl h-11 font-mono font-bold text-[11px] uppercase tracking-wider flex items-center justify-center gap-2 bg-card border border-border text-muted-foreground hover:text-foreground hover:border-primary/40 hover:bg-primary/5 transition-all"
-                  >
-                    <ShieldCheck size={14} className="text-primary" />
-                    Admin Panel
-                  </button>
-                )}
               </form>
             </Form>
           </div>

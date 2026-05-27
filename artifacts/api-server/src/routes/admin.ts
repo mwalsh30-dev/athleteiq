@@ -128,6 +128,20 @@ router.delete("/admin/uploads/:id", async (req, res) => {
   return res.json({ success: true });
 });
 
+// GET /admin/stats — summary counts for the admin card on Profile
+router.get("/admin/stats", async (_req, res) => {
+  const [athletes, uploads] = await Promise.all([
+    db.select({ id: athletesTable.id, verified: athletesTable.verified }).from(athletesTable),
+    db.select({ status: uploadsTable.status }).from(uploadsTable),
+  ]);
+
+  return res.json({
+    totalAthletes:    athletes.length,
+    verifiedAthletes: athletes.filter((a) => a.verified).length,
+    pendingUploads:   uploads.filter((u) => u.status === "pending").length,
+  });
+});
+
 // GET /admin/athletes — list all athletes (for admin metric entry)
 router.get("/admin/athletes", async (_req, res) => {
   const rows = await db
