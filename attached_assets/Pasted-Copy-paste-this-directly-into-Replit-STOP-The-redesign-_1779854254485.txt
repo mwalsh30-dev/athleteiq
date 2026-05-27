@@ -1,0 +1,277 @@
+Copy/paste this directly into Replit:
+
+
+---
+
+STOP.
+
+The redesign was applied to the wrong page.
+
+There are TWO completely different experiences in AthleteIQ:
+
+1. Profile Tab (Account Management)
+
+Purpose: Manage account settings and athlete information.
+
+2. Public Recruiting Profile
+
+Purpose: Showcase the athlete to coaches, recruiters, parents, and other athletes.
+
+The redesign request was ONLY intended for the Public Recruiting Profile.
+
+The current implementation merged these experiences together.
+
+Please correct this architecture.
+
+DO NOT REDESIGN THE PROFILE TAB
+
+The Profile tab should remain focused on:
+
+Edit Profile
+
+Athlete Information
+
+Height / Weight
+
+Position
+
+Graduation Class
+
+Social Links
+
+Film Links
+
+Verification Uploads
+
+Verification Status
+
+Sharing Settings
+
+Connections
+
+Admin Tools
+
+Account Settings
+
+
+This page is for the athlete.
+
+This page is NOT the recruiting profile.
+
+Do not continue adding recruiting-focused UI elements here.
+
+ALL RECRUITING CHANGES BELONG ON THE PUBLIC PROFILE
+
+The page accessed through:
+
+Preview Profile
+
+Share Recruiting Profile
+
+Public Profile URL
+
+
+is where all recruiting enhancements should be implemented.
+
+Currently the Public Profile remains mostly unchanged while the Profile tab received the redesign.
+
+That is backwards.
+
+REDESIGN THE PUBLIC PROFILE
+
+Apply all recruiting-focused improvements to the Public Recruiting Profile only.
+
+PUBLIC PROFILE HERO SECTION
+
+The first screen should immediately communicate:
+
+Athlete Name
+
+Position(s)
+
+Graduation Class
+
+Height
+
+Weight
+
+Verification Badge
+
+
+without scrolling.
+
+HERO PERFORMANCE METRICS
+
+Directly below athlete information display:
+
+40-Yard Dash
+
+10-Yard Split
+
+Vertical Jump
+
+Broad Jump
+
+
+using verified all-time best performances.
+
+These should be highly visible.
+
+ATHLETEIQ SCORE
+
+Add meaningful context:
+
+Examples:
+
+D1 Prospect
+
+Top X% Nationally
+
+State Rank
+
+Position Rank
+
+
+The score should communicate value, not just a number.
+
+FILM SECTION
+
+Film should appear above detailed performance metrics.
+
+Recruiters watch film before studying testing data.
+
+Film should be one of the first sections on the Public Profile.
+
+PERFORMANCE SECTION
+
+Replace the current long scrolling Personal Bests table.
+
+Use expandable categories:
+
+Speed
+
+Explosion
+
+Agility
+
+Strength
+
+
+with interactive metric cards.
+
+METRIC CARD REQUIREMENTS
+
+Each metric card should display:
+
+Current PR
+
+Verification Status
+
+Verification Source
+
+Date Achieved
+
+Percentile
+
+Ranking
+
+Improvement Trend
+
+
+Example:
+
+40-Yard Dash
+
+4.59 sec
+
+✓ Verified
+
+Freelap
+
+May 2026
+
+Top 7%
+
+#18 Pennsylvania RB
+
+Improved 0.09 sec
+
+METRIC DETAIL MODALS
+
+When a metric is tapped:
+
+Show:
+
+Historical performances
+
+Trend chart
+
+Verification history
+
+Progression timeline
+
+State ranking
+
+Position ranking
+
+National ranking
+
+
+ATHLETE PROGRESS SECTION
+
+Include a recruiting-focused progress summary.
+
+Example:
+
+Athlete Progress
+
+Improved 40-Yard Dash by 0.09 sec
+
+Improved Vertical by 1.0 in
+
+Improved Shuttle by 0.22 sec
+
+Verified at 3 events
+
+
+The profile should show development over time.
+
+REMOVE LOW VALUE RECRUITING ELEMENTS
+
+Reduce emphasis on:
+
+Followers
+
+Following
+
+
+These should not be primary profile content.
+
+Recruiters care more about:
+
+Verified metrics
+
+Rankings
+
+Film
+
+Progression
+
+Athletic performance
+
+
+ARCHITECTURE REQUIREMENT
+
+Keep these experiences separate:
+
+Profile Tab = Athlete Account Management
+
+Public Profile = Recruiting Showcase
+
+Do not merge them together.
+
+The Public Recruiting Profile should feel like a recruiting resume, athlete portfolio, and verified performance showcase.
+
+The Profile Tab should remain an athlete management center.
+
+The redesign should be moved from the Profile Tab to the Public Recruiting Profile.
