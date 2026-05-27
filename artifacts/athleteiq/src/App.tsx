@@ -109,8 +109,29 @@ function AppLayout({ signOut }: { signOut: () => Promise<void> }) {
 }
 
 function ProfileSetupGate({ signOut }: { signOut: () => Promise<void> }) {
-  const { data: athlete, isLoading } = useGetAthlete();
-  if (isLoading || !athlete) return <Spinner />;
+  const { data: athlete, isLoading, isError, refetch } = useGetAthlete();
+  if (isLoading) return <Spinner />;
+  if (isError || !athlete) {
+    return (
+      <div className="min-h-dvh bg-background flex flex-col items-center justify-center gap-4 px-6">
+        <p className="text-muted-foreground text-sm text-center">
+          Could not load your profile. Check your connection and try again.
+        </p>
+        <button
+          onClick={() => void refetch()}
+          className="text-sm font-semibold text-primary underline underline-offset-4"
+        >
+          Retry
+        </button>
+        <button
+          onClick={() => void signOut()}
+          className="text-xs text-muted-foreground underline underline-offset-4"
+        >
+          Sign out
+        </button>
+      </div>
+    );
+  }
   if (isNewProfile(athlete)) return <ProfileSetup />;
   return <AppLayout signOut={signOut} />;
 }
