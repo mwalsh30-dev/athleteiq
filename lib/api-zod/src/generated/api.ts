@@ -113,6 +113,9 @@ export const UpdateAthleteResponse = zod.object({
 export const GetSessionsResponseItem = zod.object({
   "id": zod.number(),
   "date": zod.coerce.date(),
+  "sessionType": zod.string().nullish(),
+  "source": zod.string().nullish(),
+  "surface": zod.string().nullish(),
   "notes": zod.string().nullable(),
   "metrics": zod.object({
   "forty": zod.number().nullish(),
@@ -139,6 +142,9 @@ export const GetSessionsResponse = zod.array(GetSessionsResponseItem)
  */
 export const CreateSessionBody = zod.object({
   "date": zod.coerce.date(),
+  "sessionType": zod.string().nullish(),
+  "source": zod.string().nullish(),
+  "surface": zod.string().nullish(),
   "notes": zod.string().nullish(),
   "metrics": zod.object({
   "forty": zod.number().nullish(),
@@ -168,6 +174,9 @@ export const UpdateSessionParams = zod.object({
 
 export const UpdateSessionBody = zod.object({
   "date": zod.coerce.date(),
+  "sessionType": zod.string().nullish(),
+  "source": zod.string().nullish(),
+  "surface": zod.string().nullish(),
   "notes": zod.string().nullish(),
   "metrics": zod.object({
   "forty": zod.number().nullish(),
@@ -190,6 +199,9 @@ export const UpdateSessionBody = zod.object({
 export const UpdateSessionResponse = zod.object({
   "id": zod.number(),
   "date": zod.coerce.date(),
+  "sessionType": zod.string().nullish(),
+  "source": zod.string().nullish(),
+  "surface": zod.string().nullish(),
   "notes": zod.string().nullable(),
   "metrics": zod.object({
   "forty": zod.number().nullish(),

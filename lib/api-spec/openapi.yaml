@@ -768,6 +768,12 @@ components:
         date:
           type: string
           format: date
+        sessionType:
+          type: ["string", "null"]
+        source:
+          type: ["string", "null"]
+        surface:
+          type: ["string", "null"]
         notes:
           type: ["string", "null"]
         metrics:
@@ -780,6 +786,12 @@ components:
         date:
           type: string
           format: date
+        sessionType:
+          type: ["string", "null"]
+        source:
+          type: ["string", "null"]
+        surface:
+          type: ["string", "null"]
         notes:
           type: ["string", "null"]
         metrics:

@@ -10,6 +10,12 @@ import type { SessionMetrics } from './sessionMetrics';
 export interface SessionInput {
   date: Date;
   /** @nullable */
+  sessionType?: string | null;
+  /** @nullable */
+  source?: string | null;
+  /** @nullable */
+  surface?: string | null;
+  /** @nullable */
   notes?: string | null;
   metrics: SessionMetrics;
 }

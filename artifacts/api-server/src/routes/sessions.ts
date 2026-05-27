@@ -23,6 +23,9 @@ function rowToSession(row: typeof sessionsTable.$inferSelect) {
   return {
     id: row.id,
     date: row.sessionDate,
+    sessionType: row.sessionType ?? null,
+    source: row.source ?? null,
+    surface: row.surface ?? null,
     notes: row.notes ?? null,
     metrics: {
       forty: m.forty ?? null,
@@ -71,7 +74,7 @@ router.post("/sessions", async (req, res) => {
       return res.status(400).json({ error: "Invalid request body", details: bodyResult.error.issues });
     }
 
-    const { date, notes, metrics } = bodyResult.data;
+    const { date, notes, metrics, sessionType, source, surface } = bodyResult.data;
     const sessionDate = toDateString(date);
 
     const inserted = await db
@@ -79,6 +82,9 @@ router.post("/sessions", async (req, res) => {
       .values({
         userId: req.userId,
         sessionDate,
+        sessionType: sessionType ?? null,
+        source: source ?? null,
+        surface: surface ?? null,
         notes: notes ?? null,
         metrics: metrics ?? null,
       })
@@ -104,12 +110,12 @@ router.put("/sessions/:id", async (req, res) => {
       return res.status(400).json({ error: "Invalid request body", details: bodyResult.error.issues });
     }
 
-    const { date, notes, metrics } = bodyResult.data;
+    const { date, notes, metrics, sessionType, source, surface } = bodyResult.data;
     const sessionDate = toDateString(date);
 
     const updated = await db
       .update(sessionsTable)
-      .set({ sessionDate, notes: notes ?? null, metrics: metrics ?? null })
+      .set({ sessionDate, sessionType: sessionType ?? null, source: source ?? null, surface: surface ?? null, notes: notes ?? null, metrics: metrics ?? null })
       .where(
         and(
           eq(sessionsTable.id, paramsResult.data.id),

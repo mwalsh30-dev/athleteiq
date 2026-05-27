@@ -1,0 +1,389 @@
+Copy/paste this directly into Replit:
+
+
+---
+
+The Log tab is functional, but it still feels like a generic data-entry form rather than a premium athlete performance platform.
+
+I want to improve the UX, reduce friction, and make the experience feel more professional and recruiting-focused.
+
+1. Fix Date Field Layout
+
+Current issue:
+
+The Date field is oversized.
+
+It consumes too much vertical space.
+
+On mobile, the field is partially cut off and forces unnecessary scrolling.
+
+
+Requirements:
+
+Reduce the height of the Date field by approximately 25–30%.
+
+Ensure the entire field is visible without clipping.
+
+Keep mobile responsiveness intact.
+
+Move the Date field into a more compact layout.
+
+
+Preferred layout:
+
+Date | Source
+
+Example:
+
+May 27, 2026 | Freelap
+
+This should reduce vertical space at the top of the form.
+
+
+---
+
+2. Add Automatic Numeric Formatting
+
+Current issue:
+
+Athletes must manually type decimal points.
+
+Examples:
+
+4.68 1.56 31.5
+
+This creates friction and unnecessary typing.
+
+Requirements:
+
+For timing metrics:
+
+User types 468
+
+Display automatically becomes 4.68
+
+User types 156
+
+Display automatically becomes 1.56
+
+
+For jump metrics:
+
+User types 315
+
+Display automatically becomes 31.5
+
+
+For metrics that are typically whole numbers:
+
+Broad Jump
+
+Bench Press
+
+Squat
+
+Deadlift
+
+Power Clean
+
+Weight
+
+
+No automatic decimal insertion.
+
+The goal is to make mobile data entry extremely fast.
+
+
+---
+
+3. Match Category Colors to Home Tab
+
+Current issue:
+
+The Log page category headers are not fully aligned with the Home page visual system.
+
+Requirements:
+
+Use the same category color scheme throughout the platform:
+
+Speed = Yellow
+
+Explosion = Blue
+
+Agility = Purple
+
+Strength = Red
+
+Body Metrics = Green
+
+This should match the Home tab exactly.
+
+
+---
+
+4. Replace Free-Text Notes with Structured Data
+
+Current issue:
+
+The Notes field creates inconsistent data.
+
+Examples:
+
+Freelap freelap Track Freelap Timing Freelap @ Track
+
+All become different values.
+
+Requirements:
+
+Replace Notes with structured fields.
+
+Testing Source dropdown:
+
+Freelap
+
+Laser
+
+Camp
+
+Combine
+
+Coach Verified
+
+Hudl
+
+Self Reported
+
+Weight Room
+
+Other
+
+
+Surface dropdown:
+
+Turf
+
+Grass
+
+Track
+
+Indoor
+
+Weight Room
+
+
+Allow an optional Notes field beneath these for additional comments.
+
+
+---
+
+5. Add Session Type
+
+Add a required Session Type selector.
+
+Options:
+
+Speed Session
+
+Testing Day
+
+Camp
+
+Combine
+
+Strength Session
+
+Body Measurements
+
+Game Verified
+
+
+This allows future filtering and reporting.
+
+
+---
+
+6. Add Quick Templates
+
+Current issue:
+
+Most athletes are not entering every metric during every session.
+
+Example:
+
+Speed Day:
+
+40 Yard
+
+10 Yard Split
+
+Fly 10
+
+
+Testing Day:
+
+40 Yard
+
+10 Yard Split
+
+Vertical
+
+Broad
+
+Shuttle
+
+
+Strength Day:
+
+Bench
+
+Squat
+
+Deadlift
+
+Power Clean
+
+
+Requirements:
+
+Add template buttons at the top:
+
+🟨 Speed Session
+
+🟦 Testing Day
+
+🟥 Strength Session
+
+🟩 Body Measurements
+
+Selecting a template should automatically display only relevant metrics while still allowing manual expansion if desired.
+
+This should dramatically reduce scrolling and improve usability.
+
+
+---
+
+7. Improve Save Session Experience
+
+Current issue:
+
+The Save Session button works but does not create a premium experience.
+
+Requirements:
+
+After save:
+
+Show a success animation.
+
+Display newly achieved PRs.
+
+Highlight metrics that improved.
+
+
+Example:
+
+New Personal Record!
+
+40 Yard Dash 4.68 → 4.59
+
+Vertical Jump 30.5 → 32.0
+
+This creates positive reinforcement and athlete engagement.
+
+
+---
+
+8. Improve Past Sessions Section
+
+Current issue:
+
+Past sessions only display:
+
+"8 metrics"
+
+This provides little value.
+
+Requirements:
+
+Replace metric counts with meaningful performance summaries.
+
+Example:
+
+UA Next Camp
+
+PRs Achieved:
+
+✓ 40 Yard Dash – 4.68 ✓ Vertical Jump – 32.0
+
+or
+
+Freelap Testing
+
+Best Result:
+
+✓ Fly 10 – 1.00
+
+The session history should tell the athlete's progression story rather than simply counting fields completed.
+
+
+---
+
+9. Add Verification Workflow During Logging
+
+Future-ready enhancement:
+
+Allow athletes to upload proof when logging a performance.
+
+Examples:
+
+Freelap screenshot
+
+Camp results image
+
+Laser timing result
+
+Coach verification document
+
+
+Workflow:
+
+Performance Logged
+
+→ Verification Uploaded
+
+→ Status becomes:
+
+Pending Verification
+
+or
+
+Verified
+
+Do not create duplicate records.
+
+If verification is later approved, update the existing performance record rather than creating a new entry.
+
+
+---
+
+10. Overall Goal
+
+The Log tab should feel like a premium athlete development platform, not a spreadsheet.
+
+Prioritize:
+
+Faster mobile entry
+
+Less scrolling
+
+Cleaner data collection
+
+Strong visual consistency
+
+Better recruiting value
+
+Better athlete engagement
+
+Better performance storytelling
+
+
+Implement these improvements while maintaining the current AthleteIQ design language and dark-theme aesthetic.
