@@ -1,0 +1,252 @@
+Copy/paste this directly into Replit:
+
+
+---
+
+The Admin Dashboard is working, but before launch I want to improve the verification workflow and make AthleteIQ feel like a legitimate performance verification platform.
+
+1. Add Full Screen Image Viewer
+
+Currently uploaded verification images only display as small thumbnails.
+
+This makes it difficult to review:
+
+Camp result screenshots
+
+Freelap screenshots
+
+OVR screenshots
+
+Combine results
+
+Coach verification uploads
+
+
+Requirements:
+
+Tapping any uploaded image opens a full-screen modal
+
+Support pinch-to-zoom
+
+Support double-tap zoom
+
+Support swipe between uploads
+
+Support close button
+
+Preserve original image quality
+
+Mobile-first experience
+
+
+This should work anywhere uploaded verification images are displayed.
+
+
+---
+
+2. Add "View Athlete Profile" Button
+
+Each verification card should include:
+
+View Profile
+
+This should open the athlete's public recruiting profile in a new tab or modal.
+
+Admins need context before approving performances.
+
+
+---
+
+3. Display Submitted Metrics Before Approval
+
+Currently the admin mostly sees an image.
+
+Instead, surface the actual performance data being submitted.
+
+Example:
+
+40-Yard Dash: 4.68 10-Yard Split: 1.69 Shuttle: 4.53 Broad Jump: 107.4 Vertical: 29.6
+
+Source: UA Combine
+
+The reviewer should immediately understand what they are approving before opening the image.
+
+
+---
+
+4. Show Existing PR Comparison
+
+One of the most important additions.
+
+For every submission display:
+
+Current PR: 4.59
+
+Submitted Result: 4.68
+
+Difference: +0.09
+
+or
+
+Current PR: 4.68
+
+Submitted Result: 4.59
+
+NEW VERIFIED PR 🚀
+
+This gives admins immediate context and helps catch suspicious submissions.
+
+
+---
+
+5. Add Rejection Reasons
+
+Currently Reject simply rejects the upload.
+
+Instead show a modal:
+
+Reason for Rejection
+
+○ Image unreadable ○ Wrong metric selected ○ Duplicate submission ○ Insufficient evidence ○ Invalid screenshot ○ Other
+
+Store rejection reasons in the database.
+
+Athletes should be able to see why a submission was rejected.
+
+
+---
+
+6. Add Verification Audit Trail
+
+Every approved result should store:
+
+Approved By Approval Date Verification Source Original Upload Date
+
+Example:
+
+Verified by AthleteIQ Approved May 27, 2026 Source: Freelap
+
+This data should persist permanently.
+
+
+---
+
+7. Add Verification History
+
+Each athlete should have a verification history visible to admins.
+
+Example:
+
+✓ 4.68 40-Yard Dash UA Combine
+
+✓ 1.69 10-Yard Split UA Combine
+
+✓ 20.6 MPH Sprint Freelap
+
+Rejected: 4.32 40-Yard Dash Reason: Insufficient Evidence
+
+This helps establish trust and identify patterns.
+
+
+---
+
+8. Add Source Filters
+
+Expand queue filtering beyond:
+
+All Pending Approved Rejected
+
+Add:
+
+Camp Results Freelap OVR Coach Verified Speed Screenshot Video Evidence
+
+Admins should be able to quickly filter by verification source.
+
+
+---
+
+9. Improve Verification Card Layout
+
+Current cards contain excessive empty space.
+
+Redesign cards to show:
+
+Athlete Name School Graduation Year Submission Type Submitted Metrics Current PR Comparison Approval Status
+
+Then image preview below.
+
+The goal is maximum information density without feeling cluttered.
+
+
+---
+
+10. Add Bulk Actions
+
+Prepare for scale.
+
+Allow:
+
+☐ Select Uploads
+
+Approve Selected Reject Selected Delete Selected
+
+This will be important after camps where many athletes upload results at once.
+
+
+---
+
+11. Preserve Verified Records Correctly
+
+Very important.
+
+If an athlete already has:
+
+Verified 40: 4.68
+
+and later uploads:
+
+Verified 40: 4.74
+
+Do NOT automatically replace the verified PR.
+
+Instead:
+
+Store the new verified result
+
+Keep 4.68 as verified best
+
+Update history
+
+Maintain full audit trail
+
+
+Verified performances should behave like a progression database, not overwrite previous records.
+
+
+---
+
+12. Make Admin Dashboard Feel More Premium
+
+The dashboard should feel closer to a recruiting operations platform than a basic moderation queue.
+
+Goals:
+
+Cleaner spacing
+
+Better typography hierarchy
+
+More information visible without clicking
+
+Faster review workflow
+
+Mobile-first responsiveness
+
+Professional recruiting platform aesthetic
+
+
+Do not remove any existing functionality. Enhance the current system while preserving all existing data and workflows.
+
+
+---
+
+Before making changes, inspect the current database relationships and ensure all new functionality integrates with the existing verification workflow without breaking approvals, athlete profiles, or verified performance records.

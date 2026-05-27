@@ -1,4 +1,4 @@
-import { pgTable, serial, integer, text, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, serial, integer, text, timestamp, doublePrecision } from "drizzle-orm/pg-core";
 import { athletesTable } from "./athletes";
 
 export const uploadsTable = pgTable("uploads", {
@@ -8,6 +8,13 @@ export const uploadsTable = pgTable("uploads", {
   storagePath: text("storage_path").notNull(),
   publicUrl: text("public_url").notNull(),
   status: text("status").notNull().default("pending"), // "pending" | "verified" | "rejected"
+  // Claimed metric info (set by athlete at upload time)
+  metricKey: text("metric_key"),
+  metricValue: doublePrecision("metric_value"),
+  // Review audit trail
+  rejectionReason: text("rejection_reason"),
+  approvedBy: text("approved_by"),
+  approvedAt: timestamp("approved_at"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 

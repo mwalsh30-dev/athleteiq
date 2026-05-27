@@ -1,1 +1,1 @@
-- [API property casing](api-property-casing.md) — athleteIQ uses capital IQ in API responses; match OpenAPI spec exactly when referencing dashboard fields.
+- [Admin uploads audit trail](admin-uploads-audit-trail.md) — uploads table has rejectionReason, approvedBy, approvedAt, metricKey, metricValue columns; reject endpoint accepts { reason } body; approve stores req.userEmail.

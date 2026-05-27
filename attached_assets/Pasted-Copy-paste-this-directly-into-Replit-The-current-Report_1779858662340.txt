@@ -1,0 +1,312 @@
+Copy/paste this directly into Replit:
+
+
+---
+
+The current Report tab looks polished, but it largely repeats information already available in Home, Log, Profile, and Rankings.
+
+I want to completely rethink the Report tab around a single purpose:
+
+Create a recruiter-facing athlete showcase and shareable performance report.
+
+The Report tab should answer:
+
+> "If a college coach opened this screen for 30 seconds, what would they want to see?"
+
+
+
+Do not simply rearrange existing cards.
+
+Redesign the entire tab around athlete credibility, verified performance, progression, and recruiting value.
+
+
+---
+
+1. Rename Report Concept
+
+Internally treat this page as:
+
+"Recruiting Report"
+
+or
+
+"Athlete Showcase"
+
+instead of analytics.
+
+Every section should support recruiting.
+
+
+---
+
+2. Replace Current Top Section
+
+Remove:
+
+Athlete Snapshot
+
+Athletic Profile
+
+Executive Summary cards
+
+
+Replace with:
+
+Verified Performance Report
+
+Show:
+
+Athlete Name
+
+AthleteIQ Rating
+
+Verification Status
+
+Position
+
+Graduation Year
+
+Last Updated
+
+Example:
+
+Matt Walsh
+
+AthleteIQ Rating: 81
+
+Elite Verified
+
+RB / ATH
+
+Class of 2029
+
+Updated May 21, 2026
+
+This should feel like the cover page of a recruiting report.
+
+
+---
+
+3. Create "Verified Best Performances"
+
+This becomes the primary section.
+
+Display best verified marks only.
+
+Example:
+
+40-Yard Dash ............ 4.59
+
+10-Yard Split ........... 1.69
+
+10-Yard Fly ............. 0.99
+
+Vertical Jump ........... 30.6"
+
+Broad Jump .............. 107.4"
+
+5-10-5 Shuttle .......... 4.31
+
+Requirements:
+
+Clean table layout
+
+No cards inside cards
+
+No percentages
+
+No clutter
+
+Focus on best performances
+
+
+This should become the most important section on the page.
+
+
+---
+
+4. Replace Athletic Profile With Progression
+
+Remove:
+
+Average
+
+Above Average
+
+Elite labels
+
+
+Those rankings are subjective and potentially misleading.
+
+Instead create:
+
+Performance Progression
+
+For each metric show:
+
+40-Yard Dash
+
+4.68 → 4.59
+
+Improvement: -0.09 sec
+
+Vertical Jump
+
+29.6 → 30.2
+
+Improvement: +0.6"
+
+5-10-5 Shuttle
+
+4.53 → 4.31
+
+Improvement: -0.22 sec
+
+Focus on actual improvement rather than vague categories.
+
+
+---
+
+5. Simplify Graph Section
+
+Current graph section is too large.
+
+Keep trend charts but:
+
+Reduce vertical size
+
+Show cleaner labels
+
+Allow metric switching
+
+Remove excessive whitespace
+
+
+Goal:
+
+Quick visual progression.
+
+Not a full analytics dashboard.
+
+
+---
+
+6. Add Verification & Credibility Section
+
+New section:
+
+Data Verification
+
+Verified Metrics: X
+
+Personal Records: X
+
+Verification Sources:
+
+Freelap
+
+Camp Testing
+
+Coach Verified
+
+AthleteIQ Verified
+
+
+Verification Rate: XX%
+
+This section should reinforce trust.
+
+
+---
+
+7. Add Rankings Summary
+
+Instead of requiring users to switch tabs.
+
+Add:
+
+Rankings
+
+Overall Ranking
+
+State Ranking
+
+Position Ranking
+
+Class Ranking
+
+Show current placement.
+
+Allow tap to open Rankings tab.
+
+
+---
+
+8. Add Share Functionality
+
+Add a prominent button near the top:
+
+"Generate Recruiting Report"
+
+or
+
+"Share Athlete Report"
+
+Requirements:
+
+Generate a clean shareable version optimized for:
+
+Coaches
+
+Recruiters
+
+Social sharing
+
+PDF export
+
+
+This should eventually become one of the most important actions in the app.
+
+
+---
+
+9. Remove Redundant Information
+
+Audit every section.
+
+If information already exists elsewhere and provides no additional recruiting value:
+
+Remove it.
+
+The Report tab should not be a duplicate of Home, Log, Profile, or Rankings.
+
+
+---
+
+10. Design Philosophy
+
+The Report tab should feel like:
+
+Hudl recruiting profile
+
+Rivals athlete card
+
+247Sports player profile
+
+NFL Combine report
+
+
+NOT:
+
+Fitness tracker
+
+Workout journal
+
+Generic analytics dashboard
+
+
+Every element should support athlete evaluation, recruiting visibility, and performance credibility.
+
+Goal:
+
+Transform the Report tab into a recruiter-ready athlete showcase that athletes are proud to share and coaches can quickly evaluate.
