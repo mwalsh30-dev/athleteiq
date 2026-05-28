@@ -334,9 +334,11 @@ export default function Report() {
             else if (m.lowerIsBetter === true  && verifiedVal < sessionBest) bestVal = verifiedVal;
             else if (m.lowerIsBetter === false && verifiedVal > sessionBest) bestVal = verifiedVal;
           }
-          // isVerified = has ANY admin-confirmed record, regardless of whether it's the overall best
-          const isVerified = verifiedVal != null;
-          return { m, bestVal, verifiedVal, isVerified };
+          // isVerifiedBadge: show ✓ in All Metrics only when the displayed (best) value IS the verified value
+          const isVerifiedBadge = verifiedVal != null && verifiedVal === bestVal;
+          // hasVerified: metric has any admin-confirmed record — used to include it in Verified Only tab
+          const hasVerified = verifiedVal != null;
+          return { m, bestVal, verifiedVal, isVerifiedBadge, hasVerified };
         }).filter((r) => r.bestVal != null),
       }];
     }).filter((g) => g.rows.length > 0);
@@ -406,21 +408,20 @@ export default function Report() {
 
   const exportMetrics = useMemo(() => {
     const all = bestPerformances.flatMap(({ rows }) =>
-      rows.map(({ m, bestVal, isVerified: rowVerified }) => ({
+      rows.map(({ m, bestVal, isVerifiedBadge }) => ({
         label: m.label,
         value: formatValue(m.key, bestVal!),
-        verified: rowVerified,
+        verified: isVerifiedBadge,
       }))
     );
     return exportVerifiedOnly ? all.filter((r) => r.verified) : all;
   }, [bestPerformances, exportVerifiedOnly]);
 
-  // Verified-only metrics — always filtered, used for the dedicated verified export card
-  // Uses verifiedVal (best admin-confirmed time) not bestVal (overall best incl. self-reported)
+  // Verified-only metrics — always filtered by hasVerified, shows best verified time
   const verifiedExportMetrics = useMemo(() =>
     bestPerformances.flatMap(({ rows }) =>
       rows
-        .filter(({ isVerified: v }) => v)
+        .filter(({ hasVerified }) => hasVerified)
         .map(({ m, verifiedVal }) => ({
           label: m.label,
           value: formatValue(m.key, verifiedVal!),
@@ -433,10 +434,10 @@ export default function Report() {
   // Story card metrics (always show verified first, then rest, max 5 for the preview modal)
   const storyMetrics = useMemo(() => {
     const all = bestPerformances.flatMap(({ rows }) =>
-      rows.map(({ m, bestVal, isVerified: rowVerified }) => ({
+      rows.map(({ m, bestVal, isVerifiedBadge }) => ({
         label: m.label,
         value: formatValue(m.key, bestVal!),
-        verified: rowVerified,
+        verified: isVerifiedBadge,
       }))
     );
     return [...all.filter((r) => r.verified), ...all.filter((r) => !r.verified)].slice(0, 5);
@@ -655,7 +656,7 @@ export default function Report() {
           {/* Filtered rows by category */}
           {(() => {
             const anyVisible = bestPerformances.some(({ rows }) =>
-              perfFilter === "all" || rows.some((r) => r.isVerified),
+              perfFilter === "all" || rows.some((r) => r.hasVerified),
             );
 
             if (!anyVisible) {
@@ -672,7 +673,7 @@ export default function Report() {
 
             return bestPerformances.map(({ cat, rows }) => {
               const visibleRows = perfFilter === "verified"
-                ? rows.filter((r) => r.isVerified)
+                ? rows.filter((r) => r.hasVerified)
                 : rows;
               if (!visibleRows.length) return null;
               return (
@@ -683,30 +684,32 @@ export default function Report() {
                       {cat}
                     </p>
                   </div>
-                  {visibleRows.map(({ m, bestVal, verifiedVal, isVerified: rowVerified }) => {
-                    const displayVal = (perfFilter === "verified" && verifiedVal != null)
-                      ? verifiedVal
-                      : bestVal;
+                  {visibleRows.map(({ m, bestVal, verifiedVal, isVerifiedBadge }) => {
+                    // In Verified Only mode: show verified value + always badge
+                    // In All Metrics mode: show overall best, badge only if verified value IS the best
+                    const inVerifiedMode = perfFilter === "verified";
+                    const displayVal = (inVerifiedMode && verifiedVal != null) ? verifiedVal : bestVal;
+                    const showBadge = inVerifiedMode || isVerifiedBadge;
                     return (
                     <div
                       key={m.key}
                       className="flex items-center justify-between px-5 py-3.5 border-b border-border/20 last:border-0"
                     >
                       <div className="flex items-center gap-2 min-w-0">
-                        {rowVerified
+                        {showBadge
                           ? <BadgeCheck size={12} className="text-primary flex-shrink-0" />
                           : <div className="w-3 flex-shrink-0" />
                         }
                         <span className={cn(
                           "text-sm",
-                          rowVerified ? "text-foreground font-medium" : "text-foreground/65",
+                          showBadge ? "text-foreground font-medium" : "text-foreground/65",
                         )}>
                           {m.label}
                         </span>
                       </div>
                       <span className={cn(
                         "font-mono font-bold tabular-nums flex-shrink-0",
-                        rowVerified ? "text-primary text-base" : "text-foreground text-sm",
+                        showBadge ? "text-primary text-base" : "text-foreground text-sm",
                       )}>
                         {formatValue(m.key, displayVal!)}
                       </span>
