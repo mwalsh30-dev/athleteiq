@@ -324,8 +324,9 @@ export default function Report() {
             else if (m.lowerIsBetter === true  && verifiedVal < sessionBest) bestVal = verifiedVal;
             else if (m.lowerIsBetter === false && verifiedVal > sessionBest) bestVal = verifiedVal;
           }
-          const isVerified = verifiedVal != null && verifiedVal === bestVal;
-          return { m, bestVal, isVerified };
+          // isVerified = has ANY admin-confirmed record, regardless of whether it's the overall best
+          const isVerified = verifiedVal != null;
+          return { m, bestVal, verifiedVal, isVerified };
         }).filter((r) => r.bestVal != null),
       }];
     }).filter((g) => g.rows.length > 0);
@@ -405,13 +406,14 @@ export default function Report() {
   }, [bestPerformances, exportVerifiedOnly]);
 
   // Verified-only metrics — always filtered, used for the dedicated verified export card
+  // Uses verifiedVal (best admin-confirmed time) not bestVal (overall best incl. self-reported)
   const verifiedExportMetrics = useMemo(() =>
     bestPerformances.flatMap(({ rows }) =>
       rows
         .filter(({ isVerified: v }) => v)
-        .map(({ m, bestVal }) => ({
+        .map(({ m, verifiedVal }) => ({
           label: m.label,
-          value: formatValue(m.key, bestVal!),
+          value: formatValue(m.key, verifiedVal!),
           verified: true as const,
         }))
     ),
@@ -671,7 +673,11 @@ export default function Report() {
                       {cat}
                     </p>
                   </div>
-                  {visibleRows.map(({ m, bestVal, isVerified: rowVerified }) => (
+                  {visibleRows.map(({ m, bestVal, verifiedVal, isVerified: rowVerified }) => {
+                    const displayVal = (perfFilter === "verified" && verifiedVal != null)
+                      ? verifiedVal
+                      : bestVal;
+                    return (
                     <div
                       key={m.key}
                       className="flex items-center justify-between px-5 py-3.5 border-b border-border/20 last:border-0"
@@ -692,10 +698,11 @@ export default function Report() {
                         "font-mono font-bold tabular-nums flex-shrink-0",
                         rowVerified ? "text-primary text-base" : "text-foreground text-sm",
                       )}>
-                        {formatValue(m.key, bestVal!)}
+                        {formatValue(m.key, displayVal!)}
                       </span>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               );
             });
