@@ -122,7 +122,9 @@ router.get("/rankings", async (req, res) => {
         : [];
     const followStatusMap = new Map(myFollows.map((f) => [f.addresseeId, f.status]));
 
-    // ── 5. Batch-fetch latest session per athlete for live IQ computation ──
+    // ── 5. Batch-fetch ALL sessions per athlete for best-metrics IQ computation ──
+    //       Mirrors the dashboard route which aggregates bests across all sessions,
+    //       not just the most recent one.
     const localUserIds = sbUserIds.filter((id) => localByUserId.has(id));
 
     const allSessions =
@@ -131,24 +133,50 @@ router.get("/rankings", async (req, res) => {
             .select()
             .from(sessionsTable)
             .where(inArray(sessionsTable.userId, localUserIds))
-            .orderBy(desc(sessionsTable.id))
         : [];
 
-    const latestSessionMap: Record<string, (typeof allSessions)[0]> = {};
+    // Group sessions by userId
+    const sessionsByUser: Record<string, (typeof allSessions)> = {};
     for (const s of allSessions) {
-      if (s.userId && !latestSessionMap[s.userId]) {
-        latestSessionMap[s.userId] = s;
-      }
+      if (!s.userId) continue;
+      (sessionsByUser[s.userId] ??= []).push(s);
     }
 
-    // ── 5. Build ranking entries ───────────────────────────────────────────
+    // Keys where a lower value is better (take min); everything else takes max
+    const LOWER_IS_BETTER_KEYS = new Set([
+      "forty", "tenYdSplit", "fly10", "fly20", "shuttle", "lDrill",
+    ]);
+    const IQ_METRIC_KEYS = [
+      "forty", "tenYdSplit", "fly10", "fly20",
+      "vertical", "broadJump",
+      "powerClean", "squat", "deadlift",
+      "shuttle", "lDrill",
+    ];
+
+    function bestAcrossSessions(
+      sessions: typeof allSessions,
+    ): Record<string, number | null> {
+      const best: Record<string, number | null> = {};
+      for (const key of IQ_METRIC_KEYS) {
+        const vals = sessions
+          .map((s) => ((s.metrics as Record<string, number | null>)?.[key] ?? null))
+          .filter((v): v is number => v != null);
+        if (vals.length === 0) { best[key] = null; continue; }
+        best[key] = LOWER_IS_BETTER_KEYS.has(key)
+          ? Math.min(...vals)
+          : Math.max(...vals);
+      }
+      return best;
+    }
+
+    // ── 6. Build ranking entries ───────────────────────────────────────────
     const entries: object[] = [];
 
     for (const p of sbProfiles) {
       if (!p.user_id) continue;
 
       const local = localByUserId.get(p.user_id);
-      const session = latestSessionMap[p.user_id] ?? null;
+      const userSessions = sessionsByUser[p.user_id] ?? [];
 
       let athleteIQ: number | null = null;
       let forty: number | null = null;
@@ -156,25 +184,16 @@ router.get("/rankings", async (req, res) => {
       let shuttle: number | null = null;
       let broadJump: number | null = null;
 
-      if (session) {
-        // Prefer live computation from actual session data
-        const m = (session.metrics ?? {}) as Record<string, number | null>;
-        const metrics = {
-          forty: m["forty"] ?? null,
-          vertical: m["vertical"] ?? null,
-          shuttle: m["shuttle"] ?? null,
-          broadJump: m["broadJump"] ?? null,
-          powerClean: m["powerClean"] ?? null,
-          squat: m["squat"] ?? null,
-          deadlift: m["deadlift"] ?? null,
-        };
-        athleteIQ = computeAthleteIQ(metrics, p.position ?? null);
-        forty = metrics.forty;
-        vertical = metrics.vertical;
-        shuttle = metrics.shuttle;
-        broadJump = metrics.broadJump;
+      if (userSessions.length > 0) {
+        // Compute from best metrics across all sessions — same logic as /dashboard
+        const best = bestAcrossSessions(userSessions);
+        athleteIQ = computeAthleteIQ(best, p.position ?? null);
+        forty     = best["forty"]     ?? null;
+        vertical  = best["vertical"]  ?? null;
+        shuttle   = best["shuttle"]   ?? null;
+        broadJump = best["broadJump"] ?? null;
       } else if (p.athleteiq_score != null) {
-        // Fall back to the score synced by /dashboard
+        // Fall back to the score synced by /dashboard when no local sessions exist
         athleteIQ = Math.round(Number(p.athleteiq_score));
       }
 
