@@ -250,7 +250,7 @@ export default function Report() {
   const [showStory, setShowStory]           = useState(false);
   const [perfFilter, setPerfFilter]         = useState<"all" | "verified">("all");
   const [exportVerifiedOnly, setExportVerifiedOnly] = useState(false);
-  const [isExporting, setIsExporting]       = useState<"square" | "story" | null>(null);
+  const [isExporting, setIsExporting]       = useState<"square" | "story" | "story-verified" | null>(null);
 
   // ── Sessions ──────────────────────────────────────────────────────────────
 
@@ -404,6 +404,20 @@ export default function Report() {
     return exportVerifiedOnly ? all.filter((r) => r.verified) : all;
   }, [bestPerformances, exportVerifiedOnly]);
 
+  // Verified-only metrics — always filtered, used for the dedicated verified export card
+  const verifiedExportMetrics = useMemo(() =>
+    bestPerformances.flatMap(({ rows }) =>
+      rows
+        .filter(({ isVerified: v }) => v)
+        .map(({ m, bestVal }) => ({
+          label: m.label,
+          value: formatValue(m.key, bestVal!),
+          verified: true as const,
+        }))
+    ),
+    [bestPerformances],
+  );
+
   // Story card metrics (always show verified first, then rest, max 5 for the preview modal)
   const storyMetrics = useMemo(() => {
     const all = bestPerformances.flatMap(({ rows }) =>
@@ -427,9 +441,13 @@ export default function Report() {
 
   // ── Image export ──────────────────────────────────────────────────────────
 
-  async function handleSaveImage(format: "square" | "story") {
-    const id = format === "square" ? "export-card-square" : "export-card-story";
-    const node = document.getElementById(id);
+  async function handleSaveImage(format: "square" | "story" | "story-verified") {
+    const idMap = {
+      "square":          "export-card-square",
+      "story":           "export-card-story",
+      "story-verified":  "export-card-story-verified",
+    } as const;
+    const node = document.getElementById(idMap[format]);
     if (!node) return;
     setIsExporting(format);
     try {
@@ -519,6 +537,19 @@ export default function Report() {
           isVerified={isVerified}
           photoUrl={athlete?.profilePhotoUrl}
           metrics={exportMetrics}
+          reportDate={reportDate}
+        />
+        {/* Verified-only story card — always uses verifiedExportMetrics */}
+        <StoryExportCard
+          id="export-card-story-verified"
+          name={athleteName}
+          position={athlete?.position}
+          gradClass={athlete?.gradClass}
+          school={athlete?.school}
+          score={dashboard?.athleteIQ}
+          isVerified={isVerified}
+          photoUrl={athlete?.profilePhotoUrl}
+          metrics={verifiedExportMetrics}
           reportDate={reportDate}
         />
       </div>
@@ -932,6 +963,24 @@ export default function Report() {
           </button>
         </div>
 
+        {/* Verified-only story PNG */}
+        <button
+          onClick={() => handleSaveImage("story-verified")}
+          disabled={isExporting !== null || verifiedExportMetrics.length === 0}
+          className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl border border-primary/30 bg-primary/8 text-primary font-mono font-bold text-[11px] uppercase tracking-wider hover:bg-primary/12 hover:border-primary/50 disabled:opacity-40 disabled:cursor-not-allowed active:scale-[0.98] transition-all"
+        >
+          {isExporting === "story-verified"
+            ? <Loader2 size={14} className="animate-spin" />
+            : <BadgeCheck size={14} />
+          }
+          {isExporting === "story-verified"
+            ? "Generating…"
+            : verifiedExportMetrics.length === 0
+              ? "No Verified Metrics Yet"
+              : "Verified Only PNG"
+          }
+        </button>
+
         {/* PDF */}
         <button
           data-testid="button-print-report"
@@ -941,19 +990,6 @@ export default function Report() {
           <Printer size={15} />
           Save as PDF
         </button>
-
-        {/* Export options */}
-        <label className="flex items-center gap-2.5 px-2 py-1 cursor-pointer select-none">
-          <input
-            type="checkbox"
-            checked={exportVerifiedOnly}
-            onChange={(e) => setExportVerifiedOnly(e.target.checked)}
-            className="accent-primary w-3.5 h-3.5"
-          />
-          <span className="text-xs font-mono text-muted-foreground/60">
-            Include verified metrics only in exports
-          </span>
-        </label>
       </div>
 
     </div>
