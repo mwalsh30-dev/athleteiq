@@ -19,9 +19,9 @@ const RANK_METRICS = [
 ];
 
 const RANK_STYLES = [
-  { bg: "bg-yellow-500/8 border-yellow-500/20", num: "text-yellow-400", medal: "🥇" },
-  { bg: "bg-slate-400/8 border-slate-400/20", num: "text-slate-300", medal: "🥈" },
-  { bg: "bg-orange-500/8 border-orange-500/20", num: "text-orange-400", medal: "🥉" },
+  { bg: "bg-yellow-500/8 border-yellow-500/20", num: "text-yellow-400", badge: { ring: "border-yellow-500/50", fill: "bg-yellow-500/15", text: "text-yellow-400" } },
+  { bg: "bg-slate-400/8 border-slate-400/20",   num: "text-slate-300",  badge: { ring: "border-slate-400/40",  fill: "bg-slate-400/10",  text: "text-slate-300"  } },
+  { bg: "bg-orange-500/8 border-orange-500/20", num: "text-orange-400", badge: { ring: "border-orange-500/40", fill: "bg-orange-500/10", text: "text-orange-400" } },
 ];
 
 // ── Per-row follow button ──────────────────────────────────────────────────
@@ -329,10 +329,18 @@ export default function Rankings() {
                 )}
                 style={{ animationDelay: `${idx * 30}ms` }}
               >
-                {/* Rank number / medal */}
-                <div className="w-7 flex-shrink-0 text-center">
+                {/* Rank badge */}
+                <div className="w-7 flex-shrink-0 flex items-center justify-center">
                   {rank <= 3 ? (
-                    <span className="text-lg leading-none">{RANK_STYLES[idx].medal}</span>
+                    <div className={cn(
+                      "w-[26px] h-[26px] rounded-full border flex items-center justify-center flex-shrink-0",
+                      RANK_STYLES[idx].badge.ring,
+                      RANK_STYLES[idx].badge.fill,
+                    )}>
+                      <span className={cn("text-[11px] font-display font-bold leading-none", RANK_STYLES[idx].badge.text)}>
+                        {rank}
+                      </span>
+                    </div>
                   ) : (
                     <span className={cn("font-display font-bold text-base", isMe ? "text-primary" : "text-muted-foreground")}>
                       {rank}
