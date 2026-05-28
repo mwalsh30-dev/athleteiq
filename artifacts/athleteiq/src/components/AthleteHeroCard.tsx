@@ -183,6 +183,7 @@ export interface AthleteHeroCardProps {
     name?: string | null;
     school?: string | null;
     position?: string | null;
+    secondaryPosition?: string | null;
     gradClass?: string | null;
     state?: string | null;
     /** Total inches — use formatHeight() to display */
@@ -292,7 +293,7 @@ export default function AthleteHeroCard({
               {/* Pills: Position · Class · State · Height · Weight · Verification */}
               {hasMeta && (
                 <div className="flex flex-wrap gap-1 mt-1.5">
-                  {athlete?.position && <Pill>{athlete.position}</Pill>}
+                  {athlete?.position && <Pill>{athlete.position}{athlete.secondaryPosition ? ` / ${athlete.secondaryPosition}` : ""}</Pill>}
                   {athlete?.gradClass && (
                     <Pill>Class of {athlete.gradClass}</Pill>
                   )}

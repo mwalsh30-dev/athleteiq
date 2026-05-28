@@ -36,6 +36,8 @@ export interface Athlete {
   /** @nullable */
   position: string | null;
   /** @nullable */
+  secondaryPosition?: string | null;
+  /** @nullable */
   gradClass: string | null;
   /** @nullable */
   state: string | null;
@@ -69,6 +71,8 @@ export interface AthleteInput {
   school?: string | null;
   /** @nullable */
   position?: string | null;
+  /** @nullable */
+  secondaryPosition?: string | null;
   /** @nullable */
   gradClass?: string | null;
   /** @nullable */
@@ -280,6 +284,8 @@ export interface PublicProfile {
   school?: string | null;
   /** @nullable */
   position?: string | null;
+  /** @nullable */
+  secondaryPosition?: string | null;
   /** @nullable */
   gradClass?: string | null;
   /** @nullable */

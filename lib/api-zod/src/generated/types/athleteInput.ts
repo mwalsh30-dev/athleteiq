@@ -14,6 +14,8 @@ export interface AthleteInput {
   /** @nullable */
   position?: string | null;
   /** @nullable */
+  secondaryPosition?: string | null;
+  /** @nullable */
   gradClass?: string | null;
   /** @nullable */
   state?: string | null;

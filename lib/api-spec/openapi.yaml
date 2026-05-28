@@ -670,6 +670,8 @@ components:
           type: ["string", "null"]
         position:
           type: ["string", "null"]
+        secondaryPosition:
+          type: ["string", "null"]
         gradClass:
           type: ["string", "null"]
         state:
@@ -711,6 +713,8 @@ components:
         school:
           type: ["string", "null"]
         position:
+          type: ["string", "null"]
+        secondaryPosition:
           type: ["string", "null"]
         gradClass:
           type: ["string", "null"]
@@ -956,6 +960,8 @@ components:
         school:
           type: ["string", "null"]
         position:
+          type: ["string", "null"]
+        secondaryPosition:
           type: ["string", "null"]
         gradClass:
           type: ["string", "null"]

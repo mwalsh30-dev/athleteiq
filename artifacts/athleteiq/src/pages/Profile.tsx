@@ -91,10 +91,11 @@ function normalizeUrl(val: string | undefined): string | null {
 
 // ── Form schema ────────────────────────────────────────────────────────────────
 const profileSchema = z.object({
-  name:         z.string().min(1, "Name is required"),
-  school:       z.string().optional(),
-  position:     z.string().optional(),
-  gradClass:    z.string().optional(),
+  name:              z.string().min(1, "Name is required"),
+  school:            z.string().optional(),
+  position:          z.string().optional(),
+  secondaryPosition: z.string().optional(),
+  gradClass:         z.string().optional(),
   state:        z.string().optional(),
   age:          z.string().optional(),
   bio:          z.string().max(400, "Bio must be 400 characters or less").optional(),
@@ -320,7 +321,7 @@ export default function Profile() {
 
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchema),
-    defaultValues: { name: "", school: "", position: "", gradClass: "", state: "", age: "", bio: "", filmUrl: "", instagramUrl: "", twitterUrl: "" },
+    defaultValues: { name: "", school: "", position: "", secondaryPosition: "", gradClass: "", state: "", age: "", bio: "", filmUrl: "", instagramUrl: "", twitterUrl: "" },
   });
   const { reset } = form;
   const updateAthlete = useUpdateAthlete();
@@ -332,8 +333,9 @@ export default function Profile() {
     reset({
       name:         athlete.name ?? "",
       school:       athlete.school ?? "",
-      position:     athlete.position ?? "",
-      gradClass:    athlete.gradClass ?? "",
+      position:          athlete.position ?? "",
+      secondaryPosition: athlete.secondaryPosition ?? "",
+      gradClass:         athlete.gradClass ?? "",
       state:        athlete.state ?? "",
       age:          athlete.age != null ? String(athlete.age) : "",
       bio:          athlete.bio ?? "",
@@ -384,8 +386,9 @@ export default function Profile() {
         data: {
           name:         values.name,
           school:       values.school || null,
-          position:     values.position || null,
-          gradClass:    values.gradClass || null,
+          position:          values.position || null,
+          secondaryPosition: values.secondaryPosition || null,
+          gradClass:         values.gradClass || null,
           state:        values.state || null,
           age:          values.age ? parseInt(values.age, 10) : null,
           bio:          values.bio || null,
@@ -600,22 +603,38 @@ export default function Profile() {
                     </FormItem>
                   )} />
 
-                  <FormField control={form.control} name="gradClass" render={({ field }) => (
+                  <FormField control={form.control} name="secondaryPosition" render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">Grad Class</FormLabel>
+                      <FormLabel className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">2nd Position</FormLabel>
                       <FormControl>
                         <AppSelect
-                          data-testid="select-grad-class"
+                          data-testid="select-secondary-position"
                           value={field.value || ""}
                           onChange={field.onChange}
-                          options={GRAD_CLASSES}
-                          placeholder="Year"
+                          options={POSITIONS}
+                          placeholder="Select"
                         />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )} />
                 </div>
+
+                <FormField control={form.control} name="gradClass" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">Grad Class</FormLabel>
+                    <FormControl>
+                      <AppSelect
+                        data-testid="select-grad-class"
+                        value={field.value || ""}
+                        onChange={field.onChange}
+                        options={GRAD_CLASSES}
+                        placeholder="Year"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )} />
 
                 <div className="grid grid-cols-2 gap-3">
                   <FormField control={form.control} name="state" render={({ field }) => (

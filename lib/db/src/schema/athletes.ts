@@ -11,6 +11,7 @@ export const athletesTable = pgTable(
     name: text("name").notNull(),
     school: text("school"),
     position: text("position"),
+    secondaryPosition: text("secondary_position"),
     gradClass: text("grad_class"),
     state: text("state"),
     age: integer("age"),
