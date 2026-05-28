@@ -444,11 +444,12 @@ export default function Profile() {
           athlete={{
             name:             athlete?.name,
             school:           athlete?.school,
-            position:         athlete?.position,
-            gradClass:        athlete?.gradClass,
-            state:            athlete?.state,
-            profilePhotoUrl:  athlete?.profilePhotoUrl,
-            verificationTier: athlete?.verificationTier,
+            position:          athlete?.position,
+            secondaryPosition: athlete?.secondaryPosition,
+            gradClass:         athlete?.gradClass,
+            state:             athlete?.state,
+            profilePhotoUrl:   athlete?.profilePhotoUrl,
+            verificationTier:  athlete?.verificationTier,
           }}
           onPhotoTap={() => avatarInputRef.current?.click()}
           photoUploading={avatarUploading}

@@ -582,6 +582,7 @@ export default function PublicProfile() {
           name: profile?.name,
           school: profile?.school,
           position: profile?.position,
+          secondaryPosition: profile?.secondaryPosition,
           gradClass: profile?.gradClass,
           state: profile?.state,
           profilePhotoUrl: profile?.profilePhotoUrl,

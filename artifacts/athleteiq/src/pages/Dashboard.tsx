@@ -495,6 +495,7 @@ export default function Dashboard() {
             name: athlete?.name,
             school: athlete?.school,
             position: athlete?.position,
+            secondaryPosition: athlete?.secondaryPosition,
             gradClass: athlete?.gradClass,
             state: athlete?.state,
             profilePhotoUrl: athlete?.profilePhotoUrl,
