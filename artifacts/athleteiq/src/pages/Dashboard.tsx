@@ -301,20 +301,12 @@ function ScoreBreakdown({
           )}
         </div>
 
-        {/* Fact chips — verified count + 40-yard percentile */}
-        {((verifiedCount != null && verifiedCount > 0) || fortyPercentile != null) && (
+        {/* Fact chips — 40-yard percentile */}
+        {fortyPercentile != null && (
           <div className="flex gap-2 flex-wrap mt-3">
-            {verifiedCount != null && verifiedCount > 0 && (
-              <span className="inline-flex items-center gap-1 text-[9px] font-mono font-bold px-2.5 py-1 rounded-md bg-primary/10 text-primary border border-primary/20">
-                <BadgeCheck size={8} />
-                Verified Across {verifiedCount} Metric{verifiedCount !== 1 ? "s" : ""}
-              </span>
-            )}
-            {fortyPercentile != null && (
-              <span className="inline-flex items-center gap-1 text-[9px] font-mono font-bold px-2.5 py-1 rounded-md bg-surface border border-border/80 text-muted-foreground">
-                Top {100 - fortyPercentile}% · 40-Yard Dash
-              </span>
-            )}
+            <span className="inline-flex items-center gap-1 text-[9px] font-mono font-bold px-2.5 py-1 rounded-md bg-surface border border-border/80 text-muted-foreground">
+              Top {100 - fortyPercentile}% · 40-Yard Dash
+            </span>
           </div>
         )}
       </div>
