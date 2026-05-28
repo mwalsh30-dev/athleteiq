@@ -652,15 +652,12 @@ export default function PublicProfile() {
                   href={profile.instagramUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex-1 flex flex-col items-center justify-center gap-0.5 py-2.5 rounded-xl bg-surface border border-border text-foreground hover:border-primary/35 hover:bg-primary/5 transition-all"
+                  className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-surface border border-border text-foreground hover:border-primary/35 hover:bg-primary/5 transition-all"
                 >
-                  <div className="flex items-center gap-1.5">
-                    <InstagramIcon size={13} className="text-muted-foreground" />
-                    <span className="text-sm font-semibold">Instagram</span>
-                  </div>
-                  {extractHandle(profile.instagramUrl) && (
-                    <p className="text-[9px] font-mono text-muted-foreground/55">{extractHandle(profile.instagramUrl)}</p>
-                  )}
+                  <InstagramIcon size={14} className="text-muted-foreground flex-shrink-0" />
+                  <span className="text-sm font-bold truncate">
+                    {extractHandle(profile.instagramUrl) ?? profile.instagramUrl}
+                  </span>
                 </a>
               )}
               {profile.twitterUrl && (
@@ -668,15 +665,12 @@ export default function PublicProfile() {
                   href={profile.twitterUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex-1 flex flex-col items-center justify-center gap-0.5 py-2.5 rounded-xl bg-surface border border-border text-foreground hover:border-primary/35 hover:bg-primary/5 transition-all"
+                  className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-surface border border-border text-foreground hover:border-primary/35 hover:bg-primary/5 transition-all"
                 >
-                  <div className="flex items-center gap-1.5">
-                    <XIcon size={13} className="text-muted-foreground" />
-                    <span className="text-sm font-semibold">X</span>
-                  </div>
-                  {extractHandle(profile.twitterUrl) && (
-                    <p className="text-[9px] font-mono text-muted-foreground/55">{extractHandle(profile.twitterUrl)}</p>
-                  )}
+                  <XIcon size={14} className="text-muted-foreground flex-shrink-0" />
+                  <span className="text-sm font-bold truncate">
+                    {extractHandle(profile.twitterUrl) ?? profile.twitterUrl}
+                  </span>
                 </a>
               )}
             </div>
