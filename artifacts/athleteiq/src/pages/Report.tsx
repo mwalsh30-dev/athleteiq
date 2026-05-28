@@ -308,10 +308,20 @@ export default function Report() {
 
   // ── Best performances ─────────────────────────────────────────────────────
 
+  // Include metrics that have either a session entry OR a verified record
+  const allPerformanceMetrics = useMemo(() => {
+    const verifiedKeys = new Set(Object.keys(verifiedByKey));
+    const base = new Set(testedMetrics.map((m) => m.key));
+    const union = METRICS.filter(
+      (m) => m.category !== "Profile" && (base.has(m.key) || verifiedKeys.has(m.key)),
+    );
+    return union;
+  }, [testedMetrics, verifiedByKey]);
+
   const bestPerformances = useMemo(() => {
     const cats = ["Speed", "Explosion", "Agility", "Strength"] as const;
     return cats.flatMap((cat) => {
-      const catMetrics = testedMetrics.filter((m) => m.category === cat);
+      const catMetrics = allPerformanceMetrics.filter((m) => m.category === cat);
       if (!catMetrics.length) return [];
       return [{
         cat,
@@ -330,7 +340,7 @@ export default function Report() {
         }).filter((r) => r.bestVal != null),
       }];
     }).filter((g) => g.rows.length > 0);
-  }, [testedMetrics, allSessions, verifiedByKey]);
+  }, [allPerformanceMetrics, allSessions, verifiedByKey]);
 
   // ── Top improvements (all-time, only genuine gains, max 5) ───────────────
 
