@@ -28,13 +28,11 @@ type MetricMap = Record<string, string>;
 // ── Constants ─────────────────────────────────────────────────────────────────
 
 const SESSION_TYPES = [
-  "Speed Session", "Testing Day", "Camp", "Combine",
-  "Strength Session", "Body Measurements", "Game Verified",
+  "Testing Day", "Camp/Combine", "Training Session",
 ] as const;
 
 const TESTING_SOURCES = [
-  "Freelap", "Laser", "Camp", "Combine", "Coach Verified",
-  "Hudl", "Self Reported", "Weight Room", "Other",
+  "Verified", "Self Reported",
 ] as const;
 
 const SURFACES = ["Turf", "Grass", "Track", "Indoor", "Weight Room"] as const;
