@@ -34,6 +34,24 @@
       document.addEventListener('touchmove', function(e) {
         if (e.touches.length > 1) { e.preventDefault(); }
       }, { passive: false });
+
+      // Remove Replit platform-injected widgets (badge, feedback modal, etc.)
+      function removeReplitWidgets() {
+        var selectors = [
+          '#replit-badge',
+          '[data-replit-badge]',
+          '.replit-badge',
+          'iframe[src*="replit.com"]',
+          'div[class*="replit-ui"]',
+          'div[id*="replit"]',
+        ];
+        selectors.forEach(function(sel) {
+          document.querySelectorAll(sel).forEach(function(el) { el.remove(); });
+        });
+      }
+      removeReplitWidgets();
+      var _observer = new MutationObserver(removeReplitWidgets);
+      _observer.observe(document.body, { childList: true, subtree: true });
     </script>
   </body>
 </html>
