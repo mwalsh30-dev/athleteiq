@@ -8,18 +8,38 @@
  *   - Profile       (onPhotoTap → opens file picker)
  *
  * Layout:
- *   [thin lime gradient accent line]
- *   [Photo 80px] │ [Name (hero) / School / Pills / Height·Weight / Badge] │ [Score □]
+ *   [thin lime accent line]
+ *   [Photo 68px] │ [Name / School / Pills+Verification / H·W] │ [Score □]
+ *
+ * Verification tier is rendered as a colored pill at the end of the
+ * position/class/state row — not as a separate badge below.
  */
 
 import { useState, useEffect } from "react";
 import { UserCircle, Camera } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import VerifiedBadge, { VerificationTier } from "@/components/VerifiedBadge";
 import { formatHeight } from "@/lib/metrics";
 
-// ── Score square ────────────────────────────────────────────────────────
+// ── Verification pill config ─────────────────────────────────────────────
+
+type VerifTier =
+  | "self_reported"
+  | "photo_verified"
+  | "performance_pending"
+  | "verified_athlete"
+  | "elite_verified";
+
+const VERIF_PILL: Record<VerifTier, { label: string; cls: string }> = {
+  self_reported:       { label: "Self Reported",  cls: "bg-zinc-800/60 border-zinc-700/50 text-zinc-500" },
+  photo_verified:      { label: "Photo Verified", cls: "bg-sky-500/10 border-sky-500/30 text-sky-400" },
+  performance_pending: { label: "Pending",        cls: "bg-amber-500/10 border-amber-500/30 text-amber-400" },
+  verified_athlete:    { label: "Verified",       cls: "bg-primary/15 border-primary/35 text-primary" },
+  elite_verified:      { label: "Elite Verified", cls: "bg-purple-500/10 border-purple-400/35 text-purple-400" },
+};
+
+// ── Score square ─────────────────────────────────────────────────────────
+// Fixed 58×66 px — identical dimensions on every screen.
 
 function ScoreSquare({
   score,
@@ -31,15 +51,18 @@ function ScoreSquare({
   loading?: boolean;
 }) {
   if (loading) {
-    return <Skeleton className="w-[64px] h-[68px] rounded-xl flex-shrink-0" />;
+    return <Skeleton className="w-[58px] h-[66px] rounded-xl flex-shrink-0" />;
   }
+
+  const baseCls =
+    "flex flex-col items-center justify-center w-[58px] min-h-[66px] rounded-xl bg-primary/10 border border-primary/25 flex-shrink-0";
 
   const inner = (
     <>
-      <span className="font-display font-bold text-4xl text-primary leading-none">
+      <span className="font-display font-bold text-[30px] text-primary leading-none">
         {score}
       </span>
-      <span className="text-[8px] font-mono uppercase tracking-widest text-primary/60 mt-1">
+      <span className="text-[7px] font-mono uppercase tracking-widest text-primary/55 mt-0.5 px-1 text-center">
         AthleteIQ
       </span>
     </>
@@ -51,21 +74,17 @@ function ScoreSquare({
         type="button"
         onClick={onTap}
         aria-label="View AthleteIQ score breakdown"
-        className="flex flex-col items-center px-3.5 py-2.5 rounded-xl bg-primary/10 border border-primary/25 text-center hover:bg-primary/15 active:scale-95 transition-all duration-150 flex-shrink-0"
+        className={cn(baseCls, "hover:bg-primary/15 active:scale-95 transition-all duration-150")}
       >
         {inner}
       </button>
     );
   }
 
-  return (
-    <div className="flex flex-col items-center px-3.5 py-2.5 rounded-xl bg-primary/10 border border-primary/25 text-center flex-shrink-0">
-      {inner}
-    </div>
-  );
+  return <div className={baseCls}>{inner}</div>;
 }
 
-// ── Avatar photo ────────────────────────────────────────────────────────
+// ── Avatar photo ─────────────────────────────────────────────────────────
 
 function AvatarPhoto({
   url,
@@ -89,13 +108,13 @@ function AvatarPhoto({
   const disk = (
     <div
       className={cn(
-        "relative w-20 h-20 rounded-full overflow-hidden ring-2 ring-primary/30 bg-surface flex-shrink-0",
+        "relative w-[68px] h-[68px] rounded-full overflow-hidden ring-2 ring-primary/30 bg-surface flex-shrink-0",
         onTap && "group",
       )}
     >
       {uploading ? (
         <div className="w-full h-full flex items-center justify-center">
-          <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+          <div className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
         </div>
       ) : showImg ? (
         <img
@@ -108,13 +127,13 @@ function AvatarPhoto({
         />
       ) : (
         <div className="w-full h-full flex items-center justify-center">
-          <UserCircle size={34} className="text-muted-foreground" />
+          <UserCircle size={30} className="text-muted-foreground" />
         </div>
       )}
 
       {onTap && !uploading && (
         <div className="absolute inset-0 bg-black/55 opacity-0 group-hover:opacity-100 group-active:opacity-100 transition-opacity flex items-center justify-center">
-          <Camera size={18} className="text-white" />
+          <Camera size={16} className="text-white" />
         </div>
       )}
     </div>
@@ -136,17 +155,28 @@ function AvatarPhoto({
   return <div className="flex-shrink-0">{disk}</div>;
 }
 
-// ── Pill badge ──────────────────────────────────────────────────────────
+// ── Pill ─────────────────────────────────────────────────────────────────
 
-function Pill({ children }: { children: React.ReactNode }) {
+function Pill({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
   return (
-    <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 bg-surface border border-border rounded-md text-muted-foreground leading-none whitespace-nowrap">
+    <span
+      className={cn(
+        "text-[10px] font-mono font-bold uppercase px-1.5 py-0.5 bg-surface border border-border rounded-md text-muted-foreground leading-none whitespace-nowrap",
+        className,
+      )}
+    >
       {children}
     </span>
   );
 }
 
-// ── Props ───────────────────────────────────────────────────────────────
+// ── Props ─────────────────────────────────────────────────────────────────
 
 export interface AthleteHeroCardProps {
   athlete?: {
@@ -182,7 +212,7 @@ export interface AthleteHeroCardProps {
   cardFooter?: React.ReactNode;
 }
 
-// ── Main component ──────────────────────────────────────────────────────
+// ── Main component ─────────────────────────────────────────────────────────
 
 export default function AthleteHeroCard({
   athlete,
@@ -194,8 +224,11 @@ export default function AthleteHeroCard({
   scoreHint,
   cardFooter,
 }: AthleteHeroCardProps) {
+  const tier = (athlete?.verificationTier ?? null) as VerifTier | null;
+  const tierCfg = tier && VERIF_PILL[tier] ? VERIF_PILL[tier] : null;
+
   const hasMeta =
-    athlete?.position || athlete?.gradClass || athlete?.state;
+    athlete?.position || athlete?.gradClass || athlete?.state || tierCfg;
 
   const heightVal = athlete?.height ?? null;
   const weightVal = athlete?.weight ?? null;
@@ -218,28 +251,26 @@ export default function AthleteHeroCard({
       {/* Accent line */}
       <div className="relative h-0.5 bg-gradient-to-r from-primary/20 via-primary/60 to-primary/20" />
 
-      <div className="relative p-5">
+      <div className="relative p-4">
         {isLoading ? (
           /* ── Loading skeleton ── */
-          <div className="flex items-start gap-4">
-            <Skeleton className="w-20 h-20 rounded-full flex-shrink-0" />
-            <div className="flex-1 space-y-2 pt-1">
-              <Skeleton className="h-7 w-40" />
-              <Skeleton className="h-4 w-48" />
-              <div className="flex gap-1.5 mt-2">
-                <Skeleton className="h-5 w-10" />
-                <Skeleton className="h-5 w-20" />
-                <Skeleton className="h-5 w-8" />
+          <div className="flex items-center gap-3">
+            <Skeleton className="w-[68px] h-[68px] rounded-full flex-shrink-0" />
+            <div className="flex-1 space-y-1.5 py-0.5">
+              <Skeleton className="h-5 w-36" />
+              <Skeleton className="h-3.5 w-44" />
+              <div className="flex gap-1 mt-1.5">
+                <Skeleton className="h-[18px] w-8" />
+                <Skeleton className="h-[18px] w-16" />
+                <Skeleton className="h-[18px] w-6" />
               </div>
-              <Skeleton className="h-3.5 w-24 mt-1" />
+              <Skeleton className="h-3 w-20" />
             </div>
-            {iqScore != null && (
-              <ScoreSquare score={0} loading />
-            )}
+            {iqScore != null && <ScoreSquare score={0} loading />}
           </div>
         ) : (
           /* ── Loaded ── */
-          <div className="flex items-start gap-4">
+          <div className="flex items-center gap-3">
             {/* Photo */}
             <AvatarPhoto
               url={athlete?.profilePhotoUrl}
@@ -248,60 +279,53 @@ export default function AthleteHeroCard({
               uploading={photoUploading}
             />
 
-            {/* Identity */}
+            {/* Identity block */}
             <div className="flex-1 min-w-0">
-              {/* Name — hero element */}
+              {/* Name — always on one line */}
               <h2
-                className="font-display font-bold text-2xl text-foreground leading-tight tracking-wide break-words"
+                className="font-display font-bold text-[19px] text-foreground leading-tight tracking-wide truncate"
                 data-testid="athlete-name"
               >
                 {athlete?.name ?? "—"}
               </h2>
 
               {/* School */}
-              <p className="text-sm text-muted-foreground/80 mt-0.5 leading-snug">
+              <p className="text-[13px] text-muted-foreground/80 mt-0.5 leading-snug">
                 {athlete?.school || "No school set"}
               </p>
 
-              {/* Recruiting pills */}
+              {/* Pills: Position · Class · State · Verification */}
               {hasMeta && (
-                <div className="flex flex-wrap gap-1.5 mt-2">
+                <div className="flex flex-wrap gap-1 mt-1.5">
                   {athlete?.position && <Pill>{athlete.position}</Pill>}
                   {athlete?.gradClass && (
                     <Pill>Class of {athlete.gradClass}</Pill>
                   )}
                   {athlete?.state && <Pill>{athlete.state}</Pill>}
+                  {tierCfg && (
+                    <Pill className={tierCfg.cls}>{tierCfg.label}</Pill>
+                  )}
                 </div>
               )}
 
               {/* Physical measurements */}
               {sizeStr && (
-                <p className="text-[11px] font-mono text-muted-foreground/60 mt-1.5">
+                <p className="text-[11px] font-mono text-muted-foreground/55 mt-1">
                   {sizeStr}
                 </p>
               )}
 
-              {/* Verification */}
-              {athlete?.verificationTier && (
-                <div className="mt-2">
-                  <VerifiedBadge
-                    tier={athlete.verificationTier as VerificationTier}
-                    size="sm"
-                  />
-                </div>
-              )}
-
               {/* Photo upload hint — Profile page only */}
               {showTapHint && (
-                <p className="text-[10px] text-muted-foreground/40 mt-1.5 font-mono">
+                <p className="text-[10px] text-muted-foreground/40 mt-1 font-mono">
                   Tap photo to upload
                 </p>
               )}
             </div>
 
-            {/* AthleteIQ score square */}
+            {/* AthleteIQ score square — right side, top-anchored */}
             {iqScore != null && (
-              <div className="flex flex-col items-center gap-1">
+              <div className="flex flex-col items-center gap-1 flex-shrink-0 self-start pt-0.5">
                 <ScoreSquare score={iqScore} onTap={onScoreTap} />
                 {scoreHint && (
                   <span className="text-[8px] font-mono text-muted-foreground/30 whitespace-nowrap tracking-wide">
@@ -315,7 +339,7 @@ export default function AthleteHeroCard({
 
         {/* Card footer slot (Report: "AthleteIQ · Recruiting Report · date") */}
         {cardFooter && !isLoading && (
-          <div className="mt-4 pt-3 border-t border-border/40">
+          <div className="mt-3 pt-3 border-t border-border/40">
             {cardFooter}
           </div>
         )}

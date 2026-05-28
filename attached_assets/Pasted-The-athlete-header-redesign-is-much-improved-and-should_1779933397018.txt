@@ -1,0 +1,164 @@
+The athlete header redesign is much improved and should now be treated as the universal AthleteIQ athlete identity component. Before finalizing, make the following refinements to create a polished, premium recruiting experience.
+
+1. Standardize This Header Everywhere
+
+Use this exact athlete header component on:
+
+* Home
+* Report
+* Rankings athlete detail
+* Public profile
+* Future athlete-facing pages
+
+Do not create alternate versions.
+
+Every athlete screen should use the same layout, spacing, typography, badges, and score card.
+
+⸻
+
+2. Reduce Header Height By 20-25%
+
+The current card is visually strong but too tall.
+
+Compress vertical spacing between:
+
+* Name and school
+* School and badges
+* Badges and measurements
+* Measurements and verification badge
+
+Goal:
+
+Allow users to see more actual content without scrolling while preserving the premium look.
+
+⸻
+
+3. Improve Name and School Layout
+
+Current issue:
+
+Names and schools wrap too aggressively.
+
+Requirements:
+
+* Keep athlete name on a single line whenever possible.
+* Slightly reduce font size before allowing wrapping.
+* Allow school name more horizontal space.
+* Avoid awkward line breaks such as:
+
+Kingston
+Hayes
+
+River Valley High
+School
+
+Preferred:
+
+Kingston Hayes
+
+River Valley High School
+
+Use truncation only as a last resort.
+
+⸻
+
+4. Make AthleteIQ Score Card the Official Brand Element
+
+Retire all circular score displays.
+
+Use the square AthleteIQ score card everywhere.
+
+Requirements:
+
+* Same dimensions on all screens.
+* Same typography.
+* Same border radius.
+* Same glow treatment.
+* Same placement.
+
+The score card should become a recognizable AthleteIQ visual signature.
+
+⸻
+
+5. Remove “Tap For Details”
+
+Delete:
+
+tap for details
+
+Do not instruct users how to interact.
+
+Instead:
+
+* Make the score card clickable.
+* Show hover/press feedback.
+* Optionally add a subtle info icon.
+
+Premium products do not need instructional text for obvious interactions.
+
+⸻
+
+6. Simplify Verification Status
+
+Move verification status into the badge row.
+
+Example:
+
+ATH | Class of 2028 | TX | Self Reported
+
+or
+
+ATH | Class of 2028 | TX | Verified
+
+This reduces header height and improves information density.
+
+Remove the standalone verification badge below measurements.
+
+⸻
+
+7. Improve Score Card Alignment
+
+The score card currently feels slightly detached from the athlete profile.
+
+Requirements:
+
+* Align score card vertically with athlete identity block.
+* Reduce excess empty space between athlete information and score card.
+* Make the score card feel integrated into the header rather than floating separately.
+
+⸻
+
+8. Improve Mobile Layout
+
+On smaller screens:
+
+Priority order:
+
+1. Athlete name
+2. School
+3. Position / Class / State
+4. Height / Weight
+5. AthleteIQ score
+
+The athlete identity should always feel more important than the rating.
+
+The rating supports the athlete profile, not the other way around.
+
+⸻
+
+9. Final Premium Polish
+
+Use the Public Profile page as the visual benchmark.
+
+The athlete header should immediately answer:
+
+* Who is this athlete?
+* What school do they attend?
+* What position do they play?
+* What class are they?
+* How big are they?
+* What is their AthleteIQ score?
+
+The final design should feel closer to On3, Rivals, 247Sports, and Hudl recruiting profiles than a fitness tracking dashboard.
+
+Focus on spacing, alignment, typography hierarchy, and consistency rather than adding new features.

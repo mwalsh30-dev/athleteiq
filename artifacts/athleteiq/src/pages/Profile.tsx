@@ -32,11 +32,10 @@ import { useToast } from "@/hooks/use-toast";
 import VerifiedBadge, { VerificationTier } from "@/components/VerifiedBadge";
 import UploadsSection from "@/components/UploadsSection";
 import PhotoCropModal from "@/components/PhotoCropModal";
+import AthleteHeroCard from "@/components/AthleteHeroCard";
 import { cn } from "@/lib/utils";
 import {
-  UserCircle,
   Save,
-  Camera,
   Globe,
   Lock,
   ExternalLink,
@@ -430,62 +429,27 @@ export default function Profile() {
       <div className="px-4 py-5 space-y-4 animate-fade-up" data-testid="profile-page">
 
         {/* ── IDENTITY HEADER ───────────────────────────────────────────── */}
-        <div className="rounded-2xl bg-card border border-border overflow-hidden card-glow">
-          <div className="p-5 flex items-center gap-4">
-            <label
-              htmlFor="avatar-file-input"
-              className="relative w-16 h-16 rounded-full overflow-hidden ring-2 ring-border cursor-pointer group flex-shrink-0 block active:scale-95 transition-transform"
-              aria-label="Change profile photo"
-            >
-              {avatarUploading ? (
-                <div className="w-full h-full flex items-center justify-center bg-surface">
-                  <div className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-                </div>
-              ) : athlete?.profilePhotoUrl && !avatarImgError ? (
-                <img
-                  src={athlete.profilePhotoUrl}
-                  alt={athlete.name ?? ""}
-                  loading="lazy"
-                  decoding="async"
-                  className="w-full h-full object-cover group-hover:brightness-110 transition-[filter]"
-                  onError={() => setAvatarImgError(true)}
-                />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center bg-surface group-hover:bg-surface/80 transition-colors">
-                  <UserCircle size={28} className="text-muted-foreground" />
-                </div>
-              )}
-              {!avatarUploading && (
-                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                  <Camera size={14} className="text-white" />
-                </div>
-              )}
-            </label>
-            <input
-              id="avatar-file-input"
-              ref={avatarInputRef}
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
-              className="hidden"
-              onChange={handleAvatarFileChange}
-            />
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2 flex-wrap">
-                <p className="font-display font-bold text-xl text-foreground tracking-wide truncate leading-tight">{athlete?.name ?? "—"}</p>
-                {athlete?.verificationTier &&
-                  athlete.verificationTier !== "self_reported" &&
-                  athlete.verificationTier !== "photo_verified" && (
-                    <VerifiedBadge tier={athlete.verificationTier as VerificationTier} size="sm" />
-                )}
-              </div>
-              <p className="text-sm text-muted-foreground truncate mt-0.5">{athlete?.school || "No school set"}</p>
-              <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-                {athlete?.position && <span className="text-[10px] font-mono font-bold text-muted-foreground px-2 py-0.5 bg-surface border border-border rounded-md">{athlete.position}</span>}
-                {athlete?.gradClass && <span className="text-[10px] font-mono text-muted-foreground/70">Class of {athlete.gradClass}</span>}
-              </div>
-            </div>
-          </div>
-        </div>
+        <input
+          id="avatar-file-input"
+          ref={avatarInputRef}
+          type="file"
+          accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
+          className="hidden"
+          onChange={handleAvatarFileChange}
+        />
+        <AthleteHeroCard
+          athlete={{
+            name:             athlete?.name,
+            school:           athlete?.school,
+            position:         athlete?.position,
+            gradClass:        athlete?.gradClass,
+            state:            athlete?.state,
+            profilePhotoUrl:  athlete?.profilePhotoUrl,
+            verificationTier: athlete?.verificationTier,
+          }}
+          onPhotoTap={() => avatarInputRef.current?.click()}
+          photoUploading={avatarUploading}
+        />
 
         {/* ── ADMIN TOOLS ───────────────────────────────────────────────── */}
         {adminCheck.data?.isAdmin && (
