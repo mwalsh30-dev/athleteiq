@@ -1,0 +1,20 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="512" height="512" rx="112" fill="#0d0d0d"/>
+  <rect width="512" height="512" rx="112" fill="url(#grad)"/>
+  <!-- subtle lime glow in top-right -->
+  <radialGradient id="grad" cx="75%" cy="25%" r="55%">
+    <stop offset="0%" stop-color="#BFFF00" stop-opacity="0.07"/>
+    <stop offset="100%" stop-color="#0d0d0d" stop-opacity="0"/>
+  </radialGradient>
+  <!-- IQ text, vertically centered, Barlow-style tight condensed -->
+  <text
+    x="256"
+    y="318"
+    text-anchor="middle"
+    font-family="'Arial Black', 'Impact', sans-serif"
+    font-weight="900"
+    font-size="228"
+    letter-spacing="-8"
+    fill="#BFFF00"
+  >IQ</text>
+</svg>
