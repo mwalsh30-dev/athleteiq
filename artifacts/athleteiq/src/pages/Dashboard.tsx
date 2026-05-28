@@ -8,10 +8,9 @@ import {
 import type { VerifiedMetric } from "@workspace/api-client-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { METRICS, PERCENTILE_50, formatValue } from "@/lib/metrics";
-import VerifiedBadge, { VerificationTier } from "@/components/VerifiedBadge";
+import AthleteHeroCard from "@/components/AthleteHeroCard";
 import TrendChart from "@/components/TrendChart";
 import {
-  UserCircle,
   TrendingUp,
   TrendingDown,
   Minus,
@@ -377,62 +376,6 @@ function ScoreBreakdown({
   );
 }
 
-// ── Avatar with error fallback ───────────────────────────────────────────────
-
-function AvatarCell({ url, name }: { url?: string | null; name?: string | null }) {
-  const [err, setErr] = useState(false);
-  return url && !err ? (
-    <img src={url} alt={name ?? ""} loading="lazy" decoding="async" className="w-full h-full object-cover" onError={() => setErr(true)} />
-  ) : (
-    <div className="w-full h-full bg-surface flex items-center justify-center">
-      <UserCircle size={28} className="text-muted-foreground" />
-    </div>
-  );
-}
-
-// ── Score Ring (tappable) ────────────────────────────────────────────────────
-
-function ScoreRing({ score, tier, onClick }: { score: number | null | undefined; tier?: string | null; onClick?: () => void }) {
-  const s = score ?? 0;
-  const radius = 44;
-  const stroke = 5;
-  const circumference = 2 * Math.PI * radius;
-  const progress = (s / 100) * circumference;
-  const size = 110;
-  const tierColor = tier ? (TIER_CONFIG[tier]?.color ?? "text-muted-foreground") : null;
-
-  return (
-    <div className="flex flex-col items-center gap-1.5">
-      <button
-        type="button"
-        onClick={onClick}
-        className={cn("relative flex items-center justify-center animate-scale-in delay-200 rounded-full transition-transform duration-150", onClick && "active:scale-95 hover:opacity-90 cursor-pointer")}
-        style={{ width: size, height: size }}
-        aria-label="View AthleteIQ score breakdown"
-      >
-        <div className="absolute inset-0 rounded-full bg-primary/5 blur-md" />
-        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
-          <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="hsl(var(--border))" strokeWidth={stroke} />
-          <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="hsl(var(--primary))" strokeWidth={stroke} strokeLinecap="round" strokeDasharray={`${progress} ${circumference}`} className="transition-all duration-1000 ease-out" style={{ filter: "drop-shadow(0 0 6px hsl(75 100% 50% / 0.6))" }} />
-        </svg>
-        <div className="absolute flex flex-col items-center gap-0">
-          <span className="font-display font-bold text-3xl text-primary leading-none animate-count-up delay-300">{score ?? "—"}</span>
-          <span className="text-[8px] font-mono uppercase tracking-widest text-muted-foreground mt-1">AthleteIQ</span>
-          {tier && tierColor && (
-            <span className={cn("text-[7px] font-mono font-bold uppercase tracking-wider mt-0.5 leading-tight text-center px-1", tierColor)}>
-              {tier}
-            </span>
-          )}
-        </div>
-      </button>
-      {onClick && (
-        <span className="text-[8px] font-mono text-muted-foreground/30 whitespace-nowrap tracking-wide">
-          tap for details
-        </span>
-      )}
-    </div>
-  );
-}
 
 // ── Dashboard ────────────────────────────────────────────────────────────────
 
@@ -517,6 +460,12 @@ export default function Dashboard() {
     if (bestEntry) selfReportedBests[m.key] = { value: best, date: bestEntry.date };
   }
 
+  // Height / weight from the most recent session (for hero card physical row)
+  const latestSession = sessions && sessions.length > 0 ? sessions[sessions.length - 1] : null;
+  const physicalMetrics = latestSession?.metrics as Record<string, number | null> | undefined;
+  const latestHeight = physicalMetrics?.height ?? null;
+  const latestWeight = physicalMetrics?.weight ?? null;
+
   // All metrics that appear in either verified OR self-reported
   const personalBestMetrics = METRICS.filter(
     (m) => m.key in verifiedByMetricKey || m.key in selfReportedBests,
@@ -548,63 +497,27 @@ export default function Dashboard() {
   return (
     <div className="px-4 py-5 space-y-4">
       {/* ── Hero card ── */}
-      <div className="relative rounded-2xl overflow-hidden card-glow animate-fade-up" data-testid="dashboard-page">
-        <div className="absolute inset-0 bg-gradient-to-br from-card via-card to-primary/5 pointer-events-none" />
-        <div className="absolute top-0 right-0 w-48 h-48 bg-primary/5 rounded-full blur-3xl pointer-events-none" />
-        <div className="relative p-5 flex items-center gap-4">
-          {/* LEFT: identity */}
-          <div className="flex-1 min-w-0">
-            {isLoading ? (
-              <div className="flex items-start gap-3">
-                <Skeleton className="w-14 h-14 rounded-full flex-shrink-0" />
-                <div className="flex-1 space-y-2 pt-1">
-                  <Skeleton className="h-3 w-20" /><Skeleton className="h-6 w-36" />
-                  <Skeleton className="h-3 w-40" /><Skeleton className="h-3 w-28" />
-                </div>
-              </div>
-            ) : (
-              <>
-                <div className="flex items-start gap-3">
-                  <div className="w-14 h-14 rounded-full overflow-hidden flex-shrink-0 ring-2 ring-border">
-                    <AvatarCell key={athlete?.profilePhotoUrl} url={athlete?.profilePhotoUrl} name={athlete?.name} />
-                  </div>
-                  <div className="min-w-0 flex-1 pt-0.5">
-                    <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground leading-none mb-1">Athlete Profile</p>
-                    <h2 className="font-display font-bold text-xl text-foreground leading-tight tracking-wide break-words animate-fade-up" data-testid="athlete-name">
-                      {athlete?.name ?? "—"}
-                    </h2>
-                  </div>
-                </div>
-                <p className="mt-2 text-sm text-muted-foreground/80 leading-snug line-clamp-2">{athlete?.school ?? "No school set"}</p>
-                {(athlete?.position || athlete?.gradClass || athlete?.state) && (
-                  <p className="mt-1 text-[11px] text-muted-foreground/55 leading-snug font-mono">
-                    {[athlete?.position, athlete?.gradClass ? `Class of ${athlete.gradClass}` : null, athlete?.state].filter(Boolean).join(" • ")}
-                  </p>
-                )}
-                {athlete?.verificationTier && athlete.verificationTier !== "self_reported" && athlete.verificationTier !== "photo_verified" && (
-                  <div className="mt-2">
-                    <VerifiedBadge tier={athlete.verificationTier as VerificationTier} size="sm" />
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-          {/* RIGHT: score ring */}
-          <div className="flex-shrink-0 flex items-center justify-center">
-            {isLoading ? (
-              <Skeleton className="w-[110px] h-[110px] rounded-full" />
-            ) : (
-              <ScoreRing
-                score={dashboard?.athleteIQ}
-                tier={dashboard?.tier}
-                onClick={dashboard?.athleteIQ != null ? () => {
-                  setScoreModalOpen(true);
-                  setTimeout(() => scoreBreakdownRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 50);
-                } : undefined}
-              />
-            )}
-          </div>
-        </div>
+      <div className="animate-fade-up" data-testid="dashboard-page">
+        <AthleteHeroCard
+          athlete={{
+            name: athlete?.name,
+            school: athlete?.school,
+            position: athlete?.position,
+            gradClass: athlete?.gradClass,
+            state: athlete?.state,
+            profilePhotoUrl: athlete?.profilePhotoUrl,
+            verificationTier: athlete?.verificationTier,
+            height: latestHeight,
+            weight: latestWeight,
+          }}
+          isLoading={isLoading}
+          iqScore={dashboard?.athleteIQ ?? null}
+          onScoreTap={dashboard?.athleteIQ != null ? () => {
+            setScoreModalOpen(true);
+            setTimeout(() => scoreBreakdownRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 50);
+          } : undefined}
+          scoreHint={dashboard?.athleteIQ != null ? "tap for details" : undefined}
+        />
       </div>
 
       {/* ── Score detail modal ── */}

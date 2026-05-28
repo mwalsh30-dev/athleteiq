@@ -1,0 +1,249 @@
+The athlete header experience is inconsistent throughout AthleteIQ.
+
+Currently:
+
+* Public Profile uses one layout.
+* Home uses a different layout.
+* Report uses a third layout.
+* Rankings detail uses a fourth layout.
+
+This makes the platform feel fragmented and less premium.
+
+Goal
+
+Create ONE universal athlete header component and use it everywhere.
+
+The Public Profile header should be the design reference.
+
+⸻
+
+Universal Athlete Header Layout
+
+Every major athlete-facing screen should display:
+
+Row 1
+
+Large profile image
+
+Athlete Name
+
+School Name
+
+Row 2
+
+Pill badges:
+
+* Position
+* Class Year
+* State
+
+Example:
+
+ATH | Class of 2028 | TX
+
+Use identical styling everywhere.
+
+Row 3
+
+Physical measurements
+
+5’9” • 176 lb
+
+Always visible.
+
+Optional Row 4
+
+Verification status
+
+Verified Athlete
+
+or
+
+Self Reported
+
+Use the same badge style globally.
+
+⸻
+
+Screens To Update
+
+Home
+
+Replace current profile card.
+
+Current issues:
+
+* AthleteIQ score dominates card.
+* Position/class/state are plain text.
+* Height/weight missing.
+
+New layout:
+
+Profile image
+
+Name
+
+School
+
+Position/Class/State pills
+
+Height/Weight
+
+AthleteIQ score positioned as a secondary element on the right.
+
+The athlete identity should be more important than the score.
+
+⸻
+
+Report
+
+Replace current report header.
+
+Current issues:
+
+* School truncates.
+* Missing height/weight.
+* Missing state.
+* Feels disconnected from profile.
+
+Use the exact same athlete header component.
+
+Keep AthleteIQ score on the right.
+
+Show:
+
+Name
+
+School
+
+Position
+
+Class
+
+State
+
+Height
+
+Weight
+
+Score
+
+⸻
+
+Rankings Athlete Detail
+
+Current layout is already closest to ideal.
+
+Refine it to match the universal component exactly.
+
+Ensure spacing, typography, and badges match the Home and Report screens.
+
+⸻
+
+Future Rule
+
+Any screen displaying an athlete profile should use this shared header component.
+
+No custom variations.
+
+No alternate layouts.
+
+No condensed versions.
+
+One universal athlete identity card.
+
+⸻
+
+Visual Improvements
+
+Increase premium recruiting feel.
+
+Typography
+
+Name:
+
+* Largest text element
+* Bold
+
+School:
+
+* Secondary but highly visible
+
+Measurements:
+
+* Smaller muted text
+
+Badges
+
+Use identical pill styling globally:
+
+* Position
+* Class
+* State
+
+Same height
+
+Same padding
+
+Same corner radius
+
+Same colors
+
+⸻
+
+AthleteIQ Score Placement
+
+Current design often makes the score feel more important than the athlete.
+
+Reverse that hierarchy.
+
+Priority should be:
+
+1. Athlete Name
+2. School
+3. Position/Class/State
+4. Height/Weight
+5. AthleteIQ Score
+
+The score should complement the profile, not overpower it.
+
+⸻
+
+Premium Feel
+
+The final result should feel closer to:
+
+* Rivals
+* On3
+* 247Sports
+* Hudl recruiting profiles
+
+and less like a dashboard widget.
+
+Every athlete card should immediately answer:
+
+Who is this athlete?
+
+What school?
+
+What position?
+
+What class?
+
+How big are they?
+
+Then display AthleteIQ information secondarily.
+
+⸻
+
+One additional thing I’d add:
+
+Move the AthleteIQ score into a fixed square card (like the Report page) and use that exact score card everywhere.
+
+That gives you:
+
+* Universal athlete header
+* Universal score card
+* Consistent branding across Home, Report, Rankings, and Public Profile
+
+Which is the kind of consistency users subconsciously associate with a polished app

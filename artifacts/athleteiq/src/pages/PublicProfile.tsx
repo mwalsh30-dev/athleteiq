@@ -17,6 +17,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import VerifiedBadge, { VerificationTier } from "@/components/VerifiedBadge";
 import { METRICS, formatValue, formatHeight } from "@/lib/metrics";
+import AthleteHeroCard from "@/components/AthleteHeroCard";
 import {
   UserCircle,
   ChevronLeft,
@@ -470,7 +471,6 @@ export default function PublicProfile() {
   const queryClient = useQueryClient();
   const [, navigate] = useLocation();
   const [copied, setCopied] = useState(false);
-  const [imgError, setImgError] = useState(false);
   const [showCompare, setShowCompare] = useState(false);
   const [drawerType, setDrawerType] = useState<DrawerType>(null);
   const [selectedMetricKey, setSelectedMetricKey] = useState<string | null>(null);
@@ -577,75 +577,37 @@ export default function PublicProfile() {
       </div>
 
       {/* ── 1. HERO CARD ────────────────────────────────────────────────── */}
-      <div className="relative rounded-2xl bg-card border border-border overflow-hidden card-glow">
-        <div className="h-0.5 w-full bg-gradient-to-r from-primary/30 via-primary to-primary/30" />
-        <div className="p-5 space-y-4">
+      <AthleteHeroCard
+        athlete={{
+          name: profile?.name,
+          school: profile?.school,
+          position: profile?.position,
+          gradClass: profile?.gradClass,
+          state: profile?.state,
+          profilePhotoUrl: profile?.profilePhotoUrl,
+          verificationTier: profile?.verificationTier,
+          height: heightVal,
+          weight: weightVal,
+        }}
+        isLoading={isLoading}
+        iqScore={profile?.athleteIQ ?? null}
+      />
 
-          {/* Identity row */}
-          <div className="flex items-start gap-4">
-            {/* Avatar */}
-            <div className="w-20 h-20 rounded-full overflow-hidden flex-shrink-0 ring-2 ring-primary/30 bg-surface">
-              {isLoading ? (
-                <Skeleton className="w-full h-full rounded-full" />
-              ) : profile?.profilePhotoUrl && !imgError ? (
-                <img src={profile.profilePhotoUrl} alt={profile.name} loading="lazy" decoding="async" className="w-full h-full object-cover" onError={() => setImgError(true)} />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center">
-                  <UserCircle size={34} className="text-muted-foreground" />
-                </div>
-              )}
-            </div>
+      {/* Bio */}
+      {!isLoading && profile?.bio && (
+        <div className="rounded-2xl bg-card border border-border overflow-hidden card-glow px-5 py-4">
+          <p className="text-sm text-muted-foreground/80 leading-relaxed">{profile.bio}</p>
+        </div>
+      )}
 
-            {/* Name + identity */}
-            <div className="flex-1 min-w-0 pt-1">
-              {isLoading ? (
-                <div className="space-y-2"><Skeleton className="h-3 w-16" /><Skeleton className="h-6 w-40" /><Skeleton className="h-3 w-36" /></div>
-              ) : profile ? (
-                <>
-                  <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground leading-none mb-1">@{profile.username}</p>
-                  <h1 className="font-display font-bold text-2xl text-foreground leading-tight tracking-wide">{profile.name}</h1>
-                  {profile.school && <p className="text-sm text-muted-foreground/80 mt-0.5 truncate">{profile.school}</p>}
-
-                  {/* Recruiting tags — position, class, state as badges */}
-                  <div className="flex flex-wrap gap-1.5 mt-2">
-                    {profile.position && (
-                      <span className="text-[11px] font-mono font-bold text-foreground px-2 py-0.5 bg-surface border border-border rounded-md">{profile.position}</span>
-                    )}
-                    {profile.gradClass && (
-                      <span className="text-[11px] font-mono text-muted-foreground px-2 py-0.5 rounded-md border border-border/50">Class of {profile.gradClass}</span>
-                    )}
-                    {profile.state && (
-                      <span className="flex items-center gap-1 text-[11px] font-mono text-muted-foreground/70 px-2 py-0.5 rounded-md border border-border/40 bg-surface/40">
-                        <MapPin size={9} className="flex-shrink-0" />{profile.state}
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Size */}
-                  {sizeStr && (
-                    <p className="text-[11px] font-mono text-muted-foreground/60 mt-1.5">{sizeStr}</p>
-                  )}
-
-                  {/* Verification badge */}
-                  <div className="mt-2">
-                    <VerifiedBadge tier={profile.verificationTier as VerificationTier} size="sm" />
-                  </div>
-                </>
-              ) : null}
-            </div>
-          </div>
-
-          {/* Bio */}
-          {!isLoading && profile?.bio && (
-            <p className="text-sm text-muted-foreground/80 leading-relaxed border-t border-border/30 pt-3">{profile.bio}</p>
-          )}
-
-          {/* Hero metric tiles — 4-col */}
+      {/* Hero metric tiles — 4-col */}
+      {(isLoading || hasHeroMetrics) && (
+        <div className="rounded-2xl bg-card border border-border overflow-hidden card-glow p-4">
           {isLoading ? (
             <div className="grid grid-cols-4 gap-1.5">
               {[1,2,3,4].map((i) => <Skeleton key={i} className="h-16 rounded-xl" />)}
             </div>
-          ) : hasHeroMetrics ? (
+          ) : (
             <div className="grid grid-cols-4 gap-1.5">
               {heroMetrics.map((hm) => (
                 <HeroMetricTile
@@ -657,110 +619,107 @@ export default function PublicProfile() {
                 />
               ))}
             </div>
-          ) : null}
+          )}
+        </div>
+      )}
 
-          {/* Social + Watch Film buttons */}
-          {!isLoading && profile && (profile.instagramUrl || profile.twitterUrl || filmUrl) && (
-            <div className="space-y-2">
-              {/* Watch Film — full width primary CTA */}
-              {filmUrl && (
+      {/* Social + Watch Film */}
+      {!isLoading && profile && (profile.instagramUrl || profile.twitterUrl || filmUrl) && (
+        <div className="rounded-2xl bg-card border border-border overflow-hidden card-glow p-4 space-y-2">
+          {filmUrl && (
+            <a
+              href={filmUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-between w-full px-4 py-3.5 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 active:bg-primary/95 transition-colors"
+            >
+              <div className="flex items-center gap-3">
+                <Film size={16} className="flex-shrink-0" />
+                <div>
+                  <p className="text-sm font-bold leading-tight">Watch Film</p>
+                  <p className="text-[10px] font-mono opacity-70 leading-none mt-0.5">Primary Highlight Reel</p>
+                </div>
+              </div>
+              <span className="flex items-center gap-1.5 text-[10px] font-mono font-semibold opacity-80 flex-shrink-0">
+                {filmPlatform?.name} <ExternalLink size={11} />
+              </span>
+            </a>
+          )}
+          {(profile.instagramUrl || profile.twitterUrl) && (
+            <div className="flex gap-2">
+              {profile.instagramUrl && (
                 <a
-                  href={filmUrl}
+                  href={profile.instagramUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center justify-between w-full px-4 py-3.5 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 active:bg-primary/95 transition-colors"
+                  className="flex-1 flex flex-col items-center justify-center gap-0.5 py-2.5 rounded-xl bg-surface border border-border text-foreground hover:border-primary/35 hover:bg-primary/5 transition-all"
                 >
-                  <div className="flex items-center gap-3">
-                    <Film size={16} className="flex-shrink-0" />
-                    <div>
-                      <p className="text-sm font-bold leading-tight">Watch Film</p>
-                      <p className="text-[10px] font-mono opacity-70 leading-none mt-0.5">Primary Highlight Reel</p>
-                    </div>
+                  <div className="flex items-center gap-1.5">
+                    <InstagramIcon size={13} className="text-muted-foreground" />
+                    <span className="text-sm font-semibold">Instagram</span>
                   </div>
-                  <span className="flex items-center gap-1.5 text-[10px] font-mono font-semibold opacity-80 flex-shrink-0">
-                    {filmPlatform?.name} <ExternalLink size={11} />
-                  </span>
+                  {extractHandle(profile.instagramUrl) && (
+                    <p className="text-[9px] font-mono text-muted-foreground/55">{extractHandle(profile.instagramUrl)}</p>
+                  )}
                 </a>
               )}
-
-              {/* Social links — pill buttons */}
-              {(profile.instagramUrl || profile.twitterUrl) && (
-                <div className="flex gap-2">
-                  {profile.instagramUrl && (
-                    <a
-                      href={profile.instagramUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex-1 flex flex-col items-center justify-center gap-0.5 py-2.5 rounded-xl bg-surface border border-border text-foreground hover:border-primary/35 hover:bg-primary/5 transition-all"
-                    >
-                      <div className="flex items-center gap-1.5">
-                        <InstagramIcon size={13} className="text-muted-foreground" />
-                        <span className="text-sm font-semibold">Instagram</span>
-                      </div>
-                      {extractHandle(profile.instagramUrl) && (
-                        <p className="text-[9px] font-mono text-muted-foreground/55">{extractHandle(profile.instagramUrl)}</p>
-                      )}
-                    </a>
+              {profile.twitterUrl && (
+                <a
+                  href={profile.twitterUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex-1 flex flex-col items-center justify-center gap-0.5 py-2.5 rounded-xl bg-surface border border-border text-foreground hover:border-primary/35 hover:bg-primary/5 transition-all"
+                >
+                  <div className="flex items-center gap-1.5">
+                    <XIcon size={13} className="text-muted-foreground" />
+                    <span className="text-sm font-semibold">X</span>
+                  </div>
+                  {extractHandle(profile.twitterUrl) && (
+                    <p className="text-[9px] font-mono text-muted-foreground/55">{extractHandle(profile.twitterUrl)}</p>
                   )}
-                  {profile.twitterUrl && (
-                    <a
-                      href={profile.twitterUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex-1 flex flex-col items-center justify-center gap-0.5 py-2.5 rounded-xl bg-surface border border-border text-foreground hover:border-primary/35 hover:bg-primary/5 transition-all"
-                    >
-                      <div className="flex items-center gap-1.5">
-                        <XIcon size={13} className="text-muted-foreground" />
-                        <span className="text-sm font-semibold">X</span>
-                      </div>
-                      {extractHandle(profile.twitterUrl) && (
-                        <p className="text-[9px] font-mono text-muted-foreground/55">{extractHandle(profile.twitterUrl)}</p>
-                      )}
-                    </a>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Follow action */}
-          {!isLoading && profile && !isMyProfile && followStatus && (
-            <div className="pt-1 border-t border-border/30">
-              {status === "none" && (
-                <button onClick={() => sendRequest({ athleteId })} disabled={sending} className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-surface border border-border text-sm font-semibold text-foreground hover:border-primary/35 hover:bg-primary/5 transition-all disabled:opacity-60">
-                  <UserPlus size={15} />{sending ? "Following…" : "Follow"}
-                </button>
-              )}
-              {status === "pending_sent" && (
-                <div className="flex items-center gap-2">
-                  <div className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-surface border border-border text-sm font-semibold text-muted-foreground"><UserCheck size={15} />Request Sent</div>
-                  <button onClick={() => removeFollow({ athleteId })} disabled={removing} className="p-2.5 rounded-xl bg-surface border border-border text-muted-foreground hover:text-red-400 hover:border-red-500/40 hover:bg-red-500/10 transition-colors disabled:opacity-60"><X size={15} /></button>
-                </div>
-              )}
-              {status === "pending_received" && (
-                <div className="flex items-center gap-2">
-                  <button onClick={() => acceptRequest({ athleteId })} disabled={accepting} className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors disabled:opacity-60">
-                    <CheckCircle2 size={15} />{accepting ? "Accepting…" : "Accept Request"}
-                  </button>
-                  <button onClick={() => removeFollow({ athleteId })} disabled={removing} className="p-2.5 rounded-xl bg-surface border border-border text-muted-foreground hover:text-red-400 hover:border-red-500/40 transition-colors disabled:opacity-60"><X size={15} /></button>
-                </div>
-              )}
-              {status === "friends" && (
-                <div className="flex items-center gap-2">
-                  <div className="flex items-center gap-1.5 text-sm font-semibold text-primary flex-shrink-0"><UserCheck size={14} className="text-primary" />Following</div>
-                  <button
-                    onClick={() => setShowCompare((v) => !v)}
-                    className={cn("flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl text-sm font-semibold transition-colors", showCompare ? "bg-primary/10 border border-primary/30 text-primary" : "bg-surface border border-border text-muted-foreground hover:text-foreground hover:border-primary/30")}
-                  >
-                    <GitCompare size={13} />{showCompare ? "Hide Compare" : "Compare Stats"}
-                  </button>
-                  <button onClick={() => removeFollow({ athleteId })} disabled={removing} className="p-2 rounded-xl bg-surface border border-border text-muted-foreground hover:text-red-400 hover:border-red-500/40 hover:bg-red-500/10 transition-colors disabled:opacity-60"><X size={13} /></button>
-                </div>
+                </a>
               )}
             </div>
           )}
         </div>
-      </div>
+      )}
+
+      {/* Follow action */}
+      {!isLoading && profile && !isMyProfile && followStatus && (
+        <div className="rounded-2xl bg-card border border-border overflow-hidden card-glow px-5 py-3">
+          {status === "none" && (
+            <button onClick={() => sendRequest({ athleteId })} disabled={sending} className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-surface border border-border text-sm font-semibold text-foreground hover:border-primary/35 hover:bg-primary/5 transition-all disabled:opacity-60">
+              <UserPlus size={15} />{sending ? "Following…" : "Follow"}
+            </button>
+          )}
+          {status === "pending_sent" && (
+            <div className="flex items-center gap-2">
+              <div className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-surface border border-border text-sm font-semibold text-muted-foreground"><UserCheck size={15} />Request Sent</div>
+              <button onClick={() => removeFollow({ athleteId })} disabled={removing} className="p-2.5 rounded-xl bg-surface border border-border text-muted-foreground hover:text-red-400 hover:border-red-500/40 hover:bg-red-500/10 transition-colors disabled:opacity-60"><X size={15} /></button>
+            </div>
+          )}
+          {status === "pending_received" && (
+            <div className="flex items-center gap-2">
+              <button onClick={() => acceptRequest({ athleteId })} disabled={accepting} className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors disabled:opacity-60">
+                <CheckCircle2 size={15} />{accepting ? "Accepting…" : "Accept Request"}
+              </button>
+              <button onClick={() => removeFollow({ athleteId })} disabled={removing} className="p-2.5 rounded-xl bg-surface border border-border text-muted-foreground hover:text-red-400 hover:border-red-500/40 transition-colors disabled:opacity-60"><X size={15} /></button>
+            </div>
+          )}
+          {status === "friends" && (
+            <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 text-sm font-semibold text-primary flex-shrink-0"><UserCheck size={14} className="text-primary" />Following</div>
+              <button
+                onClick={() => setShowCompare((v) => !v)}
+                className={cn("flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl text-sm font-semibold transition-colors", showCompare ? "bg-primary/10 border border-primary/30 text-primary" : "bg-surface border border-border text-muted-foreground hover:text-foreground hover:border-primary/30")}
+              >
+                <GitCompare size={13} />{showCompare ? "Hide Compare" : "Compare Stats"}
+              </button>
+              <button onClick={() => removeFollow({ athleteId })} disabled={removing} className="p-2 rounded-xl bg-surface border border-border text-muted-foreground hover:text-red-400 hover:border-red-500/40 hover:bg-red-500/10 transition-colors disabled:opacity-60"><X size={13} /></button>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* ── 2. CONNECTIONS — above AthleteIQ ────────────────────────────── */}
       {!isLoading && profile && (

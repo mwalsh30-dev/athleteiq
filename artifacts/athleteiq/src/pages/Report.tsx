@@ -8,6 +8,7 @@ import {
   useGetVerifiedMetrics,
 } from "@workspace/api-client-react";
 import { METRICS, formatValue } from "@/lib/metrics";
+import AthleteHeroCard from "@/components/AthleteHeroCard";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AppSelect } from "@/components/ui/app-select";
 import {
@@ -417,6 +418,11 @@ export default function Report() {
 
   const reportDate = fmtMonthYear(latest?.date);
   const athleteName = athlete?.name ?? "Athlete";
+
+  // Physical measurements from most recent session
+  const physicalMetrics = latest?.metrics as Record<string, number | null> | undefined;
+  const latestHeight = physicalMetrics?.height ?? null;
+  const latestWeight = physicalMetrics?.weight ?? null;
   const safeFilename = athleteName.replace(/\s+/g, "-").toLowerCase();
 
   // ── Image export ──────────────────────────────────────────────────────────
@@ -535,52 +541,21 @@ export default function Report() {
       )}
 
       {/* ── 1. Identity Card ─────────────────────────────────────────────── */}
-      <div className="rounded-2xl bg-card border border-border overflow-hidden card-glow">
-        <div className="h-px bg-gradient-to-r from-primary/20 via-primary/60 to-primary/20" />
-        <div className="p-5">
-          <div className="flex items-start gap-4">
-            {/* Avatar */}
-            <div className="w-[72px] h-[72px] rounded-full overflow-hidden flex-shrink-0 ring-2 ring-primary/25 bg-surface">
-              {athlete?.profilePhotoUrl ? (
-                <img src={athlete.profilePhotoUrl} alt={athleteName} className="w-full h-full object-cover" />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center">
-                  <UserCircle size={30} className="text-muted-foreground" />
-                </div>
-              )}
-            </div>
-
-            {/* Identity — name is the hero */}
-            <div className="flex-1 min-w-0 pt-0.5">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="font-display font-bold text-2xl text-foreground leading-tight tracking-wide">
-                  {athleteName}
-                </h2>
-                {isVerified && <BadgeCheck size={16} className="text-primary flex-shrink-0" />}
-              </div>
-              <p className="text-sm text-muted-foreground mt-0.5">
-                {[athlete?.position, athlete?.gradClass ? `Class of ${athlete.gradClass}` : null]
-                  .filter(Boolean).join(" · ")}
-              </p>
-              {athlete?.school && (
-                <p className="text-sm text-muted-foreground/70 mt-0.5 truncate">{athlete.school}</p>
-              )}
-            </div>
-
-            {/* AthleteIQ Score */}
-            {dashboard?.athleteIQ != null && (
-              <div className="flex-shrink-0 flex flex-col items-center px-3.5 py-2.5 rounded-xl bg-primary/10 border border-primary/25 text-center">
-                <span className="font-display font-bold text-4xl text-primary leading-none">
-                  {dashboard.athleteIQ}
-                </span>
-                <span className="text-[8px] font-mono uppercase tracking-widest text-primary/60 mt-1">
-                  AthleteIQ
-                </span>
-              </div>
-            )}
-          </div>
-
-          <div className="mt-4 pt-3 border-t border-border/40 flex items-center justify-between">
+      <AthleteHeroCard
+        athlete={{
+          name: athlete?.name,
+          school: athlete?.school,
+          position: athlete?.position,
+          gradClass: athlete?.gradClass,
+          state: athlete?.state,
+          profilePhotoUrl: athlete?.profilePhotoUrl,
+          verificationTier: athlete?.verificationTier,
+          height: latestHeight,
+          weight: latestWeight,
+        }}
+        iqScore={dashboard?.athleteIQ ?? null}
+        cardFooter={
+          <div className="flex items-center justify-between">
             <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground/40">
               AthleteIQ · Recruiting Report
             </p>
@@ -588,8 +563,8 @@ export default function Report() {
               <p className="text-[9px] font-mono text-muted-foreground/30">{reportDate}</p>
             )}
           </div>
-        </div>
-      </div>
+        }
+      />
 
       {/* ── 2. Best Performances ─────────────────────────────────────────── */}
       {bestPerformances.length > 0 && (
