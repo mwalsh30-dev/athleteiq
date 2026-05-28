@@ -227,17 +227,12 @@ export default function AthleteHeroCard({
   const tier = (athlete?.verificationTier ?? null) as VerifTier | null;
   const tierCfg = tier && VERIF_PILL[tier] ? VERIF_PILL[tier] : null;
 
-  const hasMeta =
-    athlete?.position || athlete?.gradClass || athlete?.state || tierCfg;
-
   const heightVal = athlete?.height ?? null;
   const weightVal = athlete?.weight ?? null;
-  const sizeStr = [
-    heightVal ? formatHeight(heightVal) : null,
-    weightVal ? `${Math.round(weightVal)} lb` : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+
+  const hasMeta =
+    athlete?.position || athlete?.gradClass || athlete?.state ||
+    heightVal || weightVal || tierCfg;
 
   const showTapHint =
     !!onPhotoTap && !athlete?.profilePhotoUrl && !photoUploading && !isLoading;
@@ -294,7 +289,7 @@ export default function AthleteHeroCard({
                 {athlete?.school || "No school set"}
               </p>
 
-              {/* Pills: Position · Class · State · Verification */}
+              {/* Pills: Position · Class · State · Height · Weight · Verification */}
               {hasMeta && (
                 <div className="flex flex-wrap gap-1 mt-1.5">
                   {athlete?.position && <Pill>{athlete.position}</Pill>}
@@ -302,17 +297,16 @@ export default function AthleteHeroCard({
                     <Pill>Class of {athlete.gradClass}</Pill>
                   )}
                   {athlete?.state && <Pill>{athlete.state}</Pill>}
+                  {heightVal && (
+                    <Pill>{formatHeight(heightVal)}</Pill>
+                  )}
+                  {weightVal && (
+                    <Pill>{Math.round(weightVal)} lb</Pill>
+                  )}
                   {tierCfg && (
                     <Pill className={tierCfg.cls}>{tierCfg.label}</Pill>
                   )}
                 </div>
-              )}
-
-              {/* Physical measurements */}
-              {sizeStr && (
-                <p className="text-[11px] font-mono text-muted-foreground/55 mt-1">
-                  {sizeStr}
-                </p>
               )}
 
               {/* Photo upload hint — Profile page only */}
