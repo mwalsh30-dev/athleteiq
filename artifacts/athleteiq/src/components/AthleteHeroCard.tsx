@@ -231,9 +231,25 @@ export default function AthleteHeroCard({
   const heightVal = athlete?.height ?? null;
   const weightVal = athlete?.weight ?? null;
 
-  const hasMeta =
-    athlete?.position || athlete?.gradClass || athlete?.state ||
-    heightVal || weightVal || tierCfg;
+  // ── Row 1: positions + physical stats ──────────────────────────────
+  const posStr = athlete?.position
+    ? athlete.secondaryPosition
+      ? `${athlete.position} | ${athlete.secondaryPosition}`
+      : athlete.position
+    : null;
+  const row1Parts = [
+    posStr,
+    heightVal ? formatHeight(heightVal) : null,
+    weightVal ? `${Math.round(weightVal)} lb` : null,
+  ].filter(Boolean) as string[];
+
+  // ── Row 2: class + state ────────────────────────────────────────────
+  const row2Parts = [
+    athlete?.gradClass ? `Class of ${athlete.gradClass}` : null,
+    athlete?.state ?? null,
+  ].filter(Boolean) as string[];
+
+  const hasMeta = row1Parts.length > 0 || row2Parts.length > 0 || !!tierCfg;
 
   const showTapHint =
     !!onPhotoTap && !athlete?.profilePhotoUrl && !photoUploading && !isLoading;
@@ -290,22 +306,23 @@ export default function AthleteHeroCard({
                 {athlete?.school || "No school set"}
               </p>
 
-              {/* Pills: Position · Class · State · Height · Weight · Verification */}
+              {/* Pills: row1 = positions + physical · row2 = class + state · verification */}
               {hasMeta && (
-                <div className="flex flex-wrap gap-1 mt-1.5">
-                  {athlete?.position && <Pill>{athlete.position}{athlete.secondaryPosition ? ` / ${athlete.secondaryPosition}` : ""}</Pill>}
-                  {athlete?.gradClass && (
-                    <Pill>Class of {athlete.gradClass}</Pill>
+                <div className="flex flex-col gap-1 mt-1.5">
+                  {row1Parts.length > 0 && (
+                    <div className="flex">
+                      <Pill>{row1Parts.join(" • ")}</Pill>
+                    </div>
                   )}
-                  {athlete?.state && <Pill>{athlete.state}</Pill>}
-                  {heightVal && (
-                    <Pill>{formatHeight(heightVal)}</Pill>
-                  )}
-                  {weightVal && (
-                    <Pill>{Math.round(weightVal)} lb</Pill>
+                  {row2Parts.length > 0 && (
+                    <div className="flex">
+                      <Pill>{row2Parts.join(" • ")}</Pill>
+                    </div>
                   )}
                   {tierCfg && (
-                    <Pill className={tierCfg.cls}>{tierCfg.label}</Pill>
+                    <div className="flex">
+                      <Pill className={tierCfg.cls}>{tierCfg.label}</Pill>
+                    </div>
                   )}
                 </div>
               )}
