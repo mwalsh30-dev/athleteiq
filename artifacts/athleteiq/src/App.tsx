@@ -59,7 +59,10 @@ function isNewProfile(athlete: { name: string; school: string | null; position: 
 function AppLayout({ signOut }: { signOut: () => Promise<void> }) {
   return (
     <div className="flex flex-col min-h-dvh bg-background">
-      <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-xl border-b border-border/60">
+      <header
+        className="sticky top-0 z-40 bg-background/80 backdrop-blur-xl border-b border-border/60"
+        style={{ paddingTop: "env(safe-area-inset-top)" }}
+      >
         <div className="max-w-lg mx-auto px-4 h-14 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-7 h-7 rounded-md bg-primary flex items-center justify-center flex-shrink-0">
