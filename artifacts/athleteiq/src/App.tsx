@@ -72,18 +72,18 @@ function AppLayout({ signOut }: { signOut: () => Promise<void> }) {
               <h1 className="font-display font-bold text-lg tracking-wide text-foreground leading-none">
                 Athlete<span className="text-primary">IQ</span>
               </h1>
-              <p className="text-[9px] font-mono font-semibold uppercase tracking-widest text-muted-foreground leading-none mt-0.5">
+              <p className="text-[10px] font-medium text-muted-foreground leading-none mt-0.5">
                 Verified Performance
               </p>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-[9px] font-mono font-bold uppercase px-2 py-1 rounded-md bg-primary/10 text-primary border border-primary/20 tracking-widest">
+            <span className="text-xs font-bold px-2 py-1 rounded-md bg-primary/10 text-primary border border-primary/20 tracking-wide">
               Beta
             </span>
             <button
               onClick={signOut}
-              className="text-[10px] font-mono font-semibold uppercase px-2.5 py-1.5 rounded-md bg-surface text-muted-foreground hover:text-foreground hover:bg-muted transition-colors tracking-wider border border-border"
+              className="text-xs font-semibold px-2.5 py-1.5 rounded-md bg-surface text-muted-foreground hover:text-foreground hover:bg-muted transition-colors tracking-wide border border-border"
             >
               Log out
             </button>

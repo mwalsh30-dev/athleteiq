@@ -601,11 +601,11 @@ export default function Report() {
         iqScore={dashboard?.athleteIQ ?? null}
         cardFooter={
           <div className="flex items-center justify-between">
-            <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground/40">
+            <p className="text-xs font-medium text-muted-foreground/40">
               AthleteIQ · Recruiting Report
             </p>
             {reportDate && (
-              <p className="text-[9px] font-mono text-muted-foreground/30">{reportDate}</p>
+              <p className="text-xs text-muted-foreground/30">{reportDate}</p>
             )}
           </div>
         }
@@ -617,7 +617,7 @@ export default function Report() {
           <div className="px-5 py-4 border-b border-border/60">
             <div className="flex items-center justify-between mb-3">
               <div>
-                <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">
+                <p className="text-xs font-medium text-muted-foreground/60">
                   Combine Metrics
                 </p>
                 <h3 className="font-display font-bold text-xl text-foreground tracking-wide mt-0.5">
@@ -631,7 +631,7 @@ export default function Report() {
               <button
                 onClick={() => setPerfFilter("all")}
                 className={cn(
-                  "flex-1 py-1.5 rounded-lg text-[11px] font-mono font-bold uppercase tracking-wider transition-all",
+                  "flex-1 py-1.5 rounded-lg text-xs font-semibold transition-all",
                   perfFilter === "all"
                     ? "bg-card text-foreground shadow-sm border border-border"
                     : "text-muted-foreground hover:text-foreground",
@@ -642,7 +642,7 @@ export default function Report() {
               <button
                 onClick={() => setPerfFilter("verified")}
                 className={cn(
-                  "flex-1 py-1.5 rounded-lg text-[11px] font-mono font-bold uppercase tracking-wider transition-all",
+                  "flex-1 py-1.5 rounded-lg text-xs font-semibold transition-all",
                   perfFilter === "verified"
                     ? "bg-primary text-primary-foreground"
                     : "text-muted-foreground hover:text-foreground",
@@ -680,7 +680,7 @@ export default function Report() {
                 <div key={cat}>
                   {/* Category header */}
                   <div className="px-5 py-2 bg-surface/40 border-b border-border/25">
-                    <p className="text-[9px] font-mono uppercase tracking-[0.16em] text-muted-foreground/50 font-semibold">
+                    <p className="text-xs font-semibold text-muted-foreground/60 tracking-wide">
                       {cat}
                     </p>
                   </div>
@@ -723,7 +723,7 @@ export default function Report() {
 
           {verifiedCount > 0 && (
             <div className="px-5 py-2.5 border-t border-border/20 bg-surface/20">
-              <p className="text-[9px] font-mono text-muted-foreground/30 flex items-center gap-1">
+              <p className="text-xs text-muted-foreground/40 flex items-center gap-1">
                 <BadgeCheck size={9} className="text-primary/35" />
                 Verified mark indicates admin-confirmed performance
               </p>
@@ -736,7 +736,7 @@ export default function Report() {
       {progressionData.length > 0 && (
         <div className="rounded-2xl bg-card border border-border overflow-hidden card-glow">
           <div className="px-5 py-4 border-b border-border/60">
-            <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">
+            <p className="text-xs font-medium text-muted-foreground/60">
               All-time development
             </p>
             <h3 className="font-display font-bold text-xl text-foreground tracking-wide mt-0.5">
@@ -750,7 +750,7 @@ export default function Report() {
                   <p className="text-sm font-semibold text-foreground">{m.label}</p>
                   <div className="flex items-center gap-1 flex-shrink-0">
                     <TrendingUp size={11} className="text-primary" />
-                    <span className="text-[11px] font-mono font-bold text-primary whitespace-nowrap">
+                    <span className="text-xs font-bold text-primary whitespace-nowrap">
                       {m.lowerIsBetter === true ? "↓ " : "↑ "}{absDelta.toFixed(m.decimals ?? 2)} {m.unit}
                     </span>
                   </div>
@@ -765,7 +765,7 @@ export default function Report() {
                   </span>
                 </div>
                 {(startDate || endDate) && (
-                  <p className="text-[10px] font-mono text-muted-foreground/35 mt-1.5">
+                  <p className="text-xs text-muted-foreground/35 mt-1.5">
                     {[fmtMonthYear(startDate), fmtMonthYear(endDate)].filter(Boolean).join(" → ")}
                   </p>
                 )}
@@ -781,7 +781,7 @@ export default function Report() {
           <div className="px-5 pt-5 pb-3 border-b border-border/50">
             <div className="flex items-center justify-between gap-2 mb-4">
               <div>
-                <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">
+                <p className="text-xs font-medium text-muted-foreground/60">
                   Performance Trend
                 </p>
                 <h3 className="font-display font-bold text-xl text-foreground mt-0.5">
@@ -801,19 +801,19 @@ export default function Report() {
             {chartCurrentVal != null && (
               <div className="grid grid-cols-3 gap-2 mb-4">
                 <div className="text-center py-2 rounded-lg bg-surface/60 border border-border/50">
-                  <p className="text-[8px] font-mono uppercase tracking-widest text-muted-foreground/50 mb-0.5">Current</p>
+                  <p className="text-[10px] font-medium text-muted-foreground/50 mb-0.5">Current</p>
                   <p className="font-mono font-bold text-sm text-foreground leading-none tabular-nums">
                     {formatValue(effectiveKey, chartCurrentVal)}
                   </p>
                 </div>
                 <div className="text-center py-2 rounded-lg bg-primary/8 border border-primary/20">
-                  <p className="text-[8px] font-mono uppercase tracking-widest text-muted-foreground/50 mb-0.5">Best</p>
+                  <p className="text-[10px] font-medium text-muted-foreground/50 mb-0.5">Best</p>
                   <p className="font-mono font-bold text-sm text-primary leading-none tabular-nums">
                     {chartBestVal != null ? formatValue(effectiveKey, chartBestVal) : "—"}
                   </p>
                 </div>
                 <div className="text-center py-2 rounded-lg bg-surface/60 border border-border/50">
-                  <p className="text-[8px] font-mono uppercase tracking-widest text-muted-foreground/50 mb-0.5">Change</p>
+                  <p className="text-[10px] font-medium text-muted-foreground/50 mb-0.5">Change</p>
                   <p className={cn(
                     "font-mono font-bold text-sm leading-none tabular-nums",
                     chartImproved === true ? "text-primary" :
@@ -835,7 +835,7 @@ export default function Report() {
                   key={key}
                   onClick={() => setDateRange(key)}
                   className={cn(
-                    "flex-1 py-1.5 rounded-lg text-[10px] font-mono font-bold uppercase tracking-wider transition-all border",
+                    "flex-1 py-1.5 rounded-lg text-xs font-semibold transition-all border",
                     dateRange === key
                       ? "bg-primary text-primary-foreground border-primary"
                       : "bg-surface border-border text-muted-foreground hover:text-foreground",
@@ -873,11 +873,11 @@ export default function Report() {
         <div className="rounded-2xl bg-card border border-border overflow-hidden card-glow">
           <div className="px-5 py-4 border-b border-border/60 flex items-center justify-between">
             <div>
-              <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">Credibility</p>
+              <p className="text-xs font-medium text-muted-foreground/60">Credibility</p>
               <h3 className="font-display font-bold text-xl text-foreground tracking-wide mt-0.5">Verified Data</h3>
             </div>
             {isVerified && (
-              <span className="flex items-center gap-1.5 text-[10px] font-mono font-bold text-primary px-2.5 py-1.5 rounded-full bg-primary/10 border border-primary/25">
+              <span className="flex items-center gap-1.5 text-xs font-bold text-primary px-2.5 py-1.5 rounded-full bg-primary/10 border border-primary/25">
                 <BadgeCheck size={11} /> Verified Athlete
               </span>
             )}
@@ -885,7 +885,7 @@ export default function Report() {
           <div className="px-5 py-4 space-y-4">
             {verificationSources.length > 0 && (
               <div>
-                <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground mb-2.5">
+                <p className="text-xs font-semibold text-muted-foreground/60 tracking-wide mb-2.5">
                   Verification Sources
                 </p>
                 <ul className="space-y-2">
@@ -899,7 +899,7 @@ export default function Report() {
               </div>
             )}
             {verifiedCount > 0 && (
-              <p className="text-[11px] font-mono text-muted-foreground/45">
+              <p className="text-xs text-muted-foreground/50">
                 {verifiedCount} metric{verifiedCount !== 1 ? "s" : ""} reviewed and confirmed by AthleteIQ
               </p>
             )}
@@ -912,12 +912,12 @@ export default function Report() {
         <div className="rounded-2xl bg-card border border-border overflow-hidden card-glow">
           <div className="px-5 py-4 border-b border-border/60 flex items-center justify-between">
             <div>
-              <p className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">Peer Comparison</p>
+              <p className="text-xs font-medium text-muted-foreground/60">Peer Comparison</p>
               <h3 className="font-display font-bold text-xl text-foreground tracking-wide mt-0.5">Rankings</h3>
             </div>
             <button
               onClick={() => navigate("/rankings")}
-              className="flex items-center gap-1 text-[10px] font-mono text-primary/70 hover:text-primary transition-colors"
+              className="flex items-center gap-1 text-xs text-primary/70 hover:text-primary transition-colors"
             >
               View all <ChevronRight size={12} />
             </button>
@@ -951,7 +951,7 @@ export default function Report() {
         {/* Primary: Share Profile Link */}
         <button
           onClick={handleShare}
-          className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-primary text-primary-foreground font-mono font-bold text-sm uppercase tracking-wider shadow-[0_0_20px_hsl(75_100%_50%_/_0.25)] hover:bg-primary/90 active:scale-[0.98] transition-all"
+          className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-primary text-primary-foreground font-bold text-sm tracking-wide shadow-[0_0_20px_hsl(75_100%_50%_/_0.25)] hover:bg-primary/90 active:scale-[0.98] transition-all"
         >
           <Share2 size={16} />
           {copyDone ? "Link Copied!" : "Share Profile Link"}
@@ -968,10 +968,10 @@ export default function Report() {
               ? <Loader2 size={16} className="animate-spin" />
               : <Download size={16} />
             }
-            <span className="text-[10px] font-mono font-bold uppercase tracking-wider">
+            <span className="text-xs font-semibold">
               {isExporting === "square" ? "Generating…" : "Square PNG"}
             </span>
-            <span className="text-[9px] font-mono text-muted-foreground/40">1080 × 1080</span>
+            <span className="text-[10px] text-muted-foreground/40">1080 × 1080</span>
           </button>
           <button
             onClick={() => setShowStory(true)}
@@ -979,8 +979,8 @@ export default function Report() {
             className="flex-1 flex flex-col items-center justify-center gap-1 py-3.5 rounded-2xl border border-border bg-card text-muted-foreground hover:text-foreground hover:border-primary/30 hover:bg-surface disabled:opacity-50 transition-all"
           >
             <Smartphone size={16} />
-            <span className="text-[10px] font-mono font-bold uppercase tracking-wider">Story PNG</span>
-            <span className="text-[9px] font-mono text-muted-foreground/40">1080 × 1920</span>
+            <span className="text-xs font-semibold">Story PNG</span>
+            <span className="text-[10px] text-muted-foreground/40">1080 × 1920</span>
           </button>
         </div>
 
@@ -988,7 +988,7 @@ export default function Report() {
         <button
           onClick={() => handleSaveImage("story-verified")}
           disabled={isExporting !== null || verifiedExportMetrics.length === 0}
-          className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl border border-primary/30 bg-primary/8 text-primary font-mono font-bold text-[11px] uppercase tracking-wider hover:bg-primary/12 hover:border-primary/50 disabled:opacity-40 disabled:cursor-not-allowed active:scale-[0.98] transition-all"
+          className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl border border-primary/30 bg-primary/8 text-primary font-bold text-xs tracking-wide hover:bg-primary/12 hover:border-primary/50 disabled:opacity-40 disabled:cursor-not-allowed active:scale-[0.98] transition-all"
         >
           {isExporting === "story-verified"
             ? <Loader2 size={14} className="animate-spin" />
